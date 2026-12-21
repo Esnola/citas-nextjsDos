@@ -80,7 +80,6 @@ async function usable(c:PoolClient,s:repo.Settings,actor:Actor,channels:("email"
  const p=await repo.profile(c,actor.id);
  if(!(await c.query("SELECT active FROM users WHERE id=$1",[actor.id])).rows[0]?.active)fail("PATIENT_INACTIVE",422);
  if(!p.name?.trim()||!p.phone_e164||!p.emailVerified) fail("PROFILE_INCOMPLETE",422);
- if(!(await c.query("SELECT 1 FROM allowed_phones WHERE phone_e164=$1",[p.phone_e164])).rowCount)fail("PHONE_NOT_ALLOWED",403);
  const active=await authorizedChannels(c,s,actor.id,channels);
  if(!active.length||active.length!==channels.length) fail("NO_USABLE_CHANNEL",422);
  if(!s.booking_enabled||!(await clinicRecipients(s)).length) fail("BOOKING_CLOSED",503);

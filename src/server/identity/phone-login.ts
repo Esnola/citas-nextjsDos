@@ -14,7 +14,7 @@ const hash = (phone: string, code: string) => createHmac("sha256", env().AUTH_SE
 export async function requestPhoneCode(phone: string): Promise<"sent" | "ignored" | "wait" | "unavailable"> {
   const e = env();
   const pool = db();
-  if (!(await pool.query("SELECT 1 FROM allowed_phones WHERE phone_e164=$1", [phone])).rowCount) return "ignored";
+  if (!(await pool.query("SELECT 1 FROM users WHERE phone_e164=$1 AND role='patient' AND active", [phone])).rowCount) return "ignored";
   if (!e.WAWP_INSTANCE_ID || !e.WAWP_ACCESS_TOKEN) return "unavailable";
   const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
   const r = await pool.query(
@@ -47,7 +47,7 @@ export async function verifyPhoneCode(phone: string, code: string): Promise<{ to
       await c.query("UPDATE phone_login_codes SET attempts=attempts+1 WHERE phone_e164=$1", [phone]);
       await c.query("COMMIT"); return null;
     }
-    if (!(await c.query("SELECT 1 FROM allowed_phones WHERE phone_e164=$1", [phone])).rowCount) { await c.query("ROLLBACK"); return null; }
+    if (!(await c.query("SELECT 1 FROM users WHERE phone_e164=$1 AND role='patient' AND active", [phone])).rowCount) { await c.query("ROLLBACK"); return null; }
     await c.query("DELETE FROM phone_login_codes WHERE phone_e164=$1", [phone]);
     let id = (await c.query("SELECT id FROM users WHERE phone_e164=$1 AND role='patient' AND active ORDER BY id LIMIT 1", [phone])).rows[0]?.id;
     if (id) await c.query('UPDATE users SET "emailVerified"=COALESCE("emailVerified",now()) WHERE id=$1', [id]);
