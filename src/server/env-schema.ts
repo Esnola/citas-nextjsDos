@@ -23,9 +23,7 @@ export const envSchema = z.object({
   WHATSAPP_INBOUND_ENABLED: bool,
   WAWP_INSTANCE_ID: optional, WAWP_ACCESS_TOKEN: optional, WAWP_WEBHOOK_SECRET: optional,
   CLINIC_NOTICE_WHATSAPP: optional.refine(v=>!v||/^\+[1-9]\d{7,14}$/.test(v)),
-  RECIPIENT_HASH_SECRET: optional,CRON_SECRET: optional,
 }).superRefine((e,ctx) => {
-  const notificationsActive = e.NOTIFICATIONS_ENABLED || e.TEST_PHONE_ALLOWLIST.length > 0;
   if(e.WAWP_WEBHOOK_SECRET && e.WAWP_WEBHOOK_SECRET.length<48)
     ctx.addIssue({code:"custom",message:"Wawp webhook secret requires at least 48 characters",path:["WAWP_WEBHOOK_SECRET"]});
   const u = new URL(e.DATABASE_URL);
@@ -39,9 +37,5 @@ export const envSchema = z.object({
   }
   if (e.SMTP_FROM && !z.email().safeParse(e.SMTP_FROM).success) ctx.addIssue({code:"custom",message:"Use a plain verified sender email",path:["SMTP_FROM"]});
   for (const email of e.ADMIN_EMAILS.split(",").map(s => s.trim()).filter(Boolean)) if (!z.email().safeParse(email).success) ctx.addIssue({code:"custom",message:"Invalid admin email",path:["ADMIN_EMAILS"]});
-  for(const key of ["RECIPIENT_HASH_SECRET","CRON_SECRET"] as const){
-    if((notificationsActive||e[key])&&e[key].length<32)
-      ctx.addIssue({code:"custom",message:"Integration secret requires at least 32 characters",path:[key]});
-  }
 });
 export type Env = z.infer<typeof envSchema>;

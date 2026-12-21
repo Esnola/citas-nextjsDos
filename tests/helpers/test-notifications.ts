@@ -9,7 +9,5 @@ export function testNotificationEnvironment(): Record<string,string> {
   MESSAGE_TEMPLATES_ENABLED:"false",
   CONVERSATION_REPLIES_ENABLED:"false",
   WHATSAPP_INBOUND_ENABLED:"false",
-  RECIPIENT_HASH_SECRET:"",
-  CRON_SECRET:"",
  };
 }
