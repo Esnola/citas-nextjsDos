@@ -27,8 +27,8 @@ function Field({label,help,children}:{label:string;help?:string;children:ReactNo
  return <label>{label}{isValidElement(children)?cloneElement(children as ReactElement<{"aria-label"?:string;"aria-describedby"?:string}>,{"aria-label":label,...(help?{"aria-describedby":helpId}:{})}):children}{help&&<small id={helpId} className="block font-normal">{help}</small>}</label>;
 }
 function text(data:FormData,key:string){return String(data.get(key)??"");}
-function ManualPatientFields(){
- const [name,setName]=useState(""),[phone,setPhone]=useState(""),[id,setId]=useState<number|null>(null),[found,setFound]=useState<Patient[]>([]);
+function ManualPatientFields({initial}:{initial:Patient|null}){
+ const [name,setName]=useState(initial?.name??""),[phone,setPhone]=useState(initial?.phoneE164??""),[id,setId]=useState<number|null>(initial?.id??null),[found,setFound]=useState<Patient[]>([]);
  function search(q:string){setId(null);if(q.replace(/\s/g,"").length<3){setFound([]);return;}request("patients?"+new URLSearchParams({q:q.trim(),limit:"6"})).then(r=>setFound(r.items)).catch(()=>setFound([]));}
  return <>
   <input type="hidden" name="patientId" value={id??""}/>
@@ -46,7 +46,7 @@ function Modal({title,onClose,children}:{title:string;onClose:()=>void;children:
  return <dialog ref={ref} className="modal" aria-label={title} onClose={onClose} onClick={e=>{if(e.target===ref.current)onClose();}}><div className="modal-body">{children}</div></dialog>;
 }
 export function AdminPanel(){
- const [tab,setTab]=useState("agenda"),[resources,setResources]=useState<Resource[]>([]),[agenda,setAgenda]=useState<Agenda>(emptyAgenda),[settings,setSettings]=useState<Settings|null>(null);
+ const [tab,setTab]=useState("agenda"),[manualPrefill,setManualPrefill]=useState<Patient|null>(null),[resources,setResources]=useState<Resource[]>([]),[agenda,setAgenda]=useState<Agenda>(emptyAgenda),[settings,setSettings]=useState<Settings|null>(null);
  const [date,setDate]=useState(()=>Temporal.Now.plainDateISO("Europe/Madrid").toString()),[view,setView]=useState("day"),[resource,setResource]=useState(""),[search,setSearch]=useState("");
  const [message,setMessage]=useState(""),[error,setError]=useState(""),[busy,setBusy]=useState(false),[realtime,setRealtime]=useState(false),[selected,setSelected]=useState<Appointment|null>(null);
  const [rescheduleSlot,setRescheduleSlot]=useState<CalendarSlot|null>(null),[manualSlot,setManualSlot]=useState<CalendarSlot|null>(null),[calendarRevision,setCalendarRevision]=useState(0);
@@ -165,7 +165,7 @@ export function AdminPanel(){
     try{const out=await request("appointments","POST",{...(text(d,"patientId")?{patientId:Number(text(d,"patientId"))}:{patient:{name:text(d,"name"),email:phoneFull.slice(1)+"@telefono.local",phoneE164:phoneFull,timezone:zone}}),startsAt:manualSlot.startUtc,tz:zone,channels,force:false,authorizationSource:"Alta en administración"});setSelected(null);setManualSlot(null);setCalendarRevision(n=>n+1);await refresh();setMessage(`Cita registrada: ${out.appointment.id}. Avisos en cola, no entregados.`);}
     catch(e){setManualSlot(null);setCalendarRevision(n=>n+1);throw e;}
    })}>
-    <ManualPatientFields/>
+    <ManualPatientFields key={manualPrefill?.id??"x"} initial={manualPrefill}/>
     <AppointmentCalendar key={zone} timezone={zone} value={manualSlot} onChange={setManualSlot} onValidityChange={setManualValid} disabled={busy} refreshKey={calendarRevision}/>
     {manualSlot&&<p className="selection">Horario elegido: <strong>{manualSlot.labelLocal}</strong></p>}
     <Button disabled={busy||!manualSlot||!manualValid}>Crear cita manual</Button>
@@ -182,8 +182,8 @@ export function AdminPanel(){
     onDragEnd={()=>setDraggedPatient(null)}
     onDragOver={e=>{if(draggedPatient!==null&&!patientLoading){e.preventDefault();e.dataTransfer.dropEffect="move";}}}
     onDrop={e=>{e.preventDefault();if(draggedPatient!==null)movePatient(draggedPatient,p.id);setDraggedPatient(null);}}>
-    <strong>{p.name}</strong><p>#{p.id} · {p.email} · {p.phoneE164} · {p.active?"activo":"inactivo"}</p>
-    <div className="patient-card-actions"><Button variant="secondary" aria-label={`Editar paciente ${p.name}`} onClick={()=>void run(async()=>{await openPatient(p.id);setPatientOpen(true);setMessage(" ");})}>Editar</Button>
+    <strong>{p.name}</strong><p>{p.phoneE164} · {p.active?"activo":"inactivo"}</p>
+    <div className="patient-card-actions"><Button variant="secondary" aria-label={`Editar paciente ${p.name}`} onClick={()=>void run(async()=>{await openPatient(p.id);setPatientOpen(true);setMessage(" ");})}>Editar</Button><Button variant="secondary" aria-label={`Nueva cita para ${p.name}`} onClick={()=>{setManualPrefill(p);setTab("manual");}}>Nueva cita</Button>
      <Button type="button" variant="secondary" disabled={patientLoading||index===0} aria-label={`Mover a ${p.name} a la posición anterior`} onClick={()=>movePatient(p.id,orderedPatients[index-1].id)}>Anterior</Button>
      <Button type="button" variant="secondary" disabled={patientLoading||index===orderedPatients.length-1} aria-label={`Mover a ${p.name} a la posición siguiente`} onClick={()=>movePatient(p.id,orderedPatients[index+1].id)}>Siguiente</Button></div>
    </li>)}</ul>{!patientLoading&&!patients.length&&<p>No se han encontrado pacientes.</p>}{patientCursor&&<Button disabled={busy||patientLoading} onClick={()=>void run(()=>loadPatients(patientCursor))}>Siguiente página de pacientes</Button>}
