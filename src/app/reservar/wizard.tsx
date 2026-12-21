@@ -54,8 +54,7 @@ export default function BookingWizard({enabled,channels,rescheduleId,clinicTimez
   }}>
    <p className="selection">{selected?.labelLocal}</p>
    {!rescheduleId&&<><label>Nombre y apellidos<input name="name" defaultValue={profile?.name??""} autoComplete="name" minLength={2} maxLength={255} required/></label>
-    <label>Correo verificado<input name="email" type="email" value={profile?.email??""} readOnly/></label>
-    <label>Teléfono internacional<input name="phone" type="tel" defaultValue={profile?.phoneE164??""} placeholder="+34 612 345 678" autoComplete="tel" required maxLength={30}/></label>
+    <label>Teléfono verificado<input name="phone" type="tel" value={profile?.phoneE164??""} readOnly/></label>
     <label className="check"><input name="first" type="checkbox"/>Es mi primera visita (opcional)</label>
     <label>Seguro (opcional)<input name="insurance" maxLength={120}/></label>
     <label>Información para la clínica (opcional)<textarea name="notes" maxLength={2000}/><small>No se incluirá en los avisos ni en el calendario.</small></label>

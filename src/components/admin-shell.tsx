@@ -3,11 +3,12 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarDays, LayoutDashboard, MessagesSquare, FileText, History, ArrowUpRight } from "lucide-react";
+import { CalendarDays, LayoutDashboard, MessagesSquare, FileText, History, Phone, ArrowUpRight } from "lucide-react";
 import { SignOutButton } from "@/components/sign-out-button";
 
 const navigation = [
   { href: "/admin", label: "Recepción", icon: LayoutDashboard },
+  { href: "/admin/telefonos", label: "Teléfonos", icon: Phone },
   { href: "/admin/plantillas", label: "Plantillas", icon: FileText },
   { href: "/admin/conversaciones", label: "Conversaciones", icon: MessagesSquare },
   { href: "/admin/notificaciones", label: "Notificaciones", icon: History },

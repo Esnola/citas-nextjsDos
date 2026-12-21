@@ -29,6 +29,7 @@ const messages:Record<string,string>={
  CONVERSATION_PATIENT_NOT_LINKED:"El teléfono no identifica de forma inequívoca a un paciente activo.",
  IDEMPOTENCY_CONFLICT:"La solicitud ya existe con otro contenido. Vuelve a cargar.",
  SLOT_TAKEN:"Ese horario acaba de ocuparse. Elige otro.",SLOT_UNAVAILABLE:"El horario ya no está disponible.",
+ PHONE_NOT_ALLOWED:"Este teléfono no está autorizado para pedir cita. Contacta con la clínica.",
  BOOKING_CLOSED:"Las reservas aún no están habilitadas.",NO_USABLE_CHANNEL:"Revisa tus preferencias de avisos.",
  PROFILE_INCOMPLETE:"Completa tu nombre y teléfono antes de confirmar.",CANCELLATION_WINDOW_PASSED:"El plazo de cambio ha terminado. Contacta con la clínica.",
  APPOINTMENT_STATE_CONFLICT:"La cita ya ha cambiado. Actualiza la página.",NOT_FOUND:"Cita no encontrada.",

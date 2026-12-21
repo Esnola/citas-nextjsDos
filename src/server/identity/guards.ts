@@ -16,7 +16,7 @@ export async function currentIdentity() {
 }
 export async function requirePatient() {
   const identity = await currentIdentity();
-  if (!identity) redirect("/acceso");
+  if (!identity) redirect("/login");
   return identity;
 }
 export async function requireAdmin() {
