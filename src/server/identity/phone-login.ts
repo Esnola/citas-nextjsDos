@@ -64,3 +64,15 @@ export function sessionCookie(token: string, expires: Date) {
   const secure = new URL(env().AUTH_URL).protocol === "https:";
   return `${secure ? "__Secure-" : ""}authjs.session-token=${token}; Path=/; HttpOnly; SameSite=Lax; Expires=${expires.toUTCString()}${secure ? "; Secure" : ""}`;
 }
+
+/** Direct login (no code): only for an active registered patient phone. Returns null if not registered. */
+export async function loginRegisteredPhone(phone: string): Promise<{ token: string; expires: Date } | null> {
+  const pool = db();
+  const id = (await pool.query("SELECT id FROM users WHERE phone_e164=$1 AND role='patient' AND active ORDER BY id LIMIT 1", [phone])).rows[0]?.id;
+  if (!id) return null;
+  await pool.query('UPDATE users SET "emailVerified"=COALESCE("emailVerified",now()) WHERE id=$1', [id]);
+  const token = randomBytes(32).toString("base64url");
+  const expires = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+  await pool.query('INSERT INTO sessions("userId",expires,"sessionToken") VALUES($1,$2,$3)', [id, expires, token]);
+  return { token, expires };
+}

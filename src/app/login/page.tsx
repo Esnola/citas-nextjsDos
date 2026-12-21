@@ -3,5 +3,5 @@ export const dynamic="force-dynamic";
 export default async function Login({searchParams}:{searchParams:Promise<{returnTo?:string}>}){
  const {returnTo}=await searchParams;
  const safe=returnTo==="/"||returnTo==="/reservar"||/^\/mis-citas(?:\/[a-f0-9-]+(?:\/reprogramar)?)?$/.test(returnTo??"")?returnTo:"/mis-citas";
- return <section className="max-w-lg"><p className="eyebrow">Tu espacio</p><h1>Accede con tu teléfono</h1><p>Solo pueden pedir cita los teléfonos autorizados por la clínica. Te enviaremos un código por WhatsApp.</p><PhoneLoginForm returnTo={safe}/></section>;
+ return <section className="max-w-lg"><p className="eyebrow">Tu espacio</p><h1>Accede con tu teléfono</h1><p>Solo pueden pedir cita los pacientes registrados en la clínica. Escribe tu teléfono para entrar.</p><PhoneLoginForm returnTo={safe}/></section>;
 }
