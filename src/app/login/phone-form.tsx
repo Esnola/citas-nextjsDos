@@ -19,7 +19,7 @@ export default function PhoneLoginForm({returnTo}:{returnTo:string}){
     }catch{setMessage("No se pudo conectar.");}finally{setPending(false);}}
   return <div className="mt-8 space-y-5">
     <form className="space-y-5" onSubmit={ask}>
-      <div><label htmlFor="phone" className="mb-2 block text-sm font-semibold">Teléfono (con prefijo)</label><input id="phone" type="tel" autoComplete="tel" placeholder="+34 612 345 678" required maxLength={30} value={phone} onChange={e=>setPhone(e.target.value)} disabled={pending||sent} className={input}/></div>
+      <div><label htmlFor="phone" className="mb-2 block text-sm font-semibold">Teléfono (con prefijo)</label><input id="phone" type="tel" autoComplete="tel" required maxLength={30} value={phone} onChange={e=>setPhone(e.target.value)} disabled={pending||sent} className={input}/></div>
       {!sent&&<Button type="submit" disabled={pending}>{pending?"Enviando…":"Enviar código por WhatsApp"}</Button>}
     </form>
     {sent&&<form className="space-y-5" onSubmit={check}>
