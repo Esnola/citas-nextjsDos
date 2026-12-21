@@ -11,7 +11,7 @@ import { afternoonBreakMinutes,clockMinutes } from "@/lib/working-hours";
 
 const uuid=z.uuid(),channel=z.enum(["email","whatsapp"]);
 const name=z.string().trim().min(1).max(100);
-const phone=z.string().refine(v=>!!parsePhoneNumberFromString(v)?.isValid()).transform(v=>parsePhoneNumberFromString(v)!.number);
+const phone=z.string().refine(v=>!!parsePhoneNumberFromString(v,"ES")?.isValid()).transform(v=>parsePhoneNumberFromString(v,"ES")!.number);
 export const patientInput=z.strictObject({name,email:z.email().max(255).transform(v=>v.trim().toLowerCase()),phoneE164:phone,timezone,active:z.boolean().default(true),channels:z.array(channel).max(2).optional()});
 const resourceInput=z.strictObject({name,active:z.boolean().default(false)});
 const rule=z.strictObject({weekday:z.number().int().min(0).max(6),startTime:z.string().regex(/^\d{2}:\d{2}$/),endTime:z.string().regex(/^\d{2}:\d{2}$/),active:z.boolean()}).refine(v=>v.startTime<v.endTime&&v.endTime<="23:59"&&v.startTime<="23:59"&&Number(v.startTime.slice(3))<60&&Number(v.endTime.slice(3))<60);
