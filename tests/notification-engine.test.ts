@@ -18,7 +18,7 @@ describe("Closed direct transport",()=>{
  it("does not claim or connect when globally closed and no allowlist exists",async()=>{
   const {claim,dispatch}=await import("../src/server/services/notification-engine");
   const pool={connect:vi.fn(),query:vi.fn()};
-  const config={enabled:false,recipientSecret:"",appUrl:"https://fixture.invalid"};
+  const config={enabled:false,appUrl:"https://fixture.invalid"};
   expect(await claim(pool as never,false,[])).toEqual([]);
   await expect(dispatch(pool as never,config)).rejects.toThrow();
   expect(pool.connect).not.toHaveBeenCalled();

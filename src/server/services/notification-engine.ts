@@ -1,5 +1,5 @@
 import "server-only";
-import { createHash,createHmac,randomUUID } from "node:crypto";
+import { createHash,randomUUID } from "node:crypto";
 import type { Pool,PoolClient } from "pg";
 import { z } from "zod";
 import { formatInTimeZone } from "./notification-time";
@@ -25,7 +25,7 @@ const attempt=z.object({
  lock_token:z.uuid(),authorized_at:z.date().nullable(),finished_at:z.date().nullable(),outcome:z.string(),
 });
 export type Notification=z.infer<typeof notification>;
-export type TransportConfig={enabled:boolean;testPhoneAllowlist?:string[];recipientSecret:string;appUrl:string;wawp?:WawpConfig};
+export type TransportConfig={enabled:boolean;testPhoneAllowlist?:string[];appUrl:string;wawp?:WawpConfig};
 type TransportGate=Pick<TransportConfig,"enabled"|"testPhoneAllowlist">;
 function recipientAllowed(config:TransportGate,n:Pick<Notification,"channel"|"recipient">){
  if(n.channel!=="whatsapp")return false;
@@ -119,7 +119,7 @@ async function closeWithoutSend(c:PoolClient,n:Notification,reason:string){
  await c.query("UPDATE notification_attempts SET outcome='skipped',finished_at=clock_timestamp(),error_code=$2 WHERE id=$1",[n.current_attempt_id,reason]);
  await event(c,n.current_attempt_id!,"skipped",{reason});
 }
-export async function authorize(pool:Pool,id:string,input:unknown,hash:string,config:Pick<TransportConfig,"enabled"|"testPhoneAllowlist"|"recipientSecret">,source:"internal"|"wawp-direct"="internal"){
+export async function authorize(pool:Pool,id:string,input:unknown,hash:string,config:Pick<TransportConfig,"enabled"|"testPhoneAllowlist">,source:"internal"|"wawp-direct"="internal"){
  const v=correlation.parse(input);
  return transact(pool,async c=>{
   // Same order as cancellation/rescheduling: agenda mutex before notification row.
@@ -134,7 +134,7 @@ export async function authorize(pool:Pool,id:string,input:unknown,hash:string,co
    const reason=await eligible(c,n);
    if(reason){await closeWithoutSend(c,n,reason);return {decision:"skip",reason};}
    if(n.attempts>=n.max_attempts){await closeWithoutSend(c,n,"budget_exhausted");return {decision:"skip",reason:"budget_exhausted"};}
-   const key=createHmac("sha256",config.recipientSecret).update(n.channel+":"+n.recipient).digest("hex");
+   const key=createHash("sha256").update(n.channel+":"+n.recipient).digest("hex");
    await c.query("INSERT INTO recipient_dispatch_state(channel,recipient_key) VALUES($1,$2) ON CONFLICT DO NOTHING",[n.channel,key]);
    const recipient=z.object({active_attempt_id:z.uuid().nullable(),ready:z.boolean()}).parse((await c.query("SELECT active_attempt_id,next_allowed_at<=clock_timestamp() AS ready FROM recipient_dispatch_state WHERE channel=$1 AND recipient_key=$2 FOR UPDATE",[n.channel,key])).rows[0]);
    if(recipient.active_attempt_id||!recipient.ready){

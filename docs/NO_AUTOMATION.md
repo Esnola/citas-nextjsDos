@@ -13,7 +13,7 @@ No se ha desplegado ni se ha alterado el servidor original.
 Reservas, agenda local, pacientes, descarga ICS, plantillas, conversaciones en vivo y WhatsApp directo
 mediante Wawp, incluido su webhook autenticado propio. El SMTP de acceso/autenticación es independiente
 y sigue disponible si se configura. Los callbacks internos del envío directo usan la fuente `internal`.
-Dispatch y sweep conservan autenticación por CRON_SECRET para el envío directo; no se instala ningún cron nuevo.
+No hay rutas cron ni de salud: el despacho de WhatsApp directo y la recuperación de envíos caducados los lanza la propia app tras cada operación.
 
 ## Base de datos
 Las migraciones históricas se conservan byte por byte. La nueva migración 017 deshabilita correo y espejo,
