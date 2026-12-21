@@ -63,6 +63,10 @@ export function wawpResult(status:number,body:unknown,recipient:string):Pick<Res
     parsed.data.id.remote===chat && parsed.data.id._serialized===`true_${chat}_${parsed.data.id.id}`) {
     return {outcome:"accepted",externalMessageId:parsed.data.id._serialized};
   }
+  // Real Wawp envelope: {id:"true_<chat>_<msgId>",_data:{...}} with no "to" field.
+  const flat=z.object({id:z.string().regex(/^[\x21-\x7e]{1,256}$/),error:z.unknown().optional()}).safeParse(body);
+  if(status===200 && flat.success && !flat.data.error && flat.data.id.startsWith(`true_${chat}_`) && flat.data.id.length>`true_${chat}_`.length)
+    return {outcome:"accepted",externalMessageId:flat.data.id};
   // HTTP errors, unknown envelopes and timeouts do not establish no-effect.
   return {outcome:"unknown",errorCode:"wawp_unverified_response"};
 }
