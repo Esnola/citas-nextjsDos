@@ -8,7 +8,7 @@ import { profile as readProfile } from "../repositories/scheduling";
 import { fail } from "./errors";
 export const profileInput=z.strictObject({
  name:z.string().trim().min(2).max(255).optional(),
- phoneE164:z.string().max(30).transform((v,ctx)=>{const p=parsePhoneNumberFromString(v);if(!p?.isValid()){ctx.addIssue({code:"custom",message:"Teléfono internacional inválido."});return z.NEVER;}return p.number;}).optional(),
+ phoneE164:z.string().max(30).transform((v,ctx)=>{const p=parsePhoneNumberFromString(v,"ES");if(!p?.isValid()){ctx.addIssue({code:"custom",message:"Teléfono internacional inválido."});return z.NEVER;}return p.number;}).optional(),
  timezone:timezone.optional(),
  notificationPreferences:z.array(z.strictObject({channel:z.enum(["email","whatsapp"]),enabled:z.boolean()})).max(2).refine(v=>new Set(v.map(x=>x.channel)).size===v.length).optional(),
  privacyAcknowledgement:z.literal("booking-v1").optional(),
@@ -23,7 +23,7 @@ export async function getProfile(pool:Pool,actor:Actor){
 export async function updateProfile(pool:Pool,actor:Actor,input:unknown){
  const v=profileInput.parse(input);
  await transaction(pool,async c=>{
-  await c.query("UPDATE users SET name=COALESCE($2,name),timezone=COALESCE($3,timezone) WHERE id=$1",[actor.id,v.name??null,v.timezone??null]);
+  await c.query("UPDATE users SET name=COALESCE($2,name),phone_e164=COALESCE(phone_e164,$4),timezone=COALESCE($3,timezone) WHERE id=$1",[actor.id,v.name??null,v.timezone??null,v.phoneE164??null]);
   for(const pref of v.notificationPreferences??[]){
    const previous=z.object({opted_out_at:z.date().nullable()}).optional().parse((await c.query("SELECT opted_out_at FROM patient_contact_preferences WHERE user_id=$1 AND channel=$2 FOR UPDATE",[actor.id,pref.channel])).rows[0]);
    if(pref.enabled&&previous?.opted_out_at)fail("CHANNEL_OPTED_OUT",422);
