@@ -27,6 +27,16 @@ function Field({label,help,children}:{label:string;help?:string;children:ReactNo
  return <label>{label}{isValidElement(children)?cloneElement(children as ReactElement<{"aria-label"?:string;"aria-describedby"?:string}>,{"aria-label":label,...(help?{"aria-describedby":helpId}:{})}):children}{help&&<small id={helpId} className="block font-normal">{help}</small>}</label>;
 }
 function text(data:FormData,key:string){return String(data.get(key)??"");}
+function ManualPatientFields(){
+ const [name,setName]=useState(""),[phone,setPhone]=useState(""),[id,setId]=useState<number|null>(null),[found,setFound]=useState<Patient[]>([]);
+ function search(q:string){setId(null);if(q.replace(/\s/g,"").length<3){setFound([]);return;}request("patients?"+new URLSearchParams({q:q.trim(),limit:"6"})).then(r=>setFound(r.items)).catch(()=>setFound([]));}
+ return <>
+  <input type="hidden" name="patientId" value={id??""}/>
+  <Field label="Nombre"><input name="name" value={name} maxLength={100} autoComplete="off" required onChange={e=>{setName(e.target.value);search(e.target.value);}}/></Field>
+  <Field label="Teléfono"><input name="phone" type="tel" value={phone} autoComplete="off" required onChange={e=>{setPhone(e.target.value);search(e.target.value);}}/></Field>
+  {found.length>0&&<div className="notice">{found.map(p=><Button key={p.id} type="button" variant="secondary" onClick={()=>{setId(p.id);setName(p.name);setPhone(p.phoneE164);setFound([]);}}>{p.name} · {p.phoneE164}</Button>)}</div>}
+ </>;
+}
 function dayStart(day:string,zone:string){return Temporal.PlainDate.from(day).toZonedDateTime(zone).toInstant().toString({smallestUnit:"millisecond"});}
 function utc(local:string,zone:string){return Temporal.PlainDateTime.from(local).toZonedDateTime(zone,{disambiguation:"reject"}).toInstant().toString({smallestUnit:"millisecond"});}
 function local(iso:string,zone:string){return Temporal.Instant.from(iso).toZonedDateTimeISO(zone).toPlainDateTime().toString({smallestUnit:"minute"});}
@@ -148,17 +158,17 @@ export function AdminPanel(){
    </form></section>
   </section>}
   {tab==="resources"&&<section className="booking-panel"><WorkingHoursEditor onSaved={()=>{setCalendarRevision(n=>n+1);void refresh().catch(e=>setError(e.message));}}/></section>}
-  {tab==="manual"&&<section className="booking-panel"><h2>Crear cita manual</h2><p>La identidad existente por correo se reutiliza sin sobrescribirla. No se inicia sesión como paciente.</p>
+  {tab==="manual"&&<section className="booking-panel"><h2>Crear cita manual</h2>
    <form onSubmit={submit(async d=>{
     if(!manualSlot||!manualValid)throw new Error("Elige un día y una hora disponibles.");
-    const channels=d.getAll("channels");
-    try{const out=await request("appointments","POST",{...(text(d,"patientId")?{patientId:Number(text(d,"patientId"))}:{patient:{name:text(d,"name"),email:text(d,"email"),phoneE164:text(d,"phone"),timezone:zone}}),startsAt:manualSlot.startUtc,tz:zone,channels,force:false,...(text(d,"authorizationSource")?{authorizationSource:text(d,"authorizationSource")}:{ }),...(text(d,"exception")?{notificationExceptionReason:text(d,"exception")}:{ }),adminNotes:text(d,"adminNotes")});setSelected(null);setManualSlot(null);setCalendarRevision(n=>n+1);await refresh();setMessage(`Cita registrada: ${out.appointment.id}. Avisos en cola, no entregados.`);}
+    const channels=["whatsapp"];const rawPhone=text(d,"phone").replace(/[\s-]/g,"");const phoneFull=rawPhone.startsWith("+")?rawPhone:"+34"+rawPhone;
+    try{const out=await request("appointments","POST",{...(text(d,"patientId")?{patientId:Number(text(d,"patientId"))}:{patient:{name:text(d,"name"),email:phoneFull.slice(1)+"@telefono.local",phoneE164:phoneFull,timezone:zone}}),startsAt:manualSlot.startUtc,tz:zone,channels,force:false,authorizationSource:"Alta en administración"});setSelected(null);setManualSlot(null);setCalendarRevision(n=>n+1);await refresh();setMessage(`Cita registrada: ${out.appointment.id}. Avisos en cola, no entregados.`);}
     catch(e){setManualSlot(null);setCalendarRevision(n=>n+1);throw e;}
    })}>
-    <Field label="ID de paciente existente (o completa los tres datos siguientes)"><input name="patientId" type="number" min="1"/></Field><Field label="Nombre del nuevo paciente"><input name="name" maxLength={100}/></Field><Field label="Correo del nuevo paciente"><input name="email" type="email"/></Field><Field label="Teléfono internacional del nuevo paciente"><input name="phone" type="tel" placeholder="+prefijo y número"/></Field>
+    <ManualPatientFields/>
     <AppointmentCalendar key={zone} timezone={zone} value={manualSlot} onChange={setManualSlot} onValidityChange={setManualValid} disabled={busy} refreshKey={calendarRevision}/>
     {manualSlot&&<p className="selection">Horario elegido: <strong>{manualSlot.labelLocal}</strong></p>}
-    <fieldset><legend>Canales autorizados</legend><label className="check"><input name="channels" type="checkbox" value="whatsapp"/>WhatsApp</label></fieldset><Field label="Procedencia de autorización para avisos (no inventar consentimiento)"><input name="authorizationSource" maxLength={120}/></Field><Field label="Excepción si no hay canal autorizado (obligatoria sin canales)"><input name="exception" maxLength={500}/></Field><Field label="Notas internas"><textarea name="adminNotes" maxLength={4000}/></Field><Button disabled={busy||!manualSlot||!manualValid}>Crear cita manual</Button>
+    <Button disabled={busy||!manualSlot||!manualValid}>Crear cita manual</Button>
    </form>
   </section>}
   {tab==="patients"&&<section><h2>Pacientes</h2><div className="booking-panel patient-toolbar">
