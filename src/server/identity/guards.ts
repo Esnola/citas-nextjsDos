@@ -20,7 +20,8 @@ export async function requirePatient() {
   return identity;
 }
 export async function requireAdmin() {
-  const identity = await requirePatient();
+  const identity = await currentIdentity();
+  if (!identity) redirect("/acceso-admin");
   if (identity.role !== "admin") redirect("/sin-permiso");
   return identity;
 }

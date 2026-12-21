@@ -15,7 +15,7 @@ export const envSchema = z.object({
   AUTH_EMAIL_ENABLED: bool,
   SMTP_HOST: optional, SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
   SMTP_SECURE: bool, SMTP_ALLOW_INSECURE_LOCAL: bool, SMTP_USER: optional, SMTP_PASSWORD: optional, SMTP_FROM: optional,
-  ADMIN_EMAILS: optional, TRUST_PROXY: bool,
+  ADMIN_EMAILS: optional, ADMIN_USER: optional, ADMIN_PASSWORD: optional, TRUST_PROXY: bool,
   NOTIFICATIONS_ENABLED: bool,
   TEST_PHONE_ALLOWLIST: optional.transform(v => v ? v.split(",").map(phone => phone.trim()) : [])
     .pipe(z.array(z.string().regex(/^\+[1-9]\d{7,14}$/))),
@@ -24,6 +24,7 @@ export const envSchema = z.object({
   WAWP_INSTANCE_ID: optional, WAWP_ACCESS_TOKEN: optional, WAWP_WEBHOOK_SECRET: optional,
   CLINIC_NOTICE_WHATSAPP: optional.refine(v=>!v||/^\+[1-9]\d{7,14}$/.test(v)),
 }).superRefine((e,ctx) => {
+  if(e.ADMIN_PASSWORD && e.ADMIN_PASSWORD.length<8) ctx.addIssue({code:"custom",message:"ADMIN_PASSWORD requires at least 8 characters",path:["ADMIN_PASSWORD"]});
   if(e.WAWP_WEBHOOK_SECRET && e.WAWP_WEBHOOK_SECRET.length<48)
     ctx.addIssue({code:"custom",message:"Wawp webhook secret requires at least 48 characters",path:["WAWP_WEBHOOK_SECRET"]});
   const u = new URL(e.DATABASE_URL);
