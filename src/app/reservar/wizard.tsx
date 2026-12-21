@@ -43,9 +43,9 @@ export default function BookingWizard({enabled,channels,rescheduleId,clinicTimez
   </>:<form onSubmit={async e=>{
    e.preventDefault();if(!selected)return;const data=new FormData(e.currentTarget);setPending(true);setMessage("");
    try{
-    if(!rescheduleId)await request("/api/v1/me/profile","PATCH",{name:String(data.get("name")),phoneE164:String(data.get("phone")),timezone:tz,notificationPreferences:channels.map(channel=>({channel,enabled:data.has(channel)})),privacyAcknowledgement:"booking-v1"});
+    if(!rescheduleId)await request("/api/v1/me/profile","PATCH",{name:String(data.get("name")),phoneE164:String(data.get("phone")),timezone:tz,notificationPreferences:channels.map(channel=>({channel,enabled:true})),privacyAcknowledgement:"booking-v1"});
     attemptKey.current??=crypto.randomUUID();
-    const v=await request(rescheduleId?`/api/v1/appointments/${rescheduleId}/reschedule`:"/api/v1/appointments","POST",rescheduleId?{startsAt:selected.startUtc,tz}:{startsAt:selected.startUtc,tz,notes:String(data.get("notes")??""),channels:channels.filter(ch=>data.has(ch)),isFirstVisit:data.has("first"),insuranceProvider:String(data.get("insurance")??"")},attemptKey.current);
+    const v=await request(rescheduleId?`/api/v1/appointments/${rescheduleId}/reschedule`:"/api/v1/appointments","POST",rescheduleId?{startsAt:selected.startUtc,tz}:{startsAt:selected.startUtc,tz,notes:String(data.get("notes")??""),channels,isFirstVisit:data.has("first"),insuranceProvider:String(data.get("insurance")??"")},attemptKey.current);
     try{sessionStorage.removeItem("bookingSelection");}catch{}router.push(`/reservar/confirmacion/${v.appointment.id}`);
    }catch(err){
     setMessage((err as Error).message);
@@ -59,7 +59,7 @@ export default function BookingWizard({enabled,channels,rescheduleId,clinicTimez
     <label className="check"><input name="first" type="checkbox"/>Es mi primera visita (opcional)</label>
     <label>Seguro (opcional)<input name="insurance" maxLength={120}/></label>
     <label>Información para la clínica (opcional)<textarea name="notes" maxLength={2000}/><small>No se incluirá en los avisos ni en el calendario.</small></label>
-    <fieldset><legend>Avisos de la cita</legend>{channels.map(ch=><label key={ch} className="check"><input type="checkbox" name={ch} defaultChecked/>{ch==="email"?"Correo electrónico":"WhatsApp"}</label>)}</fieldset>
+    <p className="muted">Recibirás los avisos de la cita por WhatsApp.</p>
     <label className="check"><input type="checkbox" required/>He leído el aviso de privacidad.</label>
    </>}
    <p className="muted">Al confirmar se guardará la cita y se programarán los avisos configurados. Los cambios dependen del plazo establecido por la clínica.</p>
