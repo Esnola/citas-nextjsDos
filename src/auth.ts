@@ -53,6 +53,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth(() => {
         }};
       },
     },
-    logger:{error(){console.error("Authentication operation failed");},warn(){},debug(){}},
+    logger:{error(error){console.error("Authentication operation failed"+(process.env.NODE_ENV==="production"?"":": "+String((error as {type?:string})?.type??"")+" "+String((error as {cause?:{err?:{message?:string;code?:string}}})?.cause?.err?.message??(error as Error)?.message??"")));},warn(){},debug(){}},
   };
 });
