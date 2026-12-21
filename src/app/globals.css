@@ -1,0 +1,125 @@
+@import "tailwindcss";
+:root{--background:#f2f6f4;--foreground:#17332e;--primary:#135e50;--primary-foreground:#f6fbf9;--secondary:#e2eeea;--muted:#4b635b;--panel:#fbfdfc;--radius:.5rem}
+@theme inline{--color-background:var(--background);--color-foreground:var(--foreground);--color-primary:var(--primary);--color-primary-foreground:var(--primary-foreground);--color-secondary:var(--secondary);--color-muted:var(--muted);--color-panel:var(--panel)}
+body{margin:0;background:var(--background);color:var(--foreground);font-family:ui-sans-serif,system-ui,sans-serif;line-height:1.6}
+input{font:inherit}a,button,input{touch-action:manipulation}a:focus-visible{outline:2px solid var(--primary);outline-offset:4px}::selection{background:#b9d9ce}
+
+/* Existing Phase 1 calm clinical tokens; app surfaces, no decorative marketing. */
+.booking-layout{display:grid;gap:3rem;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)}
+h1{font-size:34px;font-weight:650;line-height:1.15;letter-spacing:-.03em;margin:.8rem 0 1.5rem}
+h2{font-size:1.3rem;font-weight:650;line-height:1.35;margin:1rem 0}
+.eyebrow{color:var(--primary);font-size:.875rem;font-weight:650;margin-top:1.5rem}
+.intro{font-size:1.125rem;max-width:35rem;margin-bottom:2rem}.muted,small{color:var(--muted);font-size:.875rem}
+.booking-panel{background:var(--panel);padding:2rem;min-width:0}.booking-panel>h2{margin-top:0}
+.booking-panel label:not(.check):not(.slot){display:block;font-size:.875rem;font-weight:600;margin:1rem 0}
+.booking-panel input:not([type=checkbox]):not([type=radio]),select,textarea{display:block;width:100%;min-height:48px;background:var(--background);padding:.65rem .75rem;border:0;border-bottom:2px solid #8aa79c;border-radius:0;margin-top:.4rem;font:inherit;color:var(--foreground);box-sizing:border-box}
+textarea{min-height:6rem;resize:vertical}input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--primary);outline-offset:3px}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:1rem}.steps{list-style:none;margin:2rem 0;padding:0}.steps li{display:flex;align-items:center;gap:.8rem;margin:1rem 0;font-weight:600}
+.settings-fields{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;align-items:start}.settings-fields>label{min-width:0}
+.timezone-control{min-width:0;margin:1rem 0}.timezone-switch{display:inline-flex;align-items:center;gap:.65rem;min-height:48px;padding:0;border:0;background:transparent;color:var(--foreground);font:inherit;font-size:.875rem;font-weight:600;text-align:left}.timezone-switch:focus-visible{outline:2px solid var(--primary);outline-offset:4px}
+.timezone-switch-track{display:block;position:relative;flex-shrink:0;width:3rem;height:1.75rem;background:var(--muted);border-radius:calc(1.75rem / 2)}.timezone-switch-thumb{position:absolute;top:.25rem;left:.25rem;width:1.25rem;height:1.25rem;background:var(--panel);border-radius:50%}.timezone-switch[aria-checked=true] .timezone-switch-track{background:var(--primary)}.timezone-switch[aria-checked=true] .timezone-switch-thumb{transform:translateX(1.25rem)}
+@media(min-width:640px){.settings-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1024px){.settings-fields{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.steps span{display:grid;place-items:center;width:2rem;height:2rem;background:var(--secondary);border-radius:50%}
+.slot-list{margin:1.5rem 0;max-height:24rem;overflow-y:auto;padding:0 .4rem .4rem 0}.slot{display:flex;align-items:center;gap:.6rem;padding:.8rem .6rem;cursor:pointer;border-bottom:1px solid #c9d9d2;font-size:.875rem}.selected{background:var(--secondary)}
+.slot input,.check input{accent-color:var(--primary);width:1.1rem;height:1.1rem;flex-shrink:0}.check{display:flex;align-items:start;gap:.65rem;margin:1rem 0;font-size:.875rem}.check input{margin-top:.2rem}
+.selection{padding:1rem 0;font-size:1rem}.notice{background:var(--secondary);padding:1rem;margin:0 0 1.5rem;font-size:.875rem}.notice p{margin:.4rem 0 0}
+.actions{display:flex;align-items:center;gap:1.2rem;flex-wrap:wrap;margin:1.5rem 0}.actions a,.subtle-link,.appointment-list a{color:var(--primary);text-decoration:underline;text-underline-offset:4px}
+.form-message{font-size:.875rem;margin:1rem 0;color:#863a28;white-space:pre-wrap}.appointment-list{margin:2rem 0}.appointment-list article{padding:1.5rem 0;border-top:1px solid #c9d9d2}.detail{max-width:45rem}.detail>section{margin-top:2rem}button{cursor:pointer}
+@media(max-width:760px){.booking-layout{grid-template-columns:1fr;gap:1.5rem}.booking-panel{padding:1.25rem}.field-row{grid-template-columns:1fr}.intro{margin-bottom:1rem}.steps{margin:1rem 0}.steps li{margin:.5rem 0}.booking-panel .actions{gap:.75rem}}
+
+.booking-panel>button{margin:0 1rem 1rem 0}.booking-panel .field-row>label{margin:.5rem 0 1rem}.field-row{row-gap:.25rem}
+
+.admin-workspace{max-width:80rem;margin:auto}.admin-workspace .booking-panel{margin:1.5rem 0}.agenda-day{margin:2rem 0;padding:1.5rem;background:var(--panel)}.agenda-day h3{font-size:1.2rem;font-weight:650}.agenda-entry{display:flex;justify-content:space-between;gap:1rem;padding:1rem 0;border-top:1px solid var(--secondary);align-items:center}.admin-workspace fieldset{margin:1rem 0;padding:1rem;border:1px solid var(--muted);min-width:0}.rule-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}.admin-workspace button{min-height:48px}.admin-workspace p,.agenda-entry strong{overflow-wrap:anywhere}.admin-workspace form>button{margin:1rem 0}.admin-workspace input{max-width:100%}@media(max-width:760px){.agenda-entry{align-items:stretch;flex-direction:column}.rule-row{grid-template-columns:1fr}.agenda-day{padding:1rem}.admin-workspace nav{gap:.6rem}.admin-workspace nav button{flex:1 1 45%;white-space:normal}}
+dialog.modal{padding:0;border:0;background:var(--panel);color:var(--foreground);width:min(36rem,calc(100vw - 2rem));max-height:calc(100dvh - 2rem);overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.35);margin:auto}dialog.modal::backdrop{background:rgba(0,0,0,.5)}dialog.modal .booking-panel{margin:0}
+.admin-workspace button.danger{background:#b42318;color:#fff}.admin-workspace button.danger:disabled{background:#d0d5dd;color:#667085;cursor:not-allowed}
+
+
+/* Compact live patient search; the existing new-patient modal is unchanged. */
+.patient-toolbar{display:flex;align-items:flex-end;justify-content:space-between;gap:1rem}
+.patient-search{flex:0 1 24rem;min-width:0}
+.booking-panel.patient-toolbar label{margin:0}
+.patient-search-input{position:relative}
+.booking-panel .patient-search-input input{padding-right:3rem}
+.patient-search-input button{position:absolute;right:0;bottom:0;width:3rem;min-height:48px;font-size:1.5rem;cursor:pointer}
+.patient-search-input button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.booking-panel.patient-toolbar>button{margin:0;flex-shrink:0;white-space:nowrap}
+@media(max-width:480px){.patient-toolbar{padding:1rem;gap:.5rem}.patient-toolbar>button{padding-inline:.75rem}}
+
+/* Patient cards use the existing clinical palette and local browser ordering. */
+.patient-list{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;list-style:none;padding:0}
+.patient-list li{display:flex;flex-direction:column;align-items:stretch;gap:.5rem;min-width:0;padding:0 1rem;border:1px solid var(--secondary);border-radius:var(--radius);background:var(--panel);box-shadow:0 2px 6px color-mix(in srgb,var(--foreground) 8%,transparent);cursor:grab}
+.patient-list li:active{cursor:grabbing}.patient-list li.patient-dragging{opacity:.5;border-color:var(--primary)}
+.patient-list strong{overflow-wrap:anywhere}.patient-list p{margin:0}
+.patient-card-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:auto}
+.patient-card-actions button{padding-inline:.75rem}
+@media(min-width:640px){.patient-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1024px){.patient-list{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* Shared month/day booking control: existing palette, responsive by available panel width. */
+.appointment-calendar{container-type:inline-size;margin:1.5rem 0;min-width:0}
+.calendar-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:1.5rem}
+.calendar-month,.calendar-hours{min-width:0}
+.calendar-toolbar{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-bottom:1rem}
+.calendar-toolbar h3,.calendar-hours h3{font-size:1rem;font-weight:600;margin:0}
+.calendar-toolbar h3::first-letter,.calendar-hours h3::first-letter{text-transform:uppercase}
+.calendar-arrows{display:flex;gap:.25rem;flex-shrink:0}
+.calendar-arrows button{width:44px;min-height:44px;padding:.25rem;font-size:1.25rem}
+.calendar-grid{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:.25rem}
+.calendar-grid th{font-size:.875rem;font-weight:500;color:var(--muted);padding:.25rem 0}
+.calendar-grid abbr{text-decoration:none}
+.calendar-grid td{padding:0;text-align:center}
+.calendar-grid .calendar-day{position:relative;width:100%;min-height:44px;padding:.25rem;font-variant-numeric:tabular-nums}
+.calendar-day:disabled{background:transparent;color:var(--muted);opacity:.65}
+.calendar-today-dot{position:absolute;bottom:.25rem;left:calc(50% - 2px);width:4px;height:4px;border-radius:50%;background:currentColor}
+.calendar-hint{margin:.75rem .25rem 0}
+.calendar-hours{padding-top:1rem;border-top:1px solid var(--secondary)}
+.calendar-hours>p{margin:.75rem 0}
+.calendar-time-list{display:grid;gap:.5rem;max-height:24rem;overflow-y:auto;padding:.25rem}
+.calendar-time-list button{width:100%;font-variant-numeric:tabular-nums;justify-content:center}
+.calendar-time-list small{color:inherit;font-weight:400}
+@container(min-width:480px){.calendar-layout{grid-template-columns:minmax(0,1.3fr) minmax(10rem,1fr)}.calendar-hours{padding:0 0 0 1.25rem;border-top:0;border-left:1px solid var(--secondary)}}
+
+/* Weekly hours reuse the configuration grid, field, button and palette tokens. */
+.working-hours{margin-top:2rem}
+.working-hours>h3{font-size:1.25rem;font-weight:600}
+.working-week{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:1rem}
+.admin-workspace .working-day{margin:0;min-width:0;border-color:var(--secondary)}
+.working-day legend{font-weight:600;padding:0 .25rem}
+.working-day-spans{display:grid;gap:1rem;container-type:inline-size}
+.working-span{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;align-items:end}
+.booking-panel .working-hours .working-span>label{margin:0;min-width:0}
+.working-span input{font-variant-numeric:tabular-nums}
+.working-span>button{grid-column:1/-1;justify-self:start}
+.working-day-spans>button{justify-self:start}
+
+/* Compact 24 h field and a floating quarter-hour panel, following the supplied reference. */
+.time-input{min-width:0}
+.booking-panel .working-hours .time-input{display:grid;grid-template-columns:3.25rem minmax(0,5.5rem);align-items:center;gap:.25rem}
+.booking-panel .working-hours .time-input label{min-width:0;margin:0;font-size:.75rem;font-weight:500;color:var(--muted)}
+.time-input-control{position:relative;width:8rem;max-width:100%}
+.booking-panel .time-input input[type=text]{width:100%;margin-top:0;padding-right:2.25rem;font-variant-numeric:tabular-nums}
+.booking-panel .working-hours .time-input-control{width:5.5rem}
+.booking-panel .working-hours .time-input input[type=text]{font-size:.75rem;min-height:44px;padding:.5rem 1.5rem .5rem .5rem}
+.working-hours .time-input-icon{right:.375rem;width:.875rem;height:.875rem}
+.time-input-icon{position:absolute;width:1rem;height:1rem;right:.75rem;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--muted)}
+.time-input .form-message{display:block;grid-column:1/-1;margin:.5rem 0}
+.working-hours .working-span{grid-template-columns:minmax(0,1fr)}
+@container(min-width:18.5rem){.working-hours .working-span{grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;align-items:start}}
+.time-picker{position:fixed;z-index:60;display:flex;flex-direction:column;overflow:hidden;background:var(--panel);color:var(--foreground);border:1px solid var(--secondary);border-radius:calc(var(--radius)*2);box-shadow:0 8px 24px color-mix(in srgb,var(--foreground) 12%,transparent)}
+.time-picker>header{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem;flex-shrink:0}
+.time-picker>header strong{font-size:.875rem;font-weight:600}
+.time-picker>header span{font-size:.875rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.time-picker-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.25rem;padding:0 .75rem .75rem;overflow-y:auto;min-height:0}
+.time-picker-grid .time-picker-option{min-width:0;min-height:44px;padding:.5rem .25rem;font-weight:400;font-variant-numeric:tabular-nums;border:1px solid var(--secondary)}
+.time-picker-option[aria-pressed=true]{border-color:var(--primary)}
+.timezone-switch:disabled{opacity:.5;cursor:not-allowed}
+.working-day-spans h4{font-size:.875rem;font-weight:600;margin:0}
+.working-day-spans .working-period-badge{display:inline-flex;align-items:center;border:1px solid;border-radius:9999px;padding:.125rem .625rem;font-size:.75rem;font-weight:600;line-height:1.25rem}
+.working-day-spans .working-period-morning{background:#fef3c7;border-color:#fcd34d;color:#78350f}
+.working-day-spans .working-period-afternoon{background:#dbeafe;border-color:#93c5fd;color:#1e3a8a}
+.working-day-controls{display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:nowrap;margin-bottom:.75rem}
+.working-day-controls .check{align-items:center;gap:.5rem;min-height:44px;margin:0;white-space:nowrap}
+.working-day-controls .check input{margin-top:0}
+.working-day-spans>p{margin:0}
+.time-picker-empty{padding:0 1rem 1rem;margin:0;font-size:.875rem;color:var(--muted)}
