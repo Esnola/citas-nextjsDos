@@ -9,15 +9,10 @@ const kinds: {value:MessageTemplate["kind"];label:string}[] = [
   {value:"confirmation",label:"Crear cita"},{value:"reschedule",label:"Modificar cita"},
   {value:"cancellation",label:"Cancelar cita"},{value:"reminder",label:"Recordatorio"},
 ];
-const channels = [{value:"whatsapp",label:"WhatsApp"}] as const;
 const variables = ["patientName","clinicName","clinicAddress","dateLabel","timeLabel","manageUrl"];
 type Assignment = {kind:MessageTemplate["kind"];channel:MessageTemplate["channel"];template_id:string;version:number};
 type Preview = {subject:string;message:string;list?:MessageTemplate["list"] & {description:string}};
 const copy = (t:MessageTemplate):MessageTemplate => ({...t,list:{...t.list},buttons:t.buttons.map(b=>({...b}))});
-function blank(channel:MessageTemplate["channel"]):MessageTemplate {
-  return {name:"",kind:"confirmation",channel,subject:"Aviso de cita",body:"",buttons:[],version:1,interactive:false,
-    list:{title:"Gestión de cita",footer:"Selecciona una opción",button:"Responder",section:"Tu cita"}};
-}
 function textLength(t:MessageTemplate){
   return t.body.length+(t.buttons.length ? "\n\nResponde con un número:\n".length+t.buttons.map((b,i)=>`${i+1}. ${b.label}`).join("\n").length : 0);
 }
@@ -57,10 +52,6 @@ export function TemplatesEditor(){
     const t=templates.find(t=>t.id===id);selected.current=id;setDraft(t?copy(t):null);
     setConflict(false);setError("");setPreview(null);setMessage("");
   }
-  function create(channel:MessageTemplate["channel"]){
-    if(busy||!discard())return;
-    selected.current=undefined;setDraft(blank(channel));setConflict(false);setError("");setPreview(null);setMessage("");
-  }
   async function perform(action:"save"|"preview"|"delete"){
     if(!draft||operation.current)return;
     if(action==="delete"&&!window.confirm(`¿Eliminar la plantilla «${draft.name}»? Las plantillas asignadas no se pueden eliminar.`))return;
@@ -83,30 +74,17 @@ export function TemplatesEditor(){
       if(cause instanceof AdminMessagingError&&cause.status===412)setConflict(true);
     }finally{operation.current=false;setPending(false);}
   }
-  async function assign(a:Assignment,templateId:string){
-    if(operation.current)return;
-    operation.current=true;setPending(true);setError("");setMessage("");
-    try {
-      const result=await adminMessagingRequest<{assignment:Assignment}>("message-templates/assignments",{
-        method:"PUT",body:{kind:a.kind,channel:a.channel,templateId,version:a.version},
-      });
-      setAssignments(current=>current.map(x=>x.kind===a.kind&&x.channel===a.channel?result.assignment:x));
-      setMessage("Asignación guardada. Solo afecta a nuevos avisos; no envía mensajes.");
-    }catch(cause){setError(messagingError(cause));}
-    finally{operation.current=false;setPending(false);}
-  }
   return <div className={styles.workspace}>
     <section className="booking-panel" aria-label="Catálogo de plantillas">
       <h2>Catálogo de plantillas</h2>
       <label>Plantilla<select value={draft?.id??""} disabled={busy} onChange={e=>choose(e.target.value)}>
         <option value="" disabled>Nueva plantilla</option>
-        {templates.filter(t=>t.channel==="whatsapp").map(t=><option key={t.id} value={t.id}>{t.name}</option>)}
+        {templates.filter(t=>assignments.some(a=>a.template_id===t.id)).map(t=>{const k=assignments.find(a=>a.template_id===t.id)?.kind;return <option key={t.id} value={t.id}>{kinds.find(x=>x.value===k)?.label??t.name}</option>;})}
       </select></label>
       <div className="actions">
-        {channels.map(c=><Button key={c.value} type="button" variant="secondary" disabled={busy} onClick={()=>create(c.value)}>Nueva de {c.label}</Button>)}
         <Button type="button" variant="secondary" disabled={busy} onClick={()=>{if(discard())setReload(n=>n+1);}}>Volver a cargar</Button>
       </div>
-      <p className="muted">Crea, edita o elimina plantillas sin asignar. El canal no se cambia después de guardar.</p>
+      <p className="muted">Hay cuatro plantillas fijas. Solo se puede editar su contenido.</p>
     </section>
     <p role="status" aria-live="polite">{loading?"Cargando plantillas…":message}</p>
     {error&&<div className="notice" role="alert"><p>{error}</p></div>}
@@ -116,13 +94,8 @@ export function TemplatesEditor(){
         <h2>{draft.id?"Editar plantilla":"Nueva plantilla"}</h2>
         <fieldset className={styles.plainFieldset} disabled={busy}>
           <legend className="sr-only">Contenido de la plantilla</legend>
-          <label>Nombre<input value={draft.name} required maxLength={100} onChange={e=>update({...draft,name:e.target.value})}/></label>
-          <label>Uso de referencia<select value={draft.kind} onChange={e=>update({...draft,kind:e.target.value as MessageTemplate["kind"]})}>
-            {kinds.map(k=><option key={k.value} value={k.value}>{k.label}</option>)}
-          </select></label>
-          <p className="muted">El uso es orientativo: las asignaciones de abajo deciden qué plantilla recibe cada evento.</p>
-          <label>Asunto o título administrativo<input value={draft.subject} required maxLength={120} onChange={e=>update({...draft,subject:e.target.value})}/></label>
-          <label>Mensaje<textarea value={draft.body} required maxLength={999} rows={8} onChange={e=>update({...draft,body:e.target.value})}/></label>
+          <label>Plantilla<input value={kinds.find(k=>k.value===draft.kind)?.label??draft.name} readOnly/></label>
+                    <label>Mensaje<textarea value={draft.body} required maxLength={999} rows={8} onChange={e=>update({...draft,body:e.target.value})}/></label>
           <p className="muted">{textLength(draft)} / 999 caracteres antes de sustituir variables, incluido el menú de respaldo.</p>
           <div className={styles.help}>
             <p>Solo información administrativa, sin datos clínicos. Una URL HTTPS como máximo. El servidor valida el tamaño final, también el de la lista.</p>
@@ -154,7 +127,6 @@ export function TemplatesEditor(){
           <div className="actions">
             <Button type="submit" disabled={!dirty||conflict}>Guardar plantilla</Button>
             <Button type="button" variant="secondary" onClick={()=>void perform("preview")}>Generar vista previa</Button>
-            {draft.id&&<Button type="button" variant="secondary" disabled={assignments.some(a=>a.template_id===draft.id)} onClick={()=>void perform("delete")}>Eliminar plantilla</Button>}
           </div>
           <p className="muted">{draft.id?`Versión ${draft.version}`:"Sin guardar"}{dirty?" · Cambios sin guardar":""}</p>
         </fieldset>
@@ -174,18 +146,5 @@ export function TemplatesEditor(){
         </>:<p className={styles.empty}>Genera una vista previa para revisar el borrador.</p>}
       </aside>
     </div>}
-    <section className="booking-panel" aria-label="Asignación a eventos">
-      <h2>Plantillas por evento</h2>
-      <p className="muted">Selecciona la plantilla de cada canal. Los recordatorios conservan sus horarios y el obligatorio de dos horas.</p>
-      <fieldset className={styles.plainFieldset} disabled={busy}>
-        <legend className="sr-only">Asignaciones</legend>
-        {kinds.map(k=><div className="field-row" key={k.value}>{channels.map(c=>{
-          const a=assignments.find(a=>a.kind===k.value&&a.channel===c.value);
-          return <label key={c.value}>{k.label} · {c.label}<select value={a?.template_id??""} disabled={!a} onChange={e=>{if(a)void assign(a,e.target.value);}}>
-            {templates.filter(t=>t.channel===c.value).map(t=><option key={t.id} value={t.id}>{t.name}</option>)}
-          </select></label>;
-        })}</div>)}
-      </fieldset>
-    </section>
   </div>;
 }
