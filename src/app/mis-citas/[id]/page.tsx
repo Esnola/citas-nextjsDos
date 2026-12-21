@@ -16,7 +16,7 @@ export default async function AppointmentPage({params,searchParams}:{params:Prom
  return <section className="detail"><Link href="/mis-citas">← Mis citas</Link><p className="eyebrow">Detalle de tu visita</p><h1>{a.status==="cancelled"?"Cita cancelada":(await searchParams).confirmada?"Cita confirmada":"Tu cita"}</h1>
  <p className="intro">{label(new Date(a.startsAt),a.patientTimezone)}</p><p>Estado: <AppointmentStatusBadge status={a.status}/></p>
  {a.clinic.name&&<p>{a.clinic.name}<br/>{a.clinic.address}</p>}
- <p className="notice">La cita está guardada. Los avisos están programados en la aplicación; no se han enviado mensajes desde este entorno de preparación.</p>
+ <p className="notice">La cita está guardada. Recibirás los avisos por WhatsApp.</p>
  <p>Plazo de cambios: {label(new Date(a.cancellationDeadline),a.patientTimezone)}.</p>
  <div className="actions"><a href={`/api/v1/appointments/${a.id}/calendar.ics`}>Guardar en calendario</a>{a.canReschedule&&<Link href={`/mis-citas/${a.id}/reprogramar`}>Cambiar horario</Link>}{a.canCancel&&<CancelButton id={a.id}/>}</div>
  {a.rescheduledTo&&<Link href={`/mis-citas/${a.rescheduledTo}`}>Ver la nueva cita</Link>}

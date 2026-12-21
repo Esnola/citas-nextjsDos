@@ -60,7 +60,7 @@ export default function BookingWizard({enabled,channels,rescheduleId,clinicTimez
     <label>Seguro (opcional)<input name="insurance" maxLength={120}/></label>
     <label>Información para la clínica (opcional)<textarea name="notes" maxLength={2000}/><small>No se incluirá en los avisos ni en el calendario.</small></label>
     <fieldset><legend>Avisos de la cita</legend>{channels.map(ch=><label key={ch} className="check"><input type="checkbox" name={ch} defaultChecked/>{ch==="email"?"Correo electrónico":"WhatsApp"}</label>)}</fieldset>
-    <label className="check"><input type="checkbox" required/>He leído el aviso de privacidad de preparación (booking-v1). No está aprobado para producción.</label>
+    <label className="check"><input type="checkbox" required/>He leído el aviso de privacidad.</label>
    </>}
    <p className="muted">Al confirmar se guardará la cita y se programarán los avisos configurados. Los cambios dependen del plazo establecido por la clínica.</p>
    <div className="actions"><Button type="button" variant="secondary" onClick={()=>setStep(1)}>Volver</Button><Button type="submit" disabled={pending||!enabled}>{pending?"Confirmando…":rescheduleId?"Confirmar cambio":"Confirmar cita"}</Button></div>

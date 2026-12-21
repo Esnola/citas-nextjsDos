@@ -3,7 +3,7 @@ import Link from "next/link";
 import { CalendarDays } from "lucide-react";
 import { currentIdentity } from "@/server/identity/guards";
 import "./globals.css";
-export const metadata:Metadata={title:{default:"Citas · Tu visita",template:"%s · Citas"},description:"Consulta de horarios y gestión de citas en entorno de preparación."};
+export const metadata:Metadata={title:{default:"Citas · Tu visita",template:"%s · Citas"},description:"Consulta de horarios y gestión de citas."};
 export default async function RootLayout({children}:Readonly<{children:React.ReactNode}>) {
   const identity=await currentIdentity();
   return <html lang="es-ES"><body><a href="#contenido" className="sr-only focus:not-sr-only">Saltar al contenido</a>
