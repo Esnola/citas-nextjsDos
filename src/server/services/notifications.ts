@@ -66,7 +66,7 @@ export async function enqueue(c:PoolClient,a:Appointment,s:Settings,eventId:stri
    appointmentId:a.id,
    patientName:a.patient_name,clinicName:s.clinic_name,clinicAddress:s.clinic_address,
    dateLabel:formatInTimeZone(a.starts_at,s.timezone,"date"),timeLabel:formatInTimeZone(a.starts_at,s.timezone,"time"),
-   manageUrl:kind!=="cancellation"?rescheduleUrl(a,s.cancellation_window_hours):new URL("/mis-citas/"+a.id,env().AUTH_URL).href,
+   manageUrl:(u=>u.startsWith("https://")?u:"")(kind!=="cancellation"?rescheduleUrl(a,s.cancellation_window_hours):new URL("/mis-citas/"+a.id,env().AUTH_URL).href),
   },notificationId);}catch{renderFailed=true;}
   if(job.kind==="clinic_notice" && job.channel==="whatsapp" && kind==="cancellation")
    rendered=clinicMessage(a,s,"Cita anulada.");
