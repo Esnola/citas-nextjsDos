@@ -10,4 +10,4 @@ coverage/
 evidence/
 .DS_Store
 .vscode/
-.idea/
+.idea/*
