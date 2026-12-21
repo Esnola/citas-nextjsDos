@@ -9,7 +9,7 @@ const kinds: {value:MessageTemplate["kind"];label:string}[] = [
   {value:"confirmation",label:"Crear cita"},{value:"reschedule",label:"Modificar cita"},
   {value:"cancellation",label:"Cancelar cita"},{value:"reminder",label:"Recordatorio"},
 ];
-const channels = [{value:"whatsapp",label:"WhatsApp"},{value:"email",label:"Correo electrónico"}] as const;
+const channels = [{value:"whatsapp",label:"WhatsApp"}] as const;
 const variables = ["patientName","clinicName","clinicAddress","dateLabel","timeLabel","manageUrl"];
 type Assignment = {kind:MessageTemplate["kind"];channel:MessageTemplate["channel"];template_id:string;version:number};
 type Preview = {subject:string;message:string;list?:MessageTemplate["list"] & {description:string}};
@@ -100,7 +100,7 @@ export function TemplatesEditor(){
       <h2>Catálogo de plantillas</h2>
       <label>Plantilla<select value={draft?.id??""} disabled={busy} onChange={e=>choose(e.target.value)}>
         <option value="" disabled>Nueva plantilla</option>
-        {templates.map(t=><option key={t.id} value={t.id}>{t.name} · {t.channel==="email"?"Correo":"WhatsApp"}</option>)}
+        {templates.filter(t=>t.channel==="whatsapp").map(t=><option key={t.id} value={t.id}>{t.name}</option>)}
       </select></label>
       <div className="actions">
         {channels.map(c=><Button key={c.value} type="button" variant="secondary" disabled={busy} onClick={()=>create(c.value)}>Nueva de {c.label}</Button>)}
@@ -113,7 +113,7 @@ export function TemplatesEditor(){
     {conflict&&<div className="notice"><strong>La versión ha cambiado.</strong><p>Conservamos tu borrador. Cópialo si lo necesitas y vuelve a cargar antes de guardar.</p></div>}
     {draft&&<div className={styles.editorLayout}>
       <form className="booking-panel" onSubmit={e=>{e.preventDefault();void perform("save");}} aria-busy={pending}>
-        <h2>{draft.id?"Editar plantilla":"Nueva plantilla"} · {draft.channel==="email"?"Correo":"WhatsApp"}</h2>
+        <h2>{draft.id?"Editar plantilla":"Nueva plantilla"}</h2>
         <fieldset className={styles.plainFieldset} disabled={busy}>
           <legend className="sr-only">Contenido de la plantilla</legend>
           <label>Nombre<input value={draft.name} required maxLength={100} onChange={e=>update({...draft,name:e.target.value})}/></label>

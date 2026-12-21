@@ -57,7 +57,7 @@ export function NotificationHistoryList() {
           <option value="">Todos los estados</option>
           {Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select></label>
-        <label>Canal<select name="channel" defaultValue=""><option value="">Todos los canales</option><option value="email">Correo</option><option value="whatsapp">WhatsApp</option><option value="calendar">Google Calendar</option></select></label>
+        <label>Canal<select name="channel" defaultValue=""><option value="">Todos los canales</option><option value="whatsapp">WhatsApp</option><option value="calendar">Google Calendar</option></select></label>
         <label>Tipo<select name="kind" defaultValue=""><option value="">Todos los tipos</option>
           {Object.entries(kindLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select></label>
