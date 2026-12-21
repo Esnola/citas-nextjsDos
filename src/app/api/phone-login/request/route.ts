@@ -7,7 +7,7 @@ export function POST(req: Request) {
     origin(req);
     if (!(await quota(req, "phone-code", 5))) return limited();
     const phone = normalizePhone((await body(req)).phone);
-    if (!phone) return Response.json({ error: { message: "Teléfono no válido. Incluye el prefijo." } }, { status: 422 });
+    if (!phone) return Response.json({ error: { message: "Teléfono no válido.." } }, { status: 422 });
     const r = await requestPhoneCode(phone);
     if (r === "unavailable") return Response.json({ error: { message: "No se pudo enviar el código. Inténtalo más tarde." } }, { status: 503 });
     if (r === "wait") return Response.json({ error: { message: "Espera un minuto antes de pedir otro código." } }, { status: 429 });

@@ -2,7 +2,7 @@ import { db } from "@/server/db";
 import { handle, json, identity, origin, body } from "@/server/services/api";
 import { normalizePhone } from "@/server/identity/phone-login";
 export const dynamic = "force-dynamic";
-const invalid = () => Response.json({ error: { code: "VALIDATION_ERROR", message: "Teléfono no válido. Usa el prefijo." } }, { status: 422 });
+const invalid = () => Response.json({ error: { code: "VALIDATION_ERROR", message: "Teléfono no válido.." } }, { status: 422 });
 export function GET() {
   return handle(async () => {
     const a = await identity("admin"); if (a instanceof Response) return a;

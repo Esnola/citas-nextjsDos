@@ -5,7 +5,7 @@ import { db } from "@/server/db";
 import { env } from "@/server/env";
 
 export function normalizePhone(value: unknown): string | null {
-  const p = parsePhoneNumberFromString(String(value ?? "").trim());
+  const p = parsePhoneNumberFromString(String(value ?? "").trim(),"ES");
   return p?.isValid() ? p.number : null;
 }
 const hash = (phone: string, code: string) => createHmac("sha256", env().AUTH_SECRET).update(`${phone}:${code}`).digest("hex");
