@@ -27,6 +27,7 @@ function Field({label,help,children}:{label:string;help?:string;children:ReactNo
  return <label>{label}{isValidElement(children)?cloneElement(children as ReactElement<{"aria-label"?:string;"aria-describedby"?:string}>,{"aria-label":label,...(help?{"aria-describedby":helpId}:{})}):children}{help&&<small id={helpId} className="block font-normal">{help}</small>}</label>;
 }
 function text(data:FormData,key:string){return String(data.get(key)??"");}
+function dayStart(day:string,zone:string){return Temporal.PlainDate.from(day).toZonedDateTime(zone).toInstant().toString({smallestUnit:"millisecond"});}
 function utc(local:string,zone:string){return Temporal.PlainDateTime.from(local).toZonedDateTime(zone,{disambiguation:"reject"}).toInstant().toString({smallestUnit:"millisecond"});}
 function local(iso:string,zone:string){return Temporal.Instant.from(iso).toZonedDateTimeISO(zone).toPlainDateTime().toString({smallestUnit:"minute"});}
 function Modal({title,onClose,children}:{title:string;onClose:()=>void;children:ReactNode}){
@@ -142,8 +143,8 @@ export function AdminPanel(){
     <form onSubmit={submit(async()=>{await request(`appointments/${selected.id}/cancel`,"POST",{});setSelected(null);await refresh();})}><label className="check"><input type="checkbox" required/>Confirmo cancelar esta cita</label><Button variant="secondary" disabled={busy}>Cancelar cita</Button></form></>}
     <Button variant="secondary" onClick={()=>setSelected(null)}>Cerrar detalle</Button>
    </section>}
-   <section className="booking-panel"><h2>Añadir festivo</h2><form onSubmit={submit(async d=>{await request("time-off","POST",{resourceIds:resources.map(r=>r.id),startsAt:utc(text(d,"startsAt"),zone),endsAt:utc(text(d,"endsAt"),zone),reason:text(d,"reason")});await refresh();})}>
-    <div className="field-row"><Field label="Inicio"><input name="startsAt" type="datetime-local" required/></Field><Field label="Fin"><input name="endsAt" type="datetime-local" required/></Field></div><Field label="Motivo interno"><input name="reason" maxLength={500}/></Field><Button disabled={busy}>Añadir festivo</Button>
+   <section className="booking-panel"><h2>Añadir festivo</h2><form onSubmit={submit(async d=>{await request("time-off","POST",{resourceIds:resources.map(r=>r.id),startsAt:dayStart(text(d,"startsAt"),zone),endsAt:dayStart(Temporal.PlainDate.from(text(d,"endsAt")||text(d,"startsAt")).add({days:1}).toString(),zone),reason:text(d,"reason")});await refresh();})}>
+    <div className="field-row"><Field label="Inicio"><input name="startsAt" type="date" required/></Field><Field label="Fin (opcional)"><input name="endsAt" type="date"/></Field></div><Field label="Motivo interno"><input name="reason" maxLength={500}/></Field><Button disabled={busy}>Añadir festivo</Button>
    </form></section>
   </section>}
   {tab==="resources"&&<section className="booking-panel"><WorkingHoursEditor onSaved={()=>{setCalendarRevision(n=>n+1);void refresh().catch(e=>setError(e.message));}}/></section>}
