@@ -18,7 +18,7 @@ export default async function AppointmentPage({params,searchParams}:{params:Prom
  {a.clinic.name&&<p>{a.clinic.name}<br/>{a.clinic.address}</p>}
  <p className="notice">La cita está guardada. Recibirás los avisos por WhatsApp.</p>
  <p>Plazo de cambios: {label(new Date(a.cancellationDeadline),a.patientTimezone)}.</p>
- <div className="actions"><a href={`/api/v1/appointments/${a.id}/calendar.ics`}>Guardar en calendario</a>{a.canReschedule&&<Link href={`/mis-citas/${a.id}/reprogramar`}>Cambiar horario</Link>}{a.canCancel&&<CancelButton id={a.id}/>}</div>
+ <div className="actions">{a.canReschedule&&<Link href={`/mis-citas/${a.id}/reprogramar`}>Cambiar horario</Link>}{a.canCancel&&<CancelButton id={a.id}/>}</div>
  {a.rescheduledTo&&<Link href={`/mis-citas/${a.rescheduledTo}`}>Ver la nueva cita</Link>}
  {a.patientNotes&&<section><h2>Tu información para la clínica</h2><p className="whitespace-pre-wrap">{a.patientNotes}</p></section>}
  </section>;
