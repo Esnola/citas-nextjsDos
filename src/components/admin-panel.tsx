@@ -142,8 +142,8 @@ export function AdminPanel(){
     <form onSubmit={submit(async()=>{await request(`appointments/${selected.id}/cancel`,"POST",{});setSelected(null);await refresh();})}><label className="check"><input type="checkbox" required/>Confirmo cancelar esta cita</label><Button variant="secondary" disabled={busy}>Cancelar cita</Button></form></>}
     <Button variant="secondary" onClick={()=>setSelected(null)}>Cerrar detalle</Button>
    </section>}
-   <section className="booking-panel"><h2>Nuevo bloqueo</h2><form onSubmit={submit(async d=>{await request("time-off","POST",{resourceIds:d.getAll("resourceIds"),startsAt:utc(text(d,"startsAt"),zone),endsAt:utc(text(d,"endsAt"),zone),reason:text(d,"reason")});await refresh();})}>
-    <fieldset><legend>Recursos afectados (todos o ninguno)</legend>{resources.map(r=><label className="check" key={r.id}><input type="checkbox" name="resourceIds" value={r.id}/>{r.name}</label>)}</fieldset><div className="field-row"><Field label="Inicio"><input name="startsAt" type="datetime-local" required/></Field><Field label="Fin"><input name="endsAt" type="datetime-local" required/></Field></div><Field label="Motivo interno (sin datos clínicos)"><input name="reason" maxLength={500}/></Field><Button disabled={busy}>Bloquear horario</Button>
+   <section className="booking-panel"><h2>Añadir festivo</h2><form onSubmit={submit(async d=>{await request("time-off","POST",{resourceIds:resources.map(r=>r.id),startsAt:utc(text(d,"startsAt"),zone),endsAt:utc(text(d,"endsAt"),zone),reason:text(d,"reason")});await refresh();})}>
+    <div className="field-row"><Field label="Inicio"><input name="startsAt" type="datetime-local" required/></Field><Field label="Fin"><input name="endsAt" type="datetime-local" required/></Field></div><Field label="Motivo interno (sin datos clínicos)"><input name="reason" maxLength={500}/></Field><Button disabled={busy}>Añadir festivo</Button>
    </form></section>
   </section>}
   {tab==="resources"&&<section className="booking-panel"><WorkingHoursEditor onSaved={()=>{setCalendarRevision(n=>n+1);void refresh().catch(e=>setError(e.message));}}/></section>}
