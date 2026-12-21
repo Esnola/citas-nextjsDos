@@ -1,4 +1,4 @@
-# Citas Next.js Dos
+ # Citas Next.js Dos
 
 Copia independiente de la aplicación de citas dental: Next.js, PostgreSQL y WhatsApp directo mediante Wawp.
 Conserva reservas, pacientes, administración, conversaciones en vivo, plantillas y descarga de calendario.

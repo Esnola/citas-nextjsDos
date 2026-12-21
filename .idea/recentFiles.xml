@@ -3,10 +3,11 @@
   <component name="RecentFilesState">
     <option name="recentFileUrls">
       <list>
-        <option value="file://$PROJECT_DIR$/.env" />
+        <option value="file://$PROJECT_DIR$/.gitignore" />
+        <option value="file://$PROJECT_DIR$/.env.local" />
         <option value="file://$PROJECT_DIR$/README.md" />
         <option value="file://$PROJECT_DIR$/.env.example" />
-        <option value="file://$PROJECT_DIR$/.gitignore" />
+        <option value="file://$PROJECT_DIR$/docs/NO_AUTOMATION.md" />
       </list>
     </option>
   </component>
