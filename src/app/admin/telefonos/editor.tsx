@@ -13,8 +13,8 @@ export default function PhonesEditor(){
   async function run(fn:()=>Promise<unknown>){setPending(true);setMessage("");try{await fn();await load();}catch(e){setMessage((e as Error).message);}finally{setPending(false);}}
   return <div className="booking-panel">
     <form onSubmit={e=>{e.preventDefault();void run(async()=>{await call("POST",{phone,label});setPhone("");setLabel("");});}}>
-      <label>Teléfono con prefijo<input value={phone} onChange={e=>setPhone(e.target.value)} required maxLength={30}/></label>
-      <label>Nombre (opcional)<input value={label} onChange={e=>setLabel(e.target.value)} maxLength={100}/></label>
+      <div className="field-row"><label>Teléfono<input value={phone} onChange={e=>setPhone(e.target.value)} required maxLength={30}/></label>
+      <label>Nombre (opcional)<input value={label} onChange={e=>setLabel(e.target.value)} maxLength={100}/></label></div>
       <div className="actions"><Button type="submit" disabled={pending}>Añadir teléfono</Button></div>
     </form>
     <p role="status" aria-live="polite">{message}</p>
