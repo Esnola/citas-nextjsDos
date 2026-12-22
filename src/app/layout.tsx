@@ -8,7 +8,7 @@ export async function generateMetadata():Promise<Metadata>{
   let name="";
   try{name=((await db().query("SELECT clinic_name FROM app_settings WHERE id=1")).rows[0]?.clinic_name??"").trim();}catch{}
   const base=name||"Citas";
-  return {title:{default:base,template:`%s · ${base}`},description:"Consulta de horarios y gestión de citas."};
+  return {title:{default:base,template:`${base} - %s`},description:"Consulta de horarios y gestión de citas."};
 }
 export default async function RootLayout({children}:Readonly<{children:React.ReactNode}>) {
   const identity=await currentIdentity();
