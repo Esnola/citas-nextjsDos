@@ -8,8 +8,6 @@ import { transact } from "./notification-engine";
 import { fail, BusinessError } from "./errors";
 import type { Actor } from "./scheduling";
 import { cancelInTransaction,requestChangeInTransaction } from "./scheduling";
-import { rescheduleUrl } from "./notifications";
-import * as schedulingRepository from "../repositories/scheduling";
 
 const uuid = z.uuid();
 const providerId = z.string().min(1).max(256).regex(/^[\x21-\x7e]+$/);
@@ -180,12 +178,6 @@ async function automaticReply(c: PoolClient, convId: string, inboundId: string, 
         await cancelInTransaction(c,actor,prompt.appointment_id);
       }else{
         await requestChangeInTransaction(c,actor,prompt.appointment_id,"whatsapp");
-        // Recording the request increments the version. Sign the fresh row, not
-        // the prompt's previous snapshot, so this reply opens the limited calendar.
-        const current=await schedulingRepository.appointment(c,prompt.appointment_id);
-        if(!current)fail("NOT_FOUND",404);
-        const settings=await schedulingRepository.settings(c);
-        reply=`${chosen.reply?chosen.reply+"\n":""}${rescheduleUrl(current,settings.cancellation_window_hours)}`;
       }
       await c.query("RELEASE SAVEPOINT whatsapp_appointment_action");
     }catch(e){
