@@ -18,15 +18,17 @@ export function AgendaGrid<T extends Entry>({day,step,hours,appointments,blocks,
  const drag=useCardDrag<T>({onStart:onDrag,onDrop:onMove,onEnd:()=>onDrag(null)});
  const onDay=(r:{startsAt:string})=>local(r.startsAt).startsWith(day);
  const open=hours.filter(onDay).map(h=>({resourceId:h.resourceId,from:minutes(local(h.startsAt)),to:local(h.endsAt).startsWith(day)?minutes(local(h.endsAt)):1440}));
- const booked=appointments.filter(onDay).map(a=>({...a,from:minutes(local(a.startsAt)),to:local(a.endsAt).startsWith(day)?minutes(local(a.endsAt)):1440}));
+ const ofDay=appointments.filter(onDay).map(a=>({...a,from:minutes(local(a.startsAt)),to:local(a.endsAt).startsWith(day)?minutes(local(a.endsAt)):1440}));
+ // Las canceladas no ocupan hueco: se listan debajo del horario del día.
+ const booked=ofDay.filter(a=>a.status!=="cancelled"),cancelled=ofDay.filter(a=>a.status==="cancelled");
  const starts=new Set<number>();
  for(const h of open)for(let t=h.from;t+step<=h.to;t+=step)starts.add(t);
  // Citas fuera del horario actual (p. ej. si el horario cambió) reciben su propia fila.
  for(const a of booked)if(![...starts].some(t=>t<=a.from&&a.from<t+step))starts.add(a.from);
  const rows=[...starts].sort((a,b)=>a-b);
- if(!rows.length)return null;
+ if(!rows.length&&!cancelled.length)return null;
  // Cuatro bloques consecutivos; el CSS los coloca en 4, 2 o 1 columnas según la pantalla.
- const size=Math.ceil(rows.length/4);
+ const size=Math.ceil(rows.length/4)||1;
  const groups=Array.from({length:Math.ceil(rows.length/size)},(_,i)=>rows.slice(i*size,(i+1)*size));
  // Hueco libre para la cita arrastrada: dentro del horario, sin otra cita ni bloqueo y con antelación suficiente.
  const limit=dragging?earliest():"";
@@ -35,15 +37,15 @@ export function AgendaGrid<T extends Entry>({day,step,hours,appointments,blocks,
   const end=start+step,at=`${day}T${clock(start)}`;
   return at!==local(dragging.startsAt).slice(0,16)&&at>=limit
    &&open.some(h=>h.from<=start&&end<=h.to)
-   &&!booked.some(a=>a.id!==dragging.id&&a.status!=="cancelled"&&a.from<end&&a.to>start)
+   &&!booked.some(a=>a.id!==dragging.id&&a.from<end&&a.to>start)
    &&!blocks.some(b=>local(b.startsAt)<`${day}T${clock(end)}`&&local(b.endsAt)>at);
  };
- return <div className="agenda-blocks">
+ return <><div className="agenda-blocks">
   {groups.map((group,g)=><div key={group[0]} className="agenda-grid">
   {group.map((start,index)=>{
    const next=rows[g*size+index+1]??1440,end=Math.min(start+step,next);
    const cards=booked.filter(a=>a.from>=start&&a.from<next);
-   const busy=booked.some(a=>a.status!=="cancelled"&&a.from<end&&a.to>start);
+   const busy=booked.some(a=>a.from<end&&a.to>start);
    const blocked=blocks.some(b=>local(b.startsAt)<`${day}T${clock(end)}`&&local(b.endsAt)>`${day}T${clock(start)}`);
    const inHours=open.some(h=>h.from<=start&&start+step<=h.to);
    return <div key={start} className={index&&start>group[index-1]+step?"agenda-row agenda-row-gap":"agenda-row"}>
@@ -62,5 +64,14 @@ export function AgendaGrid<T extends Entry>({day,step,hours,appointments,blocks,
    </div>;
   })}
   </div>)}
- </div>;
+ </div>
+ {cancelled.length>0&&<div className="agenda-cancelled">
+  <h4>Citas canceladas</h4>
+  <div>{cancelled.map(a=><button key={a.id} type="button" className="agenda-card" data-status={a.status} aria-label={`Gestionar cita cancelada de ${a.patientName}`} onClick={()=>onSelect(appointments.find(x=>x.id===a.id)!)}>
+   <span className="agenda-card-time">{clock(a.from)}–{clock(a.to%1440)}</span>
+   <strong>{a.patientName}</strong>
+   <AppointmentStatusBadge status={a.status}/>
+  </button>)}</div>
+ </div>}
+ </>;
 }

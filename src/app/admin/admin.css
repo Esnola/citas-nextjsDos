@@ -66,6 +66,10 @@ body:has(.admin-shell) > a:focus-visible { position: fixed; top: .5rem; left: .5
 .admin-shell button.agenda-card[data-status="completed"] { border-color: rgb(56 189 248 / .3); background: rgb(14 165 233 / .1); }
 .admin-shell button.agenda-card[data-status="cancelled"] { border-color: rgb(251 113 133 / .3); background: rgb(244 63 94 / .08); }
 .admin-shell button.agenda-card[data-status="no_show"] { border-color: rgb(251 191 36 / .3); background: rgb(245 158 11 / .08); }
+.admin-shell .agenda-cancelled { margin: 1.5rem 0 1rem; padding-top: 1rem; border-top: 1px solid var(--admin-border); font-size: .875rem; }
+.admin-shell .agenda-cancelled h4 { margin-bottom: .6rem; color: var(--muted); font-weight: 650; }
+.admin-shell .agenda-cancelled > div { display: flex; flex-wrap: wrap; gap: .4rem; }
+.admin-shell .agenda-cancelled button.agenda-card { flex: 0 1 auto; }
 .admin-shell .agenda-card-time { color: #cbd5e1; font-variant-numeric: tabular-nums; }
 .admin-shell .admin-tabs { gap: .5rem; padding: .5rem; border: 1px solid var(--admin-border); border-radius: 1.25rem; background: rgb(15 23 42 / .6); }
 .admin-shell button:not(.conversation-item) { border-radius: .85rem; font-weight: 600; transition: background-color .15s, border-color .15s; }
