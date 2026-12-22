@@ -42,6 +42,10 @@ body:has(.admin-shell) > a:focus-visible { position: fixed; top: .5rem; left: .5
 .admin-environment { border: 1px solid rgb(251 191 36 / .25); border-radius: 999px; padding: .3rem .7rem; background: rgb(245 158 11 / .08); color: #fde68a; font-size: .7rem; }
 .admin-page { max-width: 96rem; margin: auto; padding: 1.5rem 2rem 3rem; min-width: 0; }
 .admin-shell h1 { font-size: 34px; }
+.admin-shell .admin-title { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.5rem; }
+.admin-shell .admin-title h1 { margin: 0; }
+.admin-shell .admin-title button { min-height: 44px; padding: .6rem 1.25rem; }
+.admin-shell .admin-title { margin-bottom: 1.25rem; }
 .admin-shell .eyebrow { color: #6ee7b7; font-size: .7rem; letter-spacing: .15em; text-transform: uppercase; }
 .admin-shell .intro { max-width: 54rem; font-size: 1rem; color: #cbd5e1; }
 .admin-shell .booking-panel,
@@ -73,15 +77,12 @@ body:has(.admin-shell) > a:focus-visible { position: fixed; top: .5rem; left: .5
 .admin-shell .agenda-cancelled > div { display: flex; flex-wrap: wrap; gap: .4rem; }
 .admin-shell .agenda-cancelled button.agenda-card { flex: 0 1 auto; }
 .admin-shell .agenda-card-time { color: #cbd5e1; font-variant-numeric: tabular-nums; }
-.admin-shell .admin-tabs { gap: .5rem; padding: .5rem; border: 1px solid var(--admin-border); border-radius: 1.25rem; background: rgb(15 23 42 / .6); }
 .admin-shell button:not(.conversation-item) { border-radius: .85rem; font-weight: 600; transition: background-color .15s, border-color .15s; }
 .admin-shell button.bg-primary { background: rgb(16 185 129 / .15); color: #a7f3d0; border: 1px solid rgb(52 211 153 / .35); }
 .admin-shell button.bg-primary:hover { background: rgb(16 185 129 / .25); border-color: #6ee7b7; }
 .admin-shell button.bg-secondary { background: rgb(255 255 255 / .04); color: #cbd5e1; border: 1px solid var(--admin-border); }
 .admin-shell button.bg-secondary:hover { background: rgb(255 255 255 / .09); color: #fff; }
 .admin-shell button:disabled { opacity: .45; cursor: not-allowed; }
-.admin-shell .admin-tabs button { margin: 0; min-height: 44px; padding: .6rem 1rem; }
-.admin-shell .admin-tabs button.bg-secondary { border-color: transparent; background: transparent; }
 .admin-shell .booking-panel label:not(.check):not(.slot) { color: #e2e8f0; font-size: .8rem; }
 .admin-shell .booking-panel input:not([type=checkbox]):not([type=radio]),
 .admin-shell select,

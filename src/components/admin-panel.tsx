@@ -55,8 +55,9 @@ function Modal({title,onClose,children}:{title:string;onClose:()=>void;children:
  useEffect(()=>{const d=ref.current;if(d&&!d.open)d.showModal();},[]);
  return <dialog ref={ref} className="modal" aria-label={title} onClose={onClose} onClick={e=>{if(e.target===ref.current)onClose();}}><div className="modal-body">{children}</div></dialog>;
 }
-export function AdminPanel(){
- const [tab,setTab]=useState("agenda"),[manualPrefill,setManualPrefill]=useState<Patient|null>(null),[resources,setResources]=useState<Resource[]>([]),[agenda,setAgenda]=useState<Agenda>(emptyAgenda),[settings,setSettings]=useState<Settings|null>(null);
+export type AdminSection="agenda"|"patients"|"holidays"|"settings";
+export function AdminPanel({section="agenda"}:{section?:AdminSection}){
+ const [manualOpen,setManualOpen]=useState(false),[manualPrefill,setManualPrefill]=useState<Patient|null>(null),[resources,setResources]=useState<Resource[]>([]),[agenda,setAgenda]=useState<Agenda>(emptyAgenda),[settings,setSettings]=useState<Settings|null>(null);
  const [date,setDate]=useState(()=>Temporal.Now.plainDateISO("Europe/Madrid").toString()),[view,setView]=useState("day");
  const [message,setMessage]=useState(""),[error,setError]=useState(""),[busy,setBusy]=useState(false),[realtime,setRealtime]=useState(false),[selected,setSelected]=useState<Appointment|null>(null);
  const [rescheduleSlot,setRescheduleSlot]=useState<CalendarSlot|null>(null),[manualSlot,setManualSlot]=useState<CalendarSlot|null>(null),[calendarRevision,setCalendarRevision]=useState(0);
@@ -78,13 +79,12 @@ export function AdminPanel(){
  const [patientOrder,setPatientOrder]=useState<number[]>([]);
  const [draggedPatient,setDraggedPatient]=useState<number|null>(null);
  const patientRequest=useRef(0);
- // Pestaña y filtros se recuerdan al recargar (solo en esta pestaña del navegador).
+ // Los filtros se recuerdan al recargar (solo en esta pestaña del navegador).
  const [restored,setRestored]=useState(false);
  useEffect(()=>{
   try{
    const saved=JSON.parse(sessionStorage.getItem("citas.admin.view")??"null");
    if(saved){
-    if(["agenda","patients","manual","holidays","settings"].includes(saved.tab))setTab(saved.tab);
     if(/^\d{4}-\d{2}-\d{2}$/.test(saved.date))setDate(saved.date);
     if(saved.view==="day"||saved.view==="week")setView(saved.view);
     if(typeof saved.patientQ==="string")setPatientQ(saved.patientQ);
@@ -94,8 +94,8 @@ export function AdminPanel(){
  },[]);
  useEffect(()=>{
   if(!restored)return;
-  try{sessionStorage.setItem("citas.admin.view",JSON.stringify({tab,date,view,patientQ}));}catch{/* idem */}
- },[restored,tab,date,view,patientQ]);
+  try{sessionStorage.setItem("citas.admin.view",JSON.stringify({date,view,patientQ}));}catch{/* idem */}
+ },[restored,date,view,patientQ]);
  useEffect(()=>{
   try{
    const stored:unknown=JSON.parse(localStorage.getItem(patientOrderKey)??"[]");
@@ -148,7 +148,7 @@ export function AdminPanel(){
   }finally{if(sequence===patientRequest.current&&!signal?.aborted)setPatientLoading(false);}
  },[patientQ]);
  useEffect(()=>{
-  if(tab!=="patients")return;
+  if(section!=="patients")return;
   const controller=new AbortController();
   setPatientCursor(null);
   setPatientLoading(true);
@@ -157,7 +157,7 @@ export function AdminPanel(){
    if(!controller.signal.aborted)setError(e instanceof Error?e.message:"No se pueden cargar los pacientes.");
   });},250);
   return()=>{clearTimeout(timer);controller.abort();patientRequest.current++;};
- },[tab,loadPatients]);
+ },[section,loadPatients]);
  async function openPatient(id:number,cursor?:string){const r=await request(`patients/${id}`+(cursor?"?cursor="+encodeURIComponent(cursor):""));setPatient(r.profile);setPatientPending(r.pendingAppointments??0);setPatientChannels(r.channels??noChannels);setHistory(r.items);setHistoryCursor(r.nextCursor);}
  // La cita se mueve siempre; `notify` solo decide si se avisa al paciente.
  const applyMove=(notify:boolean)=>{
@@ -174,16 +174,17 @@ export function AdminPanel(){
    setToast(!notify?{kind:"silent",text:"Cita cambiada sin enviar WhatsApp"}:r.notifications?.some((n:{kind:string})=>n.kind==="reschedule")?{kind:"sent",text:`Cita cambiada. WhatsApp en camino a ${appointment.patientName}`}:{kind:"warning",text:`Cita cambiada. ${appointment.patientName} no tiene WhatsApp activado: no se le avisa`});setMessage(" ");
   });
  };
+ const openManual=(initial:Patient|null)=>{setManualPrefill(initial);setManualSlot(null);setError("");setMessage("");setManualOpen(true);};
+ const closeManual=()=>{setManualOpen(false);setError("");};
  const submit=(fn:(data:FormData)=>Promise<void>)=>(e:FormEvent<HTMLFormElement>)=>{e.preventDefault();const data=new FormData(e.currentTarget);void run(()=>fn(data));};
  const savePatient=async(d:FormData)=>{await request("patients"+(patient?"/"+patient.id:""),patient?"PUT":"POST",{name:text(d,"name"),email:patient?.email??toE164(text(d,"phone")).replace(/\D/g,"")+"@telefono.local",phoneE164:text(d,"phone"),timezone:patient?.timezone??zone,active:d.has("active"),channels:patientChannels.whatsapp.optedOut?[]:["whatsapp"]},patient?.version);await loadPatients();setPatientOpen(false);setMessage("Paciente guardado.");};
  const fmt=(iso:string)=>new Intl.DateTimeFormat("es-ES",{timeZone:zone,dateStyle:"medium",timeStyle:"short",hour12:false}).format(new Date(iso));
  const dayTitle=(d:string)=>new Intl.DateTimeFormat("es-ES",{timeZone:"UTC",weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(new Date(d+"T12:00:00Z"));
  return <div className="admin-workspace">
-  <header><p className="eyebrow">RECEPCIÓN</p><h1>Administración</h1></header>
-  <nav className="actions admin-tabs" aria-label="Administración">{[["agenda","Agenda"],["patients","Pacientes"],["manual","Cita manual"],["holidays","Añadir festivo"],["settings","Configuración"]].map(([key,label])=><Button key={key} variant={tab===key?"default":"secondary"} onClick={()=>{setTab(key);setError("");setMessage("");}} aria-current={tab===key?"page":undefined}>{label}</Button>)}</nav>
+  <header><p className="eyebrow">RECEPCIÓN</p><div className="admin-title"><h1>Administración</h1>{section==="agenda"&&<Button onClick={()=>openManual(null)}>Cita manual</Button>}</div></header>
   <div role="status" aria-live="polite">{busy?"Guardando…":message}</div><p role="alert" className="form-message">{error}</p>
   <div className="toast-region" role="status" aria-live="polite">{toast&&<Toast {...toast}/>}</div>
-  {tab==="agenda"&&<section aria-labelledby="agenda-title"><h2 id="agenda-title">Agenda {view==="week"?"semanal":"diaria"}</h2>
+  {section==="agenda"&&<section aria-labelledby="agenda-title"><h2 id="agenda-title">Agenda {view==="week"?"semanal":"diaria"}</h2>
    <p className="muted" role="status">{realtime?"En directo · SSE conectado":"Actualización reducida · consulta cada 15 segundos"}</p>
    <div className="booking-panel"><div className="field-row"><Field label="Fecha"><input type="date" value={date} onChange={e=>setDate(e.target.value)}/></Field><Field label="Vista"><select value={view} onChange={e=>setView(e.target.value)}><option value="day">Día</option><option value="week">Semana desde la fecha</option></select></Field></div></div>
    {agenda.truncated&&<p role="alert">El rango supera el límite operativo. Filtra por día; esta vista no está completa.</p>}
@@ -209,6 +210,21 @@ export function AdminPanel(){
     <Button variant="secondary" onClick={()=>setSelected(null)}>Cerrar detalle</Button>
    </section>}
   </section>}
+  {manualOpen&&<Modal title="Cita manual" onClose={closeManual}>
+   <form className="booking-panel" onSubmit={submit(async d=>{
+    if(!manualSlot||!manualValid)throw new Error("Elige un día y una hora disponibles.");
+    const channels=["whatsapp"];const phoneFull=toE164(text(d,"phone"));
+    try{await request("appointments","POST",{...(text(d,"patientId")?{patientId:Number(text(d,"patientId"))}:{patient:{name:text(d,"name"),email:phoneFull.slice(1)+"@telefono.local",phoneE164:phoneFull,timezone:zone}}),startsAt:manualSlot.startUtc,tz:zone,channels,force:false,authorizationSource:"Alta en administración"});setSelected(null);setManualSlot(null);setManualOpen(false);setCalendarRevision(n=>n+1);await refresh();setToast({kind:"created",text:`Cita registrada para ${text(d,"name")}`});setMessage(" ");}
+    catch(e){setManualSlot(null);setCalendarRevision(n=>n+1);throw e;}
+   })}>
+    <h2>Crear cita manual</h2>
+    <ManualPatientFields key={manualPrefill?.id??"x"} initial={manualPrefill}/>
+    <AppointmentCalendar key={zone} timezone={zone} value={manualSlot} onChange={setManualSlot} onValidityChange={setManualValid} disabled={busy} refreshKey={calendarRevision}/>
+    {manualSlot&&<p className="selection">Horario elegido: <strong>{manualSlot.labelLocal}</strong></p>}
+    {error&&<p role="alert" className="form-message">{error}</p>}
+    <div className="actions"><Button disabled={busy||!manualSlot||!manualValid}>{busy?"Guardando…":"Crear cita manual"}</Button><Button type="button" variant="secondary" onClick={closeManual}>Cancelar</Button></div>
+   </form>
+  </Modal>}
   {newSlot&&<Modal title="Nueva cita" onClose={()=>{setNewSlot(null);setError("");}}>
    <form key={newSlot} className="booking-panel" onSubmit={submit(async d=>{
     const phoneFull=toE164(text(d,"phone"));
@@ -233,23 +249,10 @@ export function AdminPanel(){
     <div className="actions"><Button type="button" disabled={busy} onClick={()=>applyMove(true)}>Enviar WhatsApp</Button><Button type="button" variant="secondary" autoFocus disabled={busy} onClick={()=>applyMove(false)}>No enviar</Button></div>
    </div>
   </Modal>}
-  {tab==="holidays"&&<section className="booking-panel"><h2>Añadir festivo</h2><form onSubmit={submit(async d=>{await request("time-off","POST",{resourceIds:resources.map(r=>r.id),startsAt:dayStart(text(d,"startsAt"),zone),endsAt:dayStart(Temporal.PlainDate.from(text(d,"endsAt")||text(d,"startsAt")).add({days:1}).toString(),zone),reason:text(d,"reason")});await refresh();})}>
+  {section==="holidays"&&<section className="booking-panel"><h2>Añadir festivo</h2><form onSubmit={submit(async d=>{await request("time-off","POST",{resourceIds:resources.map(r=>r.id),startsAt:dayStart(text(d,"startsAt"),zone),endsAt:dayStart(Temporal.PlainDate.from(text(d,"endsAt")||text(d,"startsAt")).add({days:1}).toString(),zone),reason:text(d,"reason")});await refresh();})}>
     <div className="field-row"><Field label="Inicio"><input name="startsAt" type="date" required/></Field><Field label="Fin (opcional)"><input name="endsAt" type="date"/></Field></div><Field label="Motivo interno"><input name="reason" maxLength={500}/></Field><Button disabled={busy}>Añadir festivo</Button>
    </form></section>}
-  {tab==="manual"&&<section className="booking-panel"><h2>Crear cita manual</h2>
-   <form onSubmit={submit(async d=>{
-    if(!manualSlot||!manualValid)throw new Error("Elige un día y una hora disponibles.");
-    const channels=["whatsapp"];const phoneFull=toE164(text(d,"phone"));
-    try{await request("appointments","POST",{...(text(d,"patientId")?{patientId:Number(text(d,"patientId"))}:{patient:{name:text(d,"name"),email:phoneFull.slice(1)+"@telefono.local",phoneE164:phoneFull,timezone:zone}}),startsAt:manualSlot.startUtc,tz:zone,channels,force:false,authorizationSource:"Alta en administración"});setSelected(null);setManualSlot(null);setCalendarRevision(n=>n+1);await refresh();setToast({kind:"created",text:`Cita registrada para ${text(d,"name")}`});setMessage(" ");}
-    catch(e){setManualSlot(null);setCalendarRevision(n=>n+1);throw e;}
-   })}>
-    <ManualPatientFields key={manualPrefill?.id??"x"} initial={manualPrefill}/>
-    <AppointmentCalendar key={zone} timezone={zone} value={manualSlot} onChange={setManualSlot} onValidityChange={setManualValid} disabled={busy} refreshKey={calendarRevision}/>
-    {manualSlot&&<p className="selection">Horario elegido: <strong>{manualSlot.labelLocal}</strong></p>}
-    <Button disabled={busy||!manualSlot||!manualValid}>Crear cita manual</Button>
-   </form>
-  </section>}
-  {tab==="patients"&&<section><h2>Pacientes</h2><div className="booking-panel patient-toolbar">
+  {section==="patients"&&<section><h2>Pacientes</h2><div className="booking-panel patient-toolbar">
    <div className="patient-search"><label htmlFor="patient-search">Buscar paciente</label><div className="patient-search-input"><input id="patient-search" value={patientQ} onChange={e=>setPatientQ(e.target.value)} placeholder="Nombre, correo o teléfono" maxLength={100}/>{patientQ&&<button type="button" aria-label="Limpiar filtro de pacientes" onClick={()=>setPatientQ("")}>×</button>}</div></div>
    <Button variant="secondary" onClick={()=>{setPatient(null);setPatientChannels(noChannels);setHistory([]);setHistoryCursor(null);setError("");setPatientOpen(true);}}>Nuevo paciente</Button>
    </div><p className="muted" role="status" aria-live="polite">{patientLoading?"Filtrando pacientes…":""}</p>
@@ -259,7 +262,7 @@ export function AdminPanel(){
     onDragOver={e=>{if(draggedPatient!==null&&!patientLoading){e.preventDefault();e.dataTransfer.dropEffect="move";}}}
     onDrop={e=>{e.preventDefault();if(draggedPatient!==null)movePatient(draggedPatient,p.id);setDraggedPatient(null);}}>
     <strong>{p.name}</strong><p>{showPhone(p.phoneE164)} · {p.active?"activo":"inactivo"}</p>
-    <div className="patient-card-actions"><Button variant="secondary" aria-label={`Editar paciente ${p.name}`} onClick={()=>void run(async()=>{await openPatient(p.id);setPatientOpen(true);setMessage(" ");})}>Editar</Button><Button variant="secondary" aria-label={`Nueva cita para ${p.name}`} onClick={()=>{setManualPrefill(p);setTab("manual");}}>Nueva cita</Button></div>
+    <div className="patient-card-actions"><Button variant="secondary" aria-label={`Editar paciente ${p.name}`} onClick={()=>void run(async()=>{await openPatient(p.id);setPatientOpen(true);setMessage(" ");})}>Editar</Button><Button variant="secondary" aria-label={`Nueva cita para ${p.name}`} onClick={()=>openManual(p)}>Nueva cita</Button></div>
    </li>)}</ul>{!patientLoading&&!patients.length&&<p>No se han encontrado pacientes.</p>}{patientCursor&&<Button disabled={busy||patientLoading} onClick={()=>void run(()=>loadPatients(patientCursor))}>Siguiente página de pacientes</Button>}
    {patientOpen&&<Modal title={patient?"Editar paciente":"Alta de paciente"} onClose={()=>{setPatientOpen(false);setError("");}}>
     <form key={patient?.id??"new"} className="booking-panel" onSubmit={submit(savePatient)}><h2>{patient?"Editar paciente":"Alta de paciente"}</h2><Field label="Nombre"><input name="name" defaultValue={patient?.name??""} required maxLength={100} autoFocus/></Field><Field label="Teléfono"><input name="phone" type="tel" defaultValue={showPhone(patient?.phoneE164)} required/></Field><label className="check"><input name="active" type="checkbox" defaultChecked={patient?.active??true} onChange={e=>{if(patient?.active&&!e.target.checked){e.target.checked=true;setDeactivation(e.target);}}}/>Paciente activo (desactivar revoca sus sesiones, no cancela sus citas)</label>
@@ -280,7 +283,7 @@ export function AdminPanel(){
     </div>
    </Modal>}
   </section>}
-  {tab==="settings"&&settings&&<section className="booking-panel"><h2>Configuración de la clínica</h2><form onSubmit={submit(async d=>{
+  {section==="settings"&&settings&&<section className="booking-panel"><h2>Configuración de la clínica</h2><form onSubmit={submit(async d=>{
    const payload={...settings,clinicName:text(d,"clinicName"),clinicAddress:text(d,"clinicAddress"),customTimezone,timezone:customTimezone?text(d,"timezone"):"Europe/Madrid",durationMinutes:Number(text(d,"duration")),minNoticeMinutes:Number(text(d,"notice")),maxHorizonDays:Number(text(d,"horizon")),cancellationWindowHours:Number(text(d,"cancel")),reminderHours:Number(text(d,"reminderHours")),reminderDays:Number(text(d,"reminderDays")),emailEnabled:d.has("emailEnabled"),whatsappEnabled:d.has("whatsappEnabled"),bookingEnabled:d.has("bookingEnabled")};
    const {version,...input}=payload;const out=await request("settings","PUT",{...input,calendarMirrorEnabled:false,googleCalendarId:settings.googleCalendarId},version);setSettings(await request("settings"));await refresh();setMessage(`Configuración guardada; recordatorio obligatorio de 2 horas conservado. ${out.affectedAppointments} citas futuras conservadas. ${out.warnings.join(" ")}`);
   })}>
