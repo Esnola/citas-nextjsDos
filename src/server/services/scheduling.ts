@@ -196,7 +196,8 @@ async function rescheduleInTransaction(c:PoolClient,actor:Actor,id:string,v:z.in
   if(a.status!=="confirmed")fail("APPOINTMENT_STATE_CONFLICT");
   window(a,s,now,actor);
   if(+a.starts_at===+new Date(v.startsAt)){const result={appointment:await dto(c,a,s,now),previousAppointmentId:id,notifications:await summaries(c,id,actor.id)};return {result,id,status:201};}
-  let channels=await authorizedChannels(c,s,a.patient_id,a.booking_channels);
+  // Admin: se usa el consentimiento actual del paciente, no los canales con los que se creó la cita.
+  let channels=await authorizedChannels(c,s,a.patient_id,actor.role==="admin"&&!signedLink?[...new Set([...a.booking_channels,"whatsapp" as const])]:a.booking_channels);
   if(signedLink&&channels.length){
    // Keep the original snapshots, but never enqueue to a changed/removed contact.
    // Consent and enabled-channel filtering above still apply; none is also valid.
