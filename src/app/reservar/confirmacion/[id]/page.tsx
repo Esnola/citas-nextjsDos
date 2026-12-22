@@ -1,4 +1,5 @@
 import AppointmentPage from "@/app/mis-citas/[id]/page";
+export const metadata={title:"Cita confirmada",description:"Cita confirmada"};
 export const dynamic="force-dynamic";
 export default async function ConfirmationPage({params}:{params:Promise<{id:string}>}){
  // Reuse the server-side session/ownership guard and patient DTO whitelist.

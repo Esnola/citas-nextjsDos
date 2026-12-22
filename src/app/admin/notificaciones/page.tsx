@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireAdmin } from "@/server/identity/guards";
 import { NotificationHistoryList } from "@/components/notifications/history-list";
+export const metadata={title:"Notificaciones",description:"Notificaciones"};
 
 export const dynamic = "force-dynamic";
 export default async function Page() {

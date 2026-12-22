@@ -7,6 +7,7 @@ import { detail } from "@/server/services/scheduling";
 import { BusinessError } from "@/server/services/errors";
 import { label } from "@/server/services/time";
 import CancelButton from "./cancel";
+export const metadata={title:"Detalle de cita",description:"Detalle de cita"};
 export const dynamic="force-dynamic";
 export default async function AppointmentPage({params,searchParams}:{params:Promise<{id:string}>;searchParams:Promise<{confirmada?:string}>}){
  const actor=await requirePatient(),{id}=await params;

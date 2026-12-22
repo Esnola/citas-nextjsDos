@@ -7,6 +7,7 @@ import { BusinessError } from "@/server/services/errors";
 import { getNotificationHistory } from "@/server/services/notification-history";
 import { NotificationRetryForm } from "@/components/notifications/retry-form";
 import { dateLabel, deliveryLabels, kindLabels, reasonLabels, statusLabels } from "@/components/notifications/labels";
+export const metadata={title:"Notificación",description:"Notificación"};
 
 export const dynamic = "force-dynamic";
 export default async function Page({params}: {params: Promise<{id: string}>}) {

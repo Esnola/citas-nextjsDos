@@ -5,6 +5,7 @@ import { env } from "@/server/env";
 import { requirePatient } from "@/server/identity/guards";
 import { list } from "@/server/services/scheduling";
 import { label } from "@/server/services/time";
+export const metadata={title:"Mis citas",description:"Mis citas"};
 export const dynamic="force-dynamic";
 export default async function Appointments({searchParams}:{searchParams:Promise<{cursor?:string}>}){
  const actor=await requirePatient();

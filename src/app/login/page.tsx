@@ -1,4 +1,5 @@
 import PhoneLoginForm from "./phone-form";
+export const metadata={title:"Iniciar sesión",description:"Iniciar sesión"};
 export const dynamic="force-dynamic";
 export default async function Login({searchParams}:{searchParams:Promise<{returnTo?:string}>}){
  const {returnTo}=await searchParams;

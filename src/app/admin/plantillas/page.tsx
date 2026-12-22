@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireAdmin } from "@/server/identity/guards";
 import { TemplatesEditor } from "@/components/admin-messaging/templates-editor";
+export const metadata={title:"Plantillas",description:"Plantillas"};
 
 export const dynamic = "force-dynamic";
 

@@ -1,6 +1,7 @@
 import { db } from "@/server/db";
 import { publicReadiness } from "@/server/services/scheduling";
 import BookingWizard from "./reservar/wizard";
+export const metadata={title:"Inicio",description:"Inicio"};
 export const dynamic="force-dynamic";
 export default async function Home(){
  let ready:{enabled:boolean;channels:("email"|"whatsapp")[];clinicTimezone:string}={enabled:false,channels:[],clinicTimezone:"Europe/Madrid"};

@@ -3,6 +3,7 @@ import { db } from "@/server/db";
 import { z } from "zod";
 import { requireAdmin } from "@/server/identity/guards";
 import { ConversationsPanel } from "@/components/admin-messaging/conversations-panel";
+export const metadata={title:"Conversaciones",description:"Conversaciones"};
 
 export const dynamic = "force-dynamic";
 

@@ -3,6 +3,7 @@ import { db } from "@/server/db";
 import { detail,publicReadiness } from "@/server/services/scheduling";
 import BookingWizard from "@/app/reservar/wizard";
 import ChangeRequest from "./change-request";
+export const metadata={title:"Reprogramar cita",description:"Reprogramar cita"};
 export const dynamic="force-dynamic";
 export default async function ReschedulePage({params}:{params:Promise<{id:string}>}){
  const actor=await requirePatient(),{id}=await params;
