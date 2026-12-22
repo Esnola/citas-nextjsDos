@@ -1,5 +1,6 @@
 "use client";
 
+import { showPhone } from "@/lib/phone";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -101,8 +102,8 @@ export function ConversationsPanel({timezone="Europe/Madrid"}:{timezone?:string}
         <ul className={styles.conversationList}>
           {filtered.map(conversation => <li key={conversation.id}>
             <button className={styles.conversationButton} type="button" disabled={loading || replyPending} aria-current={selected?.id === conversation.id ? "true" : undefined} aria-controls="conversation-thread" onClick={() => choose(conversation)}>
-              <strong>{conversation.display_name || conversation.phone}</strong>
-              {conversation.display_name && <span>{conversation.phone}</span>}
+              <strong>{conversation.display_name || showPhone(conversation.phone)}</strong>
+              {conversation.display_name && <span>{showPhone(conversation.phone)}</span>}
               <span>Último mensaje: {messageDate(conversation.last_message_at,timezone)}</span>
             </button>
           </li>)}
@@ -188,8 +189,8 @@ function ConversationDetail({ timezone,conversation, repliesEnabled, onDirtyChan
 
   return <section id="conversation-thread" className="booking-panel" aria-labelledby="thread-title">
     <header className={styles.threadHeading}>
-      <h2 id="thread-title" ref={heading} tabIndex={-1}>{thread?.conversation.display_name || conversation.display_name || conversation.phone}</h2>
-      <p className="muted">{thread?.conversation.phone || conversation.phone}</p>
+      <h2 id="thread-title" ref={heading} tabIndex={-1}>{thread?.conversation.display_name || conversation.display_name || showPhone(conversation.phone)}</h2>
+      <p className="muted">{showPhone(thread?.conversation.phone || conversation.phone)}</p>
       <p className="muted">Páginas de 100 mensajes · Más antiguos primero, más recientes al final · Hora de la clínica.</p>
       <div className="actions"><Button variant="secondary" disabled={loading || sending} onClick={() => setReload(value => value + 1)}>Actualizar hilo</Button></div>
     </header>

@@ -1,4 +1,5 @@
 "use client";
+import { showEmail,showPhone,toE164 } from "@/lib/phone";
 import { cloneElement,isValidElement,useCallback,useEffect,useId,useRef,useState,type FormEvent,type ReactNode,type ReactElement } from "react";
 import { Temporal } from "@js-temporal/polyfill";
 import { Button } from "@/components/ui/button";
@@ -28,13 +29,13 @@ function Field({label,help,children}:{label:string;help?:string;children:ReactNo
 }
 function text(data:FormData,key:string){return String(data.get(key)??"");}
 function ManualPatientFields({initial}:{initial:Patient|null}){
- const [name,setName]=useState(initial?.name??""),[phone,setPhone]=useState(initial?.phoneE164??""),[id,setId]=useState<number|null>(initial?.id??null),[found,setFound]=useState<Patient[]>([]);
+ const [name,setName]=useState(initial?.name??""),[phone,setPhone]=useState(showPhone(initial?.phoneE164)),[id,setId]=useState<number|null>(initial?.id??null),[found,setFound]=useState<Patient[]>([]);
  function search(q:string){setId(null);if(q.replace(/\s/g,"").length<3){setFound([]);return;}request("patients?"+new URLSearchParams({q:q.trim(),limit:"6"})).then(r=>setFound(r.items)).catch(()=>setFound([]));}
  return <>
   <input type="hidden" name="patientId" value={id??""}/>
   <Field label="Nombre"><input name="name" value={name} maxLength={100} autoComplete="off" required onChange={e=>{setName(e.target.value);search(e.target.value);}}/></Field>
   <Field label="Teléfono"><input name="phone" type="tel" value={phone} autoComplete="off" required onChange={e=>{setPhone(e.target.value);search(e.target.value);}}/></Field>
-  {found.length>0&&<div className="notice">{found.map(p=><Button key={p.id} type="button" variant="secondary" onClick={()=>{setId(p.id);setName(p.name);setPhone(p.phoneE164);setFound([]);}}>{p.name} · {p.phoneE164}</Button>)}</div>}
+  {found.length>0&&<div className="notice">{found.map(p=><Button key={p.id} type="button" variant="secondary" onClick={()=>{setId(p.id);setName(p.name);setPhone(showPhone(p.phoneE164));setFound([]);}}>{p.name} · {showPhone(p.phoneE164)}</Button>)}</div>}
  </>;
 }
 function dayStart(day:string,zone:string){return Temporal.PlainDate.from(day).toZonedDateTime(zone).toInstant().toString({smallestUnit:"millisecond"});}
@@ -124,7 +125,7 @@ export function AdminPanel(){
  },[tab,loadPatients]);
  async function openPatient(id:number,cursor?:string){const r=await request(`patients/${id}`+(cursor?"?cursor="+encodeURIComponent(cursor):""));setPatient(r.profile);setPatientPending(r.pendingAppointments??0);setPatientChannels(r.channels??noChannels);setHistory(r.items);setHistoryCursor(r.nextCursor);}
  const submit=(fn:(data:FormData)=>Promise<void>)=>(e:FormEvent<HTMLFormElement>)=>{e.preventDefault();const data=new FormData(e.currentTarget);void run(()=>fn(data));};
- const savePatient=async(d:FormData)=>{await request("patients"+(patient?"/"+patient.id:""),patient?"PUT":"POST",{name:text(d,"name"),email:patient?.email??text(d,"phone").replace(/\D/g,"")+"@telefono.local",phoneE164:text(d,"phone"),timezone:patient?.timezone??zone,active:d.has("active"),channels:patientChannels.whatsapp.optedOut?[]:["whatsapp"]},patient?.version);await loadPatients();setPatientOpen(false);setMessage("Paciente guardado.");};
+ const savePatient=async(d:FormData)=>{await request("patients"+(patient?"/"+patient.id:""),patient?"PUT":"POST",{name:text(d,"name"),email:patient?.email??toE164(text(d,"phone")).replace(/\D/g,"")+"@telefono.local",phoneE164:text(d,"phone"),timezone:patient?.timezone??zone,active:d.has("active"),channels:patientChannels.whatsapp.optedOut?[]:["whatsapp"]},patient?.version);await loadPatients();setPatientOpen(false);setMessage("Paciente guardado.");};
  const fmt=(iso:string)=>new Intl.DateTimeFormat("es-ES",{timeZone:zone,dateStyle:"medium",timeStyle:"short",hour12:false}).format(new Date(iso));
  const dayTitle=(d:string)=>new Intl.DateTimeFormat("es-ES",{timeZone:"UTC",weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(new Date(d+"T12:00:00Z"));
  const visible=agenda.appointments.filter(a=>`${a.patientName} ${a.email} ${a.phoneE164}`.toLowerCase().includes(search.toLowerCase()));
@@ -143,7 +144,7 @@ export function AdminPanel(){
     {!visible.some(a=>local(a.startsAt,zone).startsWith(day))&&<p>No hay citas en este día.</p>}
     {agenda.blocks.filter(b=>local(b.startsAt,zone).slice(0,10)<=day&&local(b.endsAt,zone).slice(0,10)>=day).map(b=><article key={b.id} className="notice"><strong>Bloqueo · {resources.find(r=>r.id===b.resourceId)?.name}</strong><p>{fmt(b.startsAt)} — {fmt(b.endsAt)}</p><p>{b.reason}</p><Button variant="secondary" disabled={busy} onClick={()=>void run(async()=>{await request("time-off/"+b.id,"DELETE");await refresh();})}>Retirar bloqueo</Button></article>)}
    </section>)}
-   {selected&&<section className="booking-panel" aria-label="Detalle de cita"><h2>Cita de {selected.patientName}</h2><p>{fmt(selected.startsAt)} · <AppointmentStatusBadge status={selected.status}/></p><p>{selected.email} · {selected.phoneE164}</p>{selected.status==="confirmed"&&(selected.rescheduleRequestedAt?<p role="status">Cambio solicitado por WhatsApp el {fmt(selected.rescheduleRequestedAt)}. Revisa la cita con el paciente antes de reprogramar.</p>:selected.patientConfirmedAt?<p>Asistencia confirmada por WhatsApp el {fmt(selected.patientConfirmedAt)}.</p>:null)}<p>Notas del paciente: {selected.patientNotes||"Sin notas"}</p>
+   {selected&&<section className="booking-panel" aria-label="Detalle de cita"><h2>Cita de {selected.patientName}</h2><p>{fmt(selected.startsAt)} · <AppointmentStatusBadge status={selected.status}/></p><p>{[showEmail(selected.email),showPhone(selected.phoneE164)].filter(Boolean).join(" · ")}</p>{selected.status==="confirmed"&&(selected.rescheduleRequestedAt?<p role="status">Cambio solicitado por WhatsApp el {fmt(selected.rescheduleRequestedAt)}. Revisa la cita con el paciente antes de reprogramar.</p>:selected.patientConfirmedAt?<p>Asistencia confirmada por WhatsApp el {fmt(selected.patientConfirmedAt)}.</p>:null)}<p>Notas del paciente: {selected.patientNotes||"Sin notas"}</p>
     <form onSubmit={submit(async d=>{await request("appointments/"+selected.id,"PATCH",{...(text(d,"status")?{status:text(d,"status")}:{})},selected.version);setSelected(null);await refresh();})}>
      <Field label="Estado final (solo tras el inicio)"><select name="status"><option value="">Sin cambio</option><option value="completed">{appointmentStatuses.completed.label}</option><option value="no_show">{appointmentStatuses.no_show.label}</option></select></Field><Button disabled={busy}>Guardar detalle</Button>
     </form>
@@ -165,7 +166,7 @@ export function AdminPanel(){
   {tab==="manual"&&<section className="booking-panel"><h2>Crear cita manual</h2>
    <form onSubmit={submit(async d=>{
     if(!manualSlot||!manualValid)throw new Error("Elige un día y una hora disponibles.");
-    const channels=["whatsapp"];const rawPhone=text(d,"phone").replace(/[\s-]/g,"");const phoneFull=rawPhone.startsWith("+")?rawPhone:"+34"+rawPhone;
+    const channels=["whatsapp"];const phoneFull=toE164(text(d,"phone"));
     try{await request("appointments","POST",{...(text(d,"patientId")?{patientId:Number(text(d,"patientId"))}:{patient:{name:text(d,"name"),email:phoneFull.slice(1)+"@telefono.local",phoneE164:phoneFull,timezone:zone}}),startsAt:manualSlot.startUtc,tz:zone,channels,force:false,authorizationSource:"Alta en administración"});setSelected(null);setManualSlot(null);setCalendarRevision(n=>n+1);await refresh();setToast(`Cita registrada para ${text(d,"name")}`);setMessage(" ");}
     catch(e){setManualSlot(null);setCalendarRevision(n=>n+1);throw e;}
    })}>
@@ -186,13 +187,13 @@ export function AdminPanel(){
     onDragEnd={()=>setDraggedPatient(null)}
     onDragOver={e=>{if(draggedPatient!==null&&!patientLoading){e.preventDefault();e.dataTransfer.dropEffect="move";}}}
     onDrop={e=>{e.preventDefault();if(draggedPatient!==null)movePatient(draggedPatient,p.id);setDraggedPatient(null);}}>
-    <strong>{p.name}</strong><p>{p.phoneE164} · {p.active?"activo":"inactivo"}</p>
+    <strong>{p.name}</strong><p>{showPhone(p.phoneE164)} · {p.active?"activo":"inactivo"}</p>
     <div className="patient-card-actions"><Button variant="secondary" aria-label={`Editar paciente ${p.name}`} onClick={()=>void run(async()=>{await openPatient(p.id);setPatientOpen(true);setMessage(" ");})}>Editar</Button><Button variant="secondary" aria-label={`Nueva cita para ${p.name}`} onClick={()=>{setManualPrefill(p);setTab("manual");}}>Nueva cita</Button>
      <Button type="button" variant="secondary" disabled={patientLoading||index===0} aria-label={`Mover a ${p.name} a la posición anterior`} onClick={()=>movePatient(p.id,orderedPatients[index-1].id)}>Anterior</Button>
      <Button type="button" variant="secondary" disabled={patientLoading||index===orderedPatients.length-1} aria-label={`Mover a ${p.name} a la posición siguiente`} onClick={()=>movePatient(p.id,orderedPatients[index+1].id)}>Siguiente</Button></div>
    </li>)}</ul>{!patientLoading&&!patients.length&&<p>No se han encontrado pacientes.</p>}{patientCursor&&<Button disabled={busy||patientLoading} onClick={()=>void run(()=>loadPatients(patientCursor))}>Siguiente página de pacientes</Button>}
    {patientOpen&&<Modal title={patient?"Editar paciente":"Alta de paciente"} onClose={()=>{setPatientOpen(false);setError("");}}>
-    <form key={patient?.id??"new"} className="booking-panel" onSubmit={e=>{e.preventDefault();const data=new FormData(e.currentTarget);if(patient?.active&&!data.has("active")){setDeactivation(data);return;}void run(()=>savePatient(data));}}><h2>{patient?"Editar paciente":"Alta de paciente"}</h2><Field label="Nombre"><input name="name" defaultValue={patient?.name??""} required maxLength={100} autoFocus/></Field><Field label="Teléfono"><input name="phone" type="tel" defaultValue={patient?.phoneE164??""} required/></Field><label className="check"><input name="active" type="checkbox" defaultChecked={patient?.active??true}/>Paciente activo (desactivar revoca sus sesiones, no cancela sus citas)</label>
+    <form key={patient?.id??"new"} className="booking-panel" onSubmit={e=>{e.preventDefault();const data=new FormData(e.currentTarget);if(patient?.active&&!data.has("active")){setDeactivation(data);return;}void run(()=>savePatient(data));}}><h2>{patient?"Editar paciente":"Alta de paciente"}</h2><Field label="Nombre"><input name="name" defaultValue={patient?.name??""} required maxLength={100} autoFocus/></Field><Field label="Teléfono"><input name="phone" type="tel" defaultValue={showPhone(patient?.phoneE164)} required/></Field><label className="check"><input name="active" type="checkbox" defaultChecked={patient?.active??true}/>Paciente activo (desactivar revoca sus sesiones, no cancela sus citas)</label>
      {error&&<p role="alert" className="form-message">{error}</p>}
      <div className="actions"><Button disabled={busy}>{busy?"Guardando…":"Guardar paciente"}</Button><Button type="button" variant="secondary" onClick={()=>{setPatientOpen(false);setError("");}}>Cancelar</Button>{patient&&<Button type="button" variant="secondary" className="danger" disabled={busy||patientPending>0} title={patientPending>0?"Tiene citas pendientes":undefined} onClick={()=>{if(!window.confirm(`¿Eliminar a ${patient.name}? Se borran sus datos personales y no se puede deshacer.`))return;void run(async()=>{await request(`patients/${patient.id}`,"DELETE",undefined,patient.version);await loadPatients();setPatientOpen(false);setPatient(null);setMessage("Paciente eliminado.");});}}>Eliminar paciente</Button>}</div>
      {patient&&patientPending>0&&<p className="muted">No se puede eliminar: tiene {patientPending} {patientPending===1?"cita pendiente":"citas pendientes"}. Cancélalas antes.</p>}

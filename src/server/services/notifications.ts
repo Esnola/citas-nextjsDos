@@ -1,3 +1,4 @@
+import { showPhone } from "../../lib/phone";
 import { createHash, randomUUID } from "node:crypto";
 import type { PoolClient } from "pg";
 import { z } from "zod";
@@ -20,7 +21,7 @@ export function rescheduleUrl(a:Pick<Appointment,"id"|"version"|"starts_at">,win
 function clinicMessage(a:Appointment,s:Settings,intro:string):RenderedContent{
  return renderedContentSchema.parse({
   subject:"Aviso de cita",templateVersion:"clinic-5b-v1",buttons:[],
-  message:`${intro}\nPaciente: ${a.patient_name}\nFecha actual: ${formatInTimeZone(a.starts_at,s.timezone,"date")}\nHora actual: ${formatInTimeZone(a.starts_at,s.timezone,"time")}\nTeléfono: ${a.phone_snapshot}`,
+  message:`${intro}\nPaciente: ${a.patient_name}\nFecha actual: ${formatInTimeZone(a.starts_at,s.timezone,"date")}\nHora actual: ${formatInTimeZone(a.starts_at,s.timezone,"time")}\nTeléfono: ${showPhone(a.phone_snapshot)}`,
  });
 }
 export async function enqueueChangeRequest(c:PoolClient,a:Appointment,s:Settings,eventId:string,now:Date){

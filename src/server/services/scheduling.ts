@@ -295,7 +295,7 @@ export async function configure(pool:Pool,actor:Actor,input:unknown,version:numb
 // Manual operation records staff authorization, never authenticates as the patient.
 export async function adminBook(pool:Pool,actor:Actor,input:unknown,key?:string){
  if(actor.role!=="admin")fail("FORBIDDEN",403);
- const patient=z.strictObject({name:z.string().trim().min(1).max(100),email:z.email().transform(v=>v.trim().toLowerCase()),phoneE164:z.string().refine(v=>!!parsePhoneNumberFromString(v)?.isValid()),timezone});
+ const patient=z.strictObject({name:z.string().trim().min(1).max(100),email:z.email().transform(v=>v.trim().toLowerCase()),phoneE164:z.string().refine(v=>!!parsePhoneNumberFromString(v,"ES")?.isValid()),timezone});
  const schema=bookingInput.omit({channels:true}).extend({
   patientId:z.number().int().positive().optional(),patient:patient.optional(),
   channels:z.array(channel).max(2).refine(v=>new Set(v).size===v.length),
@@ -309,7 +309,7 @@ export async function adminBook(pool:Pool,actor:Actor,input:unknown,key?:string)
   if(v.patient){
    const existing=(await c.query("SELECT id FROM users WHERE email=$1",[v.patient.email])).rows[0];
    patientId=existing?.id;
-   if(!patientId)patientId=(await c.query("INSERT INTO users(name,email,phone_e164,timezone) VALUES($1,$2,$3,$4) RETURNING id",[v.patient.name,v.patient.email,parsePhoneNumberFromString(v.patient.phoneE164)!.number,v.patient.timezone])).rows[0].id;
+   if(!patientId)patientId=(await c.query("INSERT INTO users(name,email,phone_e164,timezone) VALUES($1,$2,$3,$4) RETURNING id",[v.patient.name,v.patient.email,parsePhoneNumberFromString(v.patient.phoneE164,"ES")!.number,v.patient.timezone])).rows[0].id;
   }
   if(!(await c.query("SELECT id FROM users WHERE id=$1",[patientId])).rowCount)fail("NOT_FOUND",404);
   if(v.authorizationSource)for(const ch of v.channels){
