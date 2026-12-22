@@ -49,7 +49,7 @@ function Modal({title,onClose,children}:{title:string;onClose:()=>void;children:
 }
 export function AdminPanel(){
  const [tab,setTab]=useState("agenda"),[manualPrefill,setManualPrefill]=useState<Patient|null>(null),[resources,setResources]=useState<Resource[]>([]),[agenda,setAgenda]=useState<Agenda>(emptyAgenda),[settings,setSettings]=useState<Settings|null>(null);
- const [date,setDate]=useState(()=>Temporal.Now.plainDateISO("Europe/Madrid").toString()),[view,setView]=useState("day"),[search,setSearch]=useState("");
+ const [date,setDate]=useState(()=>Temporal.Now.plainDateISO("Europe/Madrid").toString()),[view,setView]=useState("day");
  const [message,setMessage]=useState(""),[error,setError]=useState(""),[busy,setBusy]=useState(false),[realtime,setRealtime]=useState(false),[selected,setSelected]=useState<Appointment|null>(null);
  const [rescheduleSlot,setRescheduleSlot]=useState<CalendarSlot|null>(null),[manualSlot,setManualSlot]=useState<CalendarSlot|null>(null),[calendarRevision,setCalendarRevision]=useState(0);
  const [rescheduleValid,setRescheduleValid]=useState(false),[manualValid,setManualValid]=useState(false);
@@ -151,7 +151,6 @@ export function AdminPanel(){
  const savePatient=async(d:FormData)=>{await request("patients"+(patient?"/"+patient.id:""),patient?"PUT":"POST",{name:text(d,"name"),email:patient?.email??toE164(text(d,"phone")).replace(/\D/g,"")+"@telefono.local",phoneE164:text(d,"phone"),timezone:patient?.timezone??zone,active:d.has("active"),channels:patientChannels.whatsapp.optedOut?[]:["whatsapp"]},patient?.version);await loadPatients();setPatientOpen(false);setMessage("Paciente guardado.");};
  const fmt=(iso:string)=>new Intl.DateTimeFormat("es-ES",{timeZone:zone,dateStyle:"medium",timeStyle:"short",hour12:false}).format(new Date(iso));
  const dayTitle=(d:string)=>new Intl.DateTimeFormat("es-ES",{timeZone:"UTC",weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(new Date(d+"T12:00:00Z"));
- const visible=agenda.appointments.filter(a=>`${a.patientName} ${a.email} ${a.phoneE164}`.toLowerCase().includes(search.toLowerCase()));
  return <div className="admin-workspace">
   <header><p className="eyebrow">RECEPCIÓN</p><h1>Administración</h1></header>
   <nav className="actions admin-tabs" aria-label="Administración">{[["agenda","Agenda"],["patients","Pacientes"],["manual","Cita manual"],["holidays","Añadir festivo"],["settings","Configuración"]].map(([key,label])=><Button key={key} variant={tab===key?"default":"secondary"} onClick={()=>{setTab(key);setError("");setMessage("");}} aria-current={tab===key?"page":undefined}>{label}</Button>)}</nav>
@@ -159,12 +158,12 @@ export function AdminPanel(){
   <div className="toast-region" role="status" aria-live="polite">{toast&&<p className="toast">{toast}</p>}</div>
   {tab==="agenda"&&<section aria-labelledby="agenda-title"><h2 id="agenda-title">Agenda {view==="week"?"semanal":"diaria"}</h2>
    <p className="muted" role="status">{realtime?"En directo · SSE conectado":"Actualización reducida · consulta cada 15 segundos"}</p>
-   <div className="booking-panel"><div className="field-row"><Field label="Fecha"><input type="date" value={date} onChange={e=>setDate(e.target.value)}/></Field><Field label="Vista"><select value={view} onChange={e=>setView(e.target.value)}><option value="day">Día</option><option value="week">Semana desde la fecha</option></select></Field><Field label="Buscar en la agenda"><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Nombre, correo o teléfono"/></Field></div><Button onClick={()=>void run(refresh)} disabled={busy}>Actualizar</Button></div>
+   <div className="booking-panel"><div className="field-row"><Field label="Fecha"><input type="date" value={date} onChange={e=>setDate(e.target.value)}/></Field><Field label="Vista"><select value={view} onChange={e=>setView(e.target.value)}><option value="day">Día</option><option value="week">Semana desde la fecha</option></select></Field></div></div>
    {agenda.truncated&&<p role="alert">El rango supera el límite operativo. Filtra por día; esta vista no está completa.</p>}
-   {Array.from({length:view==="week"?7:1},(_,i)=>Temporal.PlainDate.from(date).add({days:i}).toString()).filter(day=>view!=="week"||visible.some(a=>local(a.startsAt,zone).startsWith(day))).map(day=><section key={day} className="agenda-day"><h3>{dayTitle(day)}</h3>
+   {Array.from({length:view==="week"?7:1},(_,i)=>Temporal.PlainDate.from(date).add({days:i}).toString()).filter(day=>view!=="week"||agenda.appointments.some(a=>local(a.startsAt,zone).startsWith(day))).map(day=><section key={day} className="agenda-day"><h3>{dayTitle(day)}</h3>
     <p className="muted">{[...new Set(agenda.hours.filter(h=>local(h.startsAt,zone).startsWith(day)).map(h=>`${local(h.startsAt,zone).slice(11)}–${local(h.endsAt,zone).slice(11)}`))].join(" · ")||"Sin horario de apertura"}</p>
-    <AgendaGrid day={day} step={settings?.durationMinutes??30} hours={agenda.hours} appointments={agenda.appointments} shown={visible} blocks={agenda.blocks} local={iso=>local(iso,zone)} onSelect={a=>{setSelected(a);setRescheduleSlot(null);}}/>
-    {!visible.some(a=>local(a.startsAt,zone).startsWith(day))&&<p>No hay citas en este día.</p>}
+    <AgendaGrid day={day} step={settings?.durationMinutes??30} hours={agenda.hours} appointments={agenda.appointments} blocks={agenda.blocks} local={iso=>local(iso,zone)} onSelect={a=>{setSelected(a);setRescheduleSlot(null);}}/>
+    {!agenda.appointments.some(a=>local(a.startsAt,zone).startsWith(day))&&<p>No hay citas en este día.</p>}
     {agenda.blocks.filter(b=>local(b.startsAt,zone).slice(0,10)<=day&&local(b.endsAt,zone).slice(0,10)>=day).map(b=><article key={b.id} className="notice"><strong>Bloqueo</strong><p>{fmt(b.startsAt)} — {fmt(b.endsAt)}</p><p>{b.reason}</p><Button variant="secondary" disabled={busy} onClick={()=>void run(async()=>{await request("time-off/"+b.id,"DELETE");await refresh();})}>Retirar bloqueo</Button></article>)}
    </section>)}
    {selected&&<section ref={detailRef} className="booking-panel" aria-label="Detalle de cita"><h2>Cita de {selected.patientName}</h2><p>{fmt(selected.startsAt)} · <AppointmentStatusBadge status={selected.status}/></p><p>{[showEmail(selected.email),showPhone(selected.phoneE164)].filter(Boolean).join(" · ")}</p>{selected.status==="confirmed"&&(selected.rescheduleRequestedAt?<p role="status">Cambio solicitado por WhatsApp el {fmt(selected.rescheduleRequestedAt)}. Revisa la cita con el paciente antes de reprogramar.</p>:selected.patientConfirmedAt?<p>Asistencia confirmada por WhatsApp el {fmt(selected.patientConfirmedAt)}.</p>:null)}<p>Notas del paciente: {selected.patientNotes||"Sin notas"}</p>

@@ -7,8 +7,8 @@ const minutes=(value:string)=>Number(value.slice(11,13))*60+Number(value.slice(1
 const clock=(total:number)=>`${String(Math.floor(total/60)).padStart(2,"0")}:${String(total%60).padStart(2,"0")}`;
 
 /** Horario de un día: horas en filas y cada cita como tarjeta en su hueco (la clínica es una sola agenda). */
-export function AgendaGrid<T extends Entry>({day,step,hours,appointments,shown,blocks,local,onSelect}:{
- day:string;step:number;hours:Range[];appointments:T[];shown:T[];blocks:Range[];local:(iso:string)=>string;onSelect:(appointment:T)=>void;
+export function AgendaGrid<T extends Entry>({day,step,hours,appointments,blocks,local,onSelect}:{
+ day:string;step:number;hours:Range[];appointments:T[];blocks:Range[];local:(iso:string)=>string;onSelect:(appointment:T)=>void;
 }){
  const onDay=(r:{startsAt:string})=>local(r.startsAt).startsWith(day);
  const open=hours.filter(onDay).map(h=>({resourceId:h.resourceId,from:minutes(local(h.startsAt)),to:local(h.endsAt).startsWith(day)?minutes(local(h.endsAt)):1440}));
@@ -19,11 +19,10 @@ export function AgendaGrid<T extends Entry>({day,step,hours,appointments,shown,b
  for(const a of booked)if(![...starts].some(t=>t<=a.from&&a.from<t+step))starts.add(a.from);
  const rows=[...starts].sort((a,b)=>a-b);
  if(!rows.length)return null;
- const visibleIds=new Set(shown.map(a=>a.id));
  return <div className="agenda-grid">
   {rows.map((start,index)=>{
    const next=rows[index+1]??1440,end=Math.min(start+step,next);
-   const cards=booked.filter(a=>a.from>=start&&a.from<next&&visibleIds.has(a.id));
+   const cards=booked.filter(a=>a.from>=start&&a.from<next);
    const busy=booked.some(a=>a.status!=="cancelled"&&a.from<end&&a.to>start);
    const blocked=blocks.some(b=>local(b.startsAt)<`${day}T${clock(end)}`&&local(b.endsAt)>`${day}T${clock(start)}`);
    const inHours=open.some(h=>h.from<=start&&start+step<=h.to);
