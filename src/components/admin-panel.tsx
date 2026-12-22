@@ -64,7 +64,7 @@ export function AdminPanel(){
  const [move,setMove]=useState<{appointment:Appointment;target:string}|null>(null);
  // Al pulsar una tarjeta, el detalle queda a la vista aunque el horario sea largo.
  useEffect(()=>{detailRef.current?.scrollIntoView({behavior:"smooth",block:"start"});},[selected?.id]);
- useEffect(()=>{if(!toast)return;const timer=setTimeout(()=>setToast(""),4000);return()=>clearTimeout(timer);},[toast]);
+ useEffect(()=>{if(!toast)return;const timer=setTimeout(()=>setToast(""),toast.length>80?8000:4000);return()=>clearTimeout(timer);},[toast]);
  const [customTimezone,setCustomTimezone]=useState(false);
  const [patientOrder,setPatientOrder]=useState<number[]>([]);
  const [draggedPatient,setDraggedPatient]=useState<number|null>(null);
@@ -155,7 +155,12 @@ export function AdminPanel(){
   if(!move)return;
   const {appointment,target}=move;setMove(null);
   void run(async()=>{
-   const r=await request(`appointments/${appointment.id}/reschedule`,"POST",{startsAt:toInstant(target,zone),tz:zone,notify});
+   let r;
+   try{r=await request(`appointments/${appointment.id}/reschedule`,"POST",{startsAt:toInstant(target,zone),tz:zone,notify});}
+   catch(e){
+    if(!(e instanceof Error&&e.message.startsWith("PATIENT_INACTIVE")))throw e;
+    setToast(`No se ha movido la cita: ${appointment.patientName} está desactivado. En Pacientes, marca «Paciente activo», guarda y vuelve a moverla.`);setMessage(" ");return;
+   }
    setSelected(null);setCalendarRevision(n=>n+1);await refresh();
    setToast(!notify?"Cita cambiada sin enviar WhatsApp":r.notifications?.some((n:{kind:string})=>n.kind==="reschedule")?`Cita cambiada. WhatsApp en camino a ${appointment.patientName}`:`Cita cambiada. ${appointment.patientName} no tiene WhatsApp activado: no se le avisa`);setMessage(" ");
   });
