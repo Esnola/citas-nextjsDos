@@ -22,7 +22,8 @@ export const envSchema = z.object({
   MESSAGE_TEMPLATES_ENABLED: bool, CONVERSATION_REPLIES_ENABLED: bool,
   WHATSAPP_INBOUND_ENABLED: bool,
   WAWP_INSTANCE_ID: optional, WAWP_ACCESS_TOKEN: optional, WAWP_WEBHOOK_SECRET: optional,
-  // Fuera de production todos los WhatsApp se desvían a este número (E.164).
+  // Si APP_ENV no es "production" todos los WhatsApp se desvían a este número (E.164).
+  APP_ENV: z.string().trim().default("production"),
   DESARROLLO_PHONE: optional.refine(v=>!v||/^\+[1-9]\d{7,14}$/.test(v)),
   CLINIC_NOTICE_WHATSAPP: optional.refine(v=>!v||/^\+[1-9]\d{7,14}$/.test(v)),
 }).superRefine((e,ctx) => {

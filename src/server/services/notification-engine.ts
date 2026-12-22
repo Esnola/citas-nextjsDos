@@ -278,9 +278,10 @@ export async function dispatch(pool:Pool,config:TransportConfig,fetcher:typeof f
      });
      fail("WAWP_NOT_CONFIGURED",503);
     }
-    // Fuera de production nunca se escribe a pacientes reales: todo va a DESARROLLO_PHONE.
-    const devPhone=env().NODE_ENV==="production"?"":env().DESARROLLO_PHONE;
-    if(env().NODE_ENV==="development"&&!devPhone){
+    // Si APP_ENV no es production nunca se escribe a pacientes reales: todo va a DESARROLLO_PHONE.
+    const nonProd=env().APP_ENV!=="production";
+    const devPhone=nonProd?env().DESARROLLO_PHONE:"";
+    if(nonProd&&env().NODE_ENV!=="test"&&!devPhone){
      await transact(pool,async c=>{
       await c.query("UPDATE notification_attempts SET outcome='skipped',finished_at=clock_timestamp(),error_code='dev_phone_missing' WHERE id=$1 AND authorized_at IS NULL",[n.current_attempt_id]);
       await c.query(`UPDATE notifications SET status='failed',terminal_at=clock_timestamp(),terminal_reason='dev_phone_missing',
