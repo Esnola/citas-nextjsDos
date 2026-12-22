@@ -24,6 +24,7 @@ async function request(path:string,method="GET",body?:unknown,version?:number,si
  if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error(`${e.error?.code??r.status}: ${e.error?.message??"No se ha guardado. Actualiza y revisa los datos."}`);}
  return r.status===204?{}:await r.json();
 }
+const toInstant=(value:string,timeZone:string)=>Temporal.PlainDateTime.from(value).toZonedDateTime(timeZone).toInstant().toString({smallestUnit:"millisecond"});
 function Field({label,help,children}:{label:string;help?:string;children:ReactNode}){
  const helpId=useId();
  return <label>{label}{isValidElement(children)?cloneElement(children as ReactElement<{"aria-label"?:string;"aria-describedby"?:string}>,{"aria-label":label,...(help?{"aria-describedby":helpId}:{})}):children}{help&&<small id={helpId} className="block font-normal">{help}</small>}</label>;
@@ -59,6 +60,8 @@ export function AdminPanel(){
  const [deactivation,setDeactivation]=useState<HTMLInputElement|null>(null);
  const [confirmDelete,setConfirmDelete]=useState(false);
  const detailRef=useRef<HTMLElement>(null);
+ const [dragging,setDragging]=useState<Appointment|null>(null);
+ const [move,setMove]=useState<{appointment:Appointment;target:string}|null>(null);
  // Al pulsar una tarjeta, el detalle queda a la vista aunque el horario sea largo.
  useEffect(()=>{detailRef.current?.scrollIntoView({behavior:"smooth",block:"start"});},[selected?.id]);
  useEffect(()=>{if(!toast)return;const timer=setTimeout(()=>setToast(""),4000);return()=>clearTimeout(timer);},[toast]);
@@ -162,7 +165,7 @@ export function AdminPanel(){
    {agenda.truncated&&<p role="alert">El rango supera el límite operativo. Filtra por día; esta vista no está completa.</p>}
    {Array.from({length:view==="week"?7:1},(_,i)=>Temporal.PlainDate.from(date).add({days:i}).toString()).filter(day=>view!=="week"||agenda.appointments.some(a=>local(a.startsAt,zone).startsWith(day))).map(day=><section key={day} className="agenda-day"><h3>{dayTitle(day)}</h3>
     <p className="muted">{[...new Set(agenda.hours.filter(h=>local(h.startsAt,zone).startsWith(day)).map(h=>`${local(h.startsAt,zone).slice(11)}–${local(h.endsAt,zone).slice(11)}`))].join(" · ")||"Sin horario de apertura"}</p>
-    <AgendaGrid day={day} step={settings?.durationMinutes??30} hours={agenda.hours} appointments={agenda.appointments} blocks={agenda.blocks} local={iso=>local(iso,zone)} onSelect={a=>{setSelected(a);setRescheduleSlot(null);}}/>
+    <AgendaGrid day={day} step={settings?.durationMinutes??30} hours={agenda.hours} appointments={agenda.appointments} blocks={agenda.blocks} local={iso=>local(iso,zone)} onSelect={a=>{setSelected(a);setRescheduleSlot(null);}} dragging={dragging} onDrag={setDragging} onMove={(appointment,target)=>setMove({appointment,target})} earliest={()=>local(new Date(Date.now()+(settings?.minNoticeMinutes??0)*60000).toISOString(),zone).replace(" ","T").slice(0,16)}/>
     {!agenda.appointments.some(a=>local(a.startsAt,zone).startsWith(day))&&<p>No hay citas en este día.</p>}
     {agenda.blocks.filter(b=>local(b.startsAt,zone).slice(0,10)<=day&&local(b.endsAt,zone).slice(0,10)>=day).map(b=><article key={b.id} className="notice"><strong>Bloqueo</strong><p>{fmt(b.startsAt)} — {fmt(b.endsAt)}</p><p>{b.reason}</p><Button variant="secondary" disabled={busy} onClick={()=>void run(async()=>{await request("time-off/"+b.id,"DELETE");await refresh();})}>Retirar bloqueo</Button></article>)}
    </section>)}
@@ -182,6 +185,16 @@ export function AdminPanel(){
     <Button variant="secondary" onClick={()=>setSelected(null)}>Cerrar detalle</Button>
    </section>}
   </section>}
+  {move&&<Modal title="Cambio de cita" onClose={()=>setMove(null)}>
+   <div className="booking-panel"><h2>¿Enviar cambio de cita a {move.appointment.patientName}?</h2>
+    <p>De {fmt(move.appointment.startsAt)} a {fmt(toInstant(move.target,zone))}.</p><p>Se le enviará un WhatsApp con la plantilla de cambio de cita.</p>
+    <div className="actions"><Button type="button" disabled={busy} onClick={()=>{const {appointment,target}=move;setMove(null);void run(async()=>{
+     const r=await request(`appointments/${appointment.id}/reschedule`,"POST",{startsAt:toInstant(target,zone),tz:zone});
+     setSelected(null);setCalendarRevision(n=>n+1);await refresh();
+     setToast(r.notifications?.some((n:{kind:string})=>n.kind==="reschedule")?`Cita cambiada. WhatsApp en camino a ${appointment.patientName}`:`Cita cambiada. ${appointment.patientName} no tiene WhatsApp activado: no se le avisa`);setMessage(" ");
+    });}}>Cambiar y enviar</Button><Button type="button" variant="secondary" autoFocus onClick={()=>setMove(null)}>Cancelar</Button></div>
+   </div>
+  </Modal>}
   {tab==="holidays"&&<section className="booking-panel"><h2>Añadir festivo</h2><form onSubmit={submit(async d=>{await request("time-off","POST",{resourceIds:resources.map(r=>r.id),startsAt:dayStart(text(d,"startsAt"),zone),endsAt:dayStart(Temporal.PlainDate.from(text(d,"endsAt")||text(d,"startsAt")).add({days:1}).toString(),zone),reason:text(d,"reason")});await refresh();})}>
     <div className="field-row"><Field label="Inicio"><input name="startsAt" type="date" required/></Field><Field label="Fin (opcional)"><input name="endsAt" type="date"/></Field></div><Field label="Motivo interno"><input name="reason" maxLength={500}/></Field><Button disabled={busy}>Añadir festivo</Button>
    </form></section>}

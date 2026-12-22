@@ -235,7 +235,7 @@ export async function agenda(pool:Pool,actor:Actor,input:unknown){
  admin(actor);const v=range.parse(input),c=await pool.connect();try{
   await c.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
   const s=await repo.settings(c);
-  const appointments=(await c.query(`SELECT ${adminColumns} FROM appointments a JOIN users u ON u.id=a.patient_id JOIN resources r ON r.id=a.resource_id WHERE a.starts_at<$2 AND a.ends_at>$1 AND ($3::uuid IS NULL OR a.resource_id=$3) ORDER BY a.starts_at,a.id LIMIT 2001`,[v.from,v.to,v.resourceId??null])).rows;
+  const appointments=(await c.query(`SELECT ${adminColumns} FROM appointments a JOIN users u ON u.id=a.patient_id JOIN resources r ON r.id=a.resource_id WHERE a.starts_at<$2 AND a.ends_at>$1 AND ($3::uuid IS NULL OR a.resource_id=$3) AND NOT EXISTS(SELECT 1 FROM appointments n WHERE n.rescheduled_from=a.id) ORDER BY a.starts_at,a.id LIMIT 2001`,[v.from,v.to,v.resourceId??null])).rows;
   const blocks=(await c.query('SELECT id,resource_id AS "resourceId",starts_at AS "startsAt",ends_at AS "endsAt",reason FROM time_off WHERE starts_at<$2 AND ends_at>$1 AND ($3::uuid IS NULL OR resource_id=$3) ORDER BY starts_at,id LIMIT 2001',[v.from,v.to,v.resourceId??null])).rows;
   const rules=await repo.rules(c),hours:{resourceId:string;startsAt:string;endsAt:string}[]=[];
   for(let d=dateInZone(new Date(v.from),s.timezone);d<=dateInZone(new Date(v.to),s.timezone);d=nextDate(d)){

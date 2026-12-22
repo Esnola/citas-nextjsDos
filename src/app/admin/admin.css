@@ -58,6 +58,10 @@ body:has(.admin-shell) > a:focus-visible { position: fixed; top: .5rem; left: .5
 .admin-shell .agenda-cell { display: flex; flex-direction: column; gap: .4rem; min-height: 3rem; }
 .admin-shell .agenda-free { display: flex; flex: 1; align-items: center; min-height: 3rem; padding: 0 .75rem; border: 1px dashed var(--admin-border); border-radius: .85rem; color: #64748b; font-size: .75rem; }
 .admin-shell button.agenda-card { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; padding: .6rem .75rem; border: 1px solid rgb(52 211 153 / .35); background: rgb(16 185 129 / .1); color: #f1f5f9; text-align: left; cursor: pointer; }
+.admin-shell button.agenda-card[data-movable] { cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.admin-shell .agenda-cell[data-drop] { border-radius: .85rem; outline: 1px dashed rgb(110 231 183 / .5); }
+.admin-shell .agenda-cell[data-over] { background: rgb(16 185 129 / .22); outline: 2px solid #6ee7b7; }
+.agenda-ghost { position: fixed; z-index: 80; pointer-events: none; padding: .5rem .75rem; border: 1px solid #6ee7b7; border-radius: .75rem; background: #0f172a; color: #f1f5f9; font-size: .8rem; font-weight: 700; white-space: nowrap; box-shadow: 0 12px 32px rgb(2 6 23 / .5); }
 .admin-shell button.agenda-card:hover { border-color: #6ee7b7; background: rgb(16 185 129 / .18); }
 .admin-shell button.agenda-card[data-status="completed"] { border-color: rgb(56 189 248 / .3); background: rgb(14 165 233 / .1); }
 .admin-shell button.agenda-card[data-status="cancelled"] { border-color: rgb(251 113 133 / .3); background: rgb(244 63 94 / .08); }
