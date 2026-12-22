@@ -178,7 +178,6 @@ async function automaticReply(c: PoolClient, convId: string, inboundId: string, 
       const actor={id:patient.patient_id,role:"patient" as const};
       if(chosen.action==="anular"){
         await cancelInTransaction(c,actor,prompt.appointment_id);
-        reply="Tu cita ha sido anulada. Hemos registrado la cancelación.";
       }else{
         await requestChangeInTransaction(c,actor,prompt.appointment_id,"whatsapp");
         // Recording the request increments the version. Sign the fresh row, not
@@ -186,7 +185,7 @@ async function automaticReply(c: PoolClient, convId: string, inboundId: string, 
         const current=await schedulingRepository.appointment(c,prompt.appointment_id);
         if(!current)fail("NOT_FOUND",404);
         const settings=await schedulingRepository.settings(c);
-        reply=`Puedes elegir el nuevo día y hora aquí: ${rescheduleUrl(current,settings.cancellation_window_hours)}`;
+        reply=`${chosen.reply}\n${rescheduleUrl(current,settings.cancellation_window_hours)}`;
       }
       await c.query("RELEASE SAVEPOINT whatsapp_appointment_action");
     }catch(e){
