@@ -21,7 +21,7 @@ No hace falta el pg_dump condicional para migraciones de esta fase.
 
 ## Edición
 
-`WorkingHoursEditor` aparece en Administración → Horario laborable y al final
+`WorkingHoursEditor` aparece en Administración al final
 de Configuración. Sustituye al editor técnico de recursos/horarios, sin exponer
 asignaciones internas en el nuevo formulario.
 

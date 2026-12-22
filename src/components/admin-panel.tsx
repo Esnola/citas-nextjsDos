@@ -126,7 +126,7 @@ export function AdminPanel(){
  const visible=agenda.appointments.filter(a=>`${a.patientName} ${a.email} ${a.phoneE164}`.toLowerCase().includes(search.toLowerCase()));
  return <div className="admin-workspace">
   <header><p className="eyebrow">RECEPCIÓN</p><h1>Administración</h1><p className="muted">La cita confirmada no acredita que sus avisos hayan sido entregados.</p></header>
-  <nav className="actions admin-tabs" aria-label="Administración">{[["agenda","Agenda"],["resources","Horario laborable"],["patients","Pacientes"],["manual","Cita manual"],["holidays","Añadir festivo"],["settings","Configuración"]].map(([key,label])=><Button key={key} variant={tab===key?"default":"secondary"} onClick={()=>{setTab(key);setError("");setMessage("");}} aria-current={tab===key?"page":undefined}>{label}</Button>)}</nav>
+  <nav className="actions admin-tabs" aria-label="Administración">{[["agenda","Agenda"],["patients","Pacientes"],["manual","Cita manual"],["holidays","Añadir festivo"],["settings","Configuración"]].map(([key,label])=><Button key={key} variant={tab===key?"default":"secondary"} onClick={()=>{setTab(key);setError("");setMessage("");}} aria-current={tab===key?"page":undefined}>{label}</Button>)}</nav>
   <div role="status" aria-live="polite">{busy?"Guardando…":message}</div><p role="alert" className="form-message">{error}</p>
   {tab==="agenda"&&<section aria-labelledby="agenda-title"><h2 id="agenda-title">Agenda {view==="week"?"semanal":"diaria"}</h2>
    <p className="muted" role="status">{realtime?"En directo · SSE conectado":"Actualización reducida · consulta cada 15 segundos"}</p>
@@ -157,7 +157,6 @@ export function AdminPanel(){
   {tab==="holidays"&&<section className="booking-panel"><h2>Añadir festivo</h2><form onSubmit={submit(async d=>{await request("time-off","POST",{resourceIds:resources.map(r=>r.id),startsAt:dayStart(text(d,"startsAt"),zone),endsAt:dayStart(Temporal.PlainDate.from(text(d,"endsAt")||text(d,"startsAt")).add({days:1}).toString(),zone),reason:text(d,"reason")});await refresh();})}>
     <div className="field-row"><Field label="Inicio"><input name="startsAt" type="date" required/></Field><Field label="Fin (opcional)"><input name="endsAt" type="date"/></Field></div><Field label="Motivo interno"><input name="reason" maxLength={500}/></Field><Button disabled={busy}>Añadir festivo</Button>
    </form></section>}
-  {tab==="resources"&&<section className="booking-panel"><WorkingHoursEditor onSaved={()=>{setCalendarRevision(n=>n+1);void refresh().catch(e=>setError(e.message));}}/></section>}
   {tab==="manual"&&<section className="booking-panel"><h2>Crear cita manual</h2>
    <form onSubmit={submit(async d=>{
     if(!manualSlot||!manualValid)throw new Error("Elige un día y una hora disponibles.");
