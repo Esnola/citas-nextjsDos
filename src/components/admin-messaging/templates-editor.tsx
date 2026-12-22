@@ -127,7 +127,7 @@ export function TemplatesEditor(){
               <Button variant="secondary" type="button" onClick={()=>update({...draft,buttons:draft.buttons.filter((_,j)=>j!==i)})}>Quitar opción {i+1}</Button>
             </fieldset>)}
             <Button variant="secondary" type="button" disabled={draft.buttons.length>=3} onClick={()=>update({...draft,buttons:[...draft.buttons,{label:"",description:"",action:"reply",reply:""}]})}>Añadir opción</Button>
-            <p className="muted">Máximo tres opciones de esta app. Solicitar cambio marca la cita para revisión: no cambia la fecha ni cancela la reserva. Las respuestas automáticas siguen sujetas a sus permisos.</p>
+            <p className="muted">Máximo tres opciones o botones de respuesta</p>
           </>}
           <div className="actions">
             <Button type="submit" disabled={!dirty||conflict}>Guardar plantilla</Button>
