@@ -18,6 +18,8 @@ export const bookingInput=z.strictObject({
  isFirstVisit:z.boolean().optional(),insuranceProvider:z.string().trim().max(120).optional(),
 });
 export const rescheduleInput=z.strictObject({startsAt:utc,tz:timezone});
+// Only the admin may move an appointment without messaging the patient.
+const adminRescheduleInput=rescheduleInput.extend({notify:z.boolean().optional()});
 export const cancelInput=z.strictObject({reason:z.string().max(500).optional()});
 export const availabilityInput=z.strictObject({from:localDate,to:localDate,tz:timezone.default("Europe/Madrid"),includeTaken:z.enum(["true","false"]).default("false")}).refine(v=>dateSpan(v.from,v.to)>0&&dateSpan(v.from,v.to)<=31);
 type Booking=z.infer<typeof bookingInput>;
@@ -113,7 +115,7 @@ export function validateTiming(start:Date,s:Pick<repo.Settings,"min_notice_minut
  if(!force&&start<addMinutes(now,s.min_notice_minutes))fail("TOO_SOON",422);
  if(start>addDaysLocal(now,s.max_horizon_days,s.timezone))fail("HORIZON_EXCEEDED",422);
 }
-type Manual={resourceId?:string;adminNotes?:string;notificationExceptionReason?:string;manual:true};
+type Manual={resourceId?:string;adminNotes?:string;notificationExceptionReason?:string;manual:true;silent?:boolean};
 type LinkedReschedule={appointment:repo.Appointment;adminNotes?:string;notificationExceptionReason?:string};
 async function create(c:PoolClient,actor:Actor,v:Booking,s:repo.Settings,now:Date,previous?:string,force=false,eventActor=actor.id,manual?:Manual,linked?:LinkedReschedule){
  // Only the validated signed-link path supplies an existing appointment snapshot.
@@ -138,7 +140,7 @@ async function create(c:PoolClient,actor:Actor,v:Booking,s:repo.Settings,now:Dat
  VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) RETURNING *`,
  [actor.id,candidates[0],start,slot.end,s.appointment_duration_minutes,linked?.appointment.patient_timezone??v.tz,v.notes??null,v.isFirstVisit??null,v.insuranceProvider??null,v.channels,profile.name,profile.email,profile.phone_e164,previous??null,linked?.adminNotes??manual?.adminNotes??null,linked?(v.channels.length?linked.notificationExceptionReason??null:"signed_link_no_usable_channel"):manual?.notificationExceptionReason??null])).rows[0]);
  const eventId=await repo.event(c,a.id,previous?"rescheduled":"created",eventActor,previous?{previousAppointmentId:previous}:{});
- await enqueue(c,a,s,eventId,now,previous?"reschedule":"confirmation");await repo.audit(c,eventActor,previous?"appointment.rescheduled":"appointment.created",a.id);
+ await enqueue(c,a,s,eventId,now,previous?"reschedule":"confirmation",manual?.silent);await repo.audit(c,eventActor,previous?"appointment.rescheduled":"appointment.created",a.id);
  return {appointment:await dto(c,a,s,now),notifications:await summaries(c,a.id,actor.id)};
 }
 export async function book(pool:Pool,actor:Actor,input:unknown,key?:string){
@@ -182,12 +184,13 @@ export async function requestChange(pool:Pool,actor:Actor,id:string){
  return transaction(pool,c=>requestChangeInTransaction(c,actor,id,"link"));
 }
 export async function reschedule(pool:Pool,actor:Actor,id:string,input:unknown,key?:string){
- z.uuid().parse(id);const v=rescheduleInput.parse(input);
+ z.uuid().parse(id);const v=(actor.role==="admin"?adminRescheduleInput:rescheduleInput).parse(input);
  return transaction(pool,async c=>idempotent(c,actor,`reschedule:${id}`,key,v,async()=>{
   return rescheduleInTransaction(c,actor,id,v);
  }),true);
 }
-async function rescheduleInTransaction(c:PoolClient,actor:Actor,id:string,v:z.infer<typeof rescheduleInput>,signedLink=false){
+async function rescheduleInTransaction(c:PoolClient,actor:Actor,id:string,v:z.infer<typeof adminRescheduleInput>,signedLink=false){
+  const {notify,...change}=v;
   const a=await repo.appointment(c,id);own(a,actor);const s=await repo.settings(c),now=await repo.clock(c);
   if(a.status!=="confirmed")fail("APPOINTMENT_STATE_CONFLICT");
   window(a,s,now,actor);
@@ -208,8 +211,9 @@ async function rescheduleInTransaction(c:PoolClient,actor:Actor,id:string,v:z.in
   // the original owner's contact and clinical snapshots, not new-booking eligibility.
   const owner={id:a.patient_id,role:"patient" as const};
   const metadata=actor.role==="admin"||signedLink?(await c.query("SELECT admin_notes,notification_exception_reason FROM appointments WHERE id=$1",[id])).rows[0]:null;
-  const preserved=metadata?{adminNotes:metadata.admin_notes??undefined,notificationExceptionReason:metadata.notification_exception_reason??undefined}:undefined;
-  const created=await create(c,owner,{...v,channels,notes:a.patient_notes??undefined,isFirstVisit:a.is_first_visit??undefined,insuranceProvider:a.insurance_provider??undefined},s,now,id,false,actor.id,actor.role==="admin"?{manual:true,...preserved}:undefined,signedLink?{appointment:a,...preserved}:undefined);
+  // The move goes ahead even if the patient has no usable channel.
+  const preserved=metadata?{adminNotes:metadata.admin_notes??undefined,notificationExceptionReason:metadata.notification_exception_reason??(channels.length?undefined:"admin_reschedule_no_channel")}:undefined;
+  const created=await create(c,owner,{...change,channels,notes:a.patient_notes??undefined,isFirstVisit:a.is_first_visit??undefined,insuranceProvider:a.insurance_provider??undefined},s,now,id,false,actor.id,actor.role==="admin"?{manual:true,silent:notify===false,...preserved}:undefined,signedLink?{appointment:a,...preserved}:undefined);
   const result={...created,previousAppointmentId:id};return {result,id:created.appointment.id,status:201};
 }
 /** A capability never becomes a session or a general patient Actor at the API boundary. */

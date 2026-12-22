@@ -150,6 +150,16 @@ export function AdminPanel(){
   return()=>{clearTimeout(timer);controller.abort();patientRequest.current++;};
  },[tab,loadPatients]);
  async function openPatient(id:number,cursor?:string){const r=await request(`patients/${id}`+(cursor?"?cursor="+encodeURIComponent(cursor):""));setPatient(r.profile);setPatientPending(r.pendingAppointments??0);setPatientChannels(r.channels??noChannels);setHistory(r.items);setHistoryCursor(r.nextCursor);}
+ // La cita se mueve siempre; `notify` solo decide si se avisa al paciente.
+ const applyMove=(notify:boolean)=>{
+  if(!move)return;
+  const {appointment,target}=move;setMove(null);
+  void run(async()=>{
+   const r=await request(`appointments/${appointment.id}/reschedule`,"POST",{startsAt:toInstant(target,zone),tz:zone,notify});
+   setSelected(null);setCalendarRevision(n=>n+1);await refresh();
+   setToast(!notify?"Cita cambiada sin enviar WhatsApp":r.notifications?.some((n:{kind:string})=>n.kind==="reschedule")?`Cita cambiada. WhatsApp en camino a ${appointment.patientName}`:`Cita cambiada. ${appointment.patientName} no tiene WhatsApp activado: no se le avisa`);setMessage(" ");
+  });
+ };
  const submit=(fn:(data:FormData)=>Promise<void>)=>(e:FormEvent<HTMLFormElement>)=>{e.preventDefault();const data=new FormData(e.currentTarget);void run(()=>fn(data));};
  const savePatient=async(d:FormData)=>{await request("patients"+(patient?"/"+patient.id:""),patient?"PUT":"POST",{name:text(d,"name"),email:patient?.email??toE164(text(d,"phone")).replace(/\D/g,"")+"@telefono.local",phoneE164:text(d,"phone"),timezone:patient?.timezone??zone,active:d.has("active"),channels:patientChannels.whatsapp.optedOut?[]:["whatsapp"]},patient?.version);await loadPatients();setPatientOpen(false);setMessage("Paciente guardado.");};
  const fmt=(iso:string)=>new Intl.DateTimeFormat("es-ES",{timeZone:zone,dateStyle:"medium",timeStyle:"short",hour12:false}).format(new Date(iso));
@@ -185,14 +195,10 @@ export function AdminPanel(){
     <Button variant="secondary" onClick={()=>setSelected(null)}>Cerrar detalle</Button>
    </section>}
   </section>}
-  {move&&<Modal title="Cambio de cita" onClose={()=>setMove(null)}>
-   <div className="booking-panel"><h2>¿Enviar cambio de cita a {move.appointment.patientName}?</h2>
-    <p>De {fmt(move.appointment.startsAt)} a {fmt(toInstant(move.target,zone))}.</p><p>Se le enviará un WhatsApp con la plantilla de cambio de cita.</p>
-    <div className="actions"><Button type="button" disabled={busy} onClick={()=>{const {appointment,target}=move;setMove(null);void run(async()=>{
-     const r=await request(`appointments/${appointment.id}/reschedule`,"POST",{startsAt:toInstant(target,zone),tz:zone});
-     setSelected(null);setCalendarRevision(n=>n+1);await refresh();
-     setToast(r.notifications?.some((n:{kind:string})=>n.kind==="reschedule")?`Cita cambiada. WhatsApp en camino a ${appointment.patientName}`:`Cita cambiada. ${appointment.patientName} no tiene WhatsApp activado: no se le avisa`);setMessage(" ");
-    });}}>Cambiar y enviar</Button><Button type="button" variant="secondary" autoFocus onClick={()=>setMove(null)}>Cancelar</Button></div>
+  {move&&<Modal title="Cambio de cita" onClose={()=>applyMove(false)}>
+   <div className="booking-panel"><h2>¿Enviar WhatsApp a {move.appointment.patientName}?</h2>
+    <p>La cita pasa de {fmt(move.appointment.startsAt)} a {fmt(toInstant(move.target,zone))}.</p>
+    <div className="actions"><Button type="button" disabled={busy} onClick={()=>applyMove(true)}>Enviar WhatsApp</Button><Button type="button" variant="secondary" autoFocus disabled={busy} onClick={()=>applyMove(false)}>No enviar</Button></div>
    </div>
   </Modal>}
   {tab==="holidays"&&<section className="booking-panel"><h2>Añadir festivo</h2><form onSubmit={submit(async d=>{await request("time-off","POST",{resourceIds:resources.map(r=>r.id),startsAt:dayStart(text(d,"startsAt"),zone),endsAt:dayStart(Temporal.PlainDate.from(text(d,"endsAt")||text(d,"startsAt")).add({days:1}).toString(),zone),reason:text(d,"reason")});await refresh();})}>
