@@ -55,11 +55,7 @@ export default function BookingWizard({enabled,channels,rescheduleId,clinicTimez
   }}>
    <p className="selection">{selected?.labelLocal}</p>
    {!rescheduleId&&<><label>Nombre y apellidos<input name="name" defaultValue={profile?.name??""} autoComplete="name" minLength={2} maxLength={255} required/></label>
-    <label>Teléfono verificado<input name="phone" type="tel" defaultValue={showPhone(profile?.phoneE164)} readOnly={!!profile?.phoneE164} required maxLength={30}/></label>
-    <label className="check"><input name="first" type="checkbox"/>Es mi primera visita (opcional)</label>
-    <label>Seguro (opcional)<input name="insurance" maxLength={120}/></label>
-    <label>Información para la clínica (opcional)<textarea name="notes" maxLength={2000}/><small>No se incluirá en los avisos ni en el calendario.</small></label>
-    <p className="muted">Recibirás los avisos de la cita por WhatsApp.</p>
+    <label>Teléfono<input name="phone" type="tel" defaultValue={showPhone(profile?.phoneE164)} readOnly={!!profile?.phoneE164} required maxLength={30}/></label>
     <label className="check"><input type="checkbox" required/>He leído el aviso de privacidad.</label>
    </>}
    <p className="muted">Al confirmar se guardará la cita y se programarán los avisos configurados. Los cambios dependen del plazo establecido por la clínica.</p>
