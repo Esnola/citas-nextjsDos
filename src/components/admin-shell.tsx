@@ -36,7 +36,6 @@ export function AdminShell({ children }: { children: ReactNode }) {
       </div>
     </aside>
     <div className="admin-content">
-      <div className="admin-topbar"><span>Gestión de la clínica</span></div>
       <div className="admin-page">{children}</div>
     </div>
   </div>;
