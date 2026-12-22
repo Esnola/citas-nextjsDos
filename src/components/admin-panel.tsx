@@ -69,6 +69,8 @@ export function AdminPanel(){
  const detailRef=useRef<HTMLElement>(null);
  const [dragging,setDragging]=useState<Appointment|null>(null);
  const [move,setMove]=useState<{appointment:Appointment;target:string}|null>(null);
+ // Hueco libre pulsado en la agenda para dar una cita nueva.
+ const [newSlot,setNewSlot]=useState<string|null>(null);
  // Al pulsar una tarjeta, el detalle queda a la vista aunque el horario sea largo.
  useEffect(()=>{detailRef.current?.scrollIntoView({behavior:"smooth",block:"start"});},[selected?.id]);
  useEffect(()=>{if(!toast)return;const timer=setTimeout(()=>setToast(null),toast.text.length>80?8000:4000);return()=>clearTimeout(timer);},[toast]);
@@ -187,7 +189,7 @@ export function AdminPanel(){
    {agenda.truncated&&<p role="alert">El rango supera el límite operativo. Filtra por día; esta vista no está completa.</p>}
    {Array.from({length:view==="week"?7:1},(_,i)=>Temporal.PlainDate.from(date).add({days:i}).toString()).filter(day=>view!=="week"||agenda.appointments.some(a=>local(a.startsAt,zone).startsWith(day))).map(day=><section key={day} className="agenda-day"><h3>{dayTitle(day)}</h3>
     <p className="muted">{[...new Set(agenda.hours.filter(h=>local(h.startsAt,zone).startsWith(day)).map(h=>`${local(h.startsAt,zone).slice(11)}–${local(h.endsAt,zone).slice(11)}`))].join(" · ")||"Sin horario de apertura"}</p>
-    <AgendaGrid day={day} step={settings?.durationMinutes??30} hours={agenda.hours} appointments={agenda.appointments} blocks={agenda.blocks} local={iso=>local(iso,zone)} onSelect={a=>{setSelected(a);setRescheduleSlot(null);}} dragging={dragging} onDrag={setDragging} onMove={(appointment,target)=>setMove({appointment,target})} earliest={()=>local(new Date(Date.now()+(settings?.minNoticeMinutes??0)*60000).toISOString(),zone).replace(" ","T").slice(0,16)}/>
+    <AgendaGrid day={day} step={settings?.durationMinutes??30} hours={agenda.hours} appointments={agenda.appointments} blocks={agenda.blocks} local={iso=>local(iso,zone)} onSelect={a=>{setSelected(a);setRescheduleSlot(null);}} dragging={dragging} onDrag={setDragging} onMove={(appointment,target)=>setMove({appointment,target})} earliest={()=>local(new Date(Date.now()+(settings?.minNoticeMinutes??0)*60000).toISOString(),zone).replace(" ","T").slice(0,16)} onNew={target=>{setError("");setMessage("");setNewSlot(target);}} now={()=>local(new Date().toISOString(),zone).replace(" ","T").slice(0,16)}/>
     {!agenda.appointments.some(a=>local(a.startsAt,zone).startsWith(day))&&<p>No hay citas en este día.</p>}
     {agenda.blocks.filter(b=>local(b.startsAt,zone).slice(0,10)<=day&&local(b.endsAt,zone).slice(0,10)>=day).map(b=><article key={b.id} className="notice"><strong>Bloqueo</strong><p>{fmt(b.startsAt)} — {fmt(b.endsAt)}</p><p>{b.reason}</p><Button variant="secondary" disabled={busy} onClick={()=>void run(async()=>{await request("time-off/"+b.id,"DELETE");await refresh();})}>Retirar bloqueo</Button></article>)}
    </section>)}
@@ -207,6 +209,24 @@ export function AdminPanel(){
     <Button variant="secondary" onClick={()=>setSelected(null)}>Cerrar detalle</Button>
    </section>}
   </section>}
+  {newSlot&&<Modal title="Nueva cita" onClose={()=>{setNewSlot(null);setError("");}}>
+   <form key={newSlot} className="booking-panel" onSubmit={submit(async d=>{
+    const phoneFull=toE164(text(d,"phone"));
+    let r;
+    // force: desde recepción se admite un hueco cercano aunque no cumpla la antelación mínima de las reservas.
+    try{r=await request("appointments","POST",{...(text(d,"patientId")?{patientId:Number(text(d,"patientId"))}:{patient:{name:text(d,"name"),email:phoneFull.slice(1)+"@telefono.local",phoneE164:phoneFull,timezone:zone}}),startsAt:toInstant(newSlot,zone),tz:zone,channels:["whatsapp"],force:true,authorizationSource:"Alta en administración"});}
+    catch(e){
+     if(e instanceof Error&&e.message.startsWith("PATIENT_INACTIVE"))throw new Error(`${text(d,"name")} está desactivado. En Pacientes, marca «Paciente activo», guarda y vuelve a darle la cita.`);
+     throw e;
+    }
+    setNewSlot(null);setSelected(null);setCalendarRevision(n=>n+1);await refresh();
+    setToast(r.notifications?.some((n:{kind:string})=>n.kind==="confirmation")?{kind:"sent",text:`Cita registrada para ${text(d,"name")}. WhatsApp en camino`}:{kind:"warning",text:`Cita registrada para ${text(d,"name")}, pero no se le envía WhatsApp`});setMessage(" ");
+   })}><h2>Nueva cita</h2><p>{fmt(toInstant(newSlot,zone))}</p>
+    <ManualPatientFields initial={null}/>
+    {error&&<p role="alert" className="form-message">{error}</p>}
+    <div className="actions"><Button disabled={busy}>{busy?"Guardando…":"Dar cita y enviar WhatsApp"}</Button><Button type="button" variant="secondary" onClick={()=>{setNewSlot(null);setError("");}}>Cancelar</Button></div>
+   </form>
+  </Modal>}
   {move&&<Modal title="Cambio de cita" onClose={()=>applyMove(false)}>
    <div className="booking-panel"><h2>¿Enviar WhatsApp a {move.appointment.patientName}?</h2>
     <p>La cita pasa de {fmt(move.appointment.startsAt)} a {fmt(toInstant(move.target,zone))}.</p>
