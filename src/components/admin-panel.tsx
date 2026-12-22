@@ -50,10 +50,10 @@ function Toast({kind,text}:{kind:ToastKind;text:string}){
  const Icon=toastIcons[kind];
  return <p className={"toast toast-"+kind}><Icon aria-hidden="true" size={22}/><span>{text}</span></p>;
 }
-function Modal({title,onClose,children}:{title:string;onClose:()=>void;children:ReactNode}){
+function Modal({title,onClose,children,wide=false}:{title:string;onClose:()=>void;children:ReactNode;wide?:boolean}){
  const ref=useRef<HTMLDialogElement>(null);
  useEffect(()=>{const d=ref.current;if(d&&!d.open)d.showModal();},[]);
- return <dialog ref={ref} className="modal" aria-label={title} onClose={onClose} onClick={e=>{if(e.target===ref.current)onClose();}}><div className="modal-body">{children}</div></dialog>;
+ return <dialog ref={ref} className={wide?"modal modal-wide":"modal"} aria-label={title} onClose={onClose} onClick={e=>{if(e.target===ref.current)onClose();}}><div className="modal-body">{children}</div></dialog>;
 }
 export type AdminSection="agenda"|"patients"|"holidays"|"settings";
 export function AdminPanel({section="agenda"}:{section?:AdminSection}){
@@ -209,7 +209,7 @@ export function AdminPanel({section="agenda"}:{section?:AdminSection}){
     <Button variant="secondary" onClick={()=>setSelected(null)}>Cerrar detalle</Button>
    </section>}
   </section>}
-  {manualOpen&&<Modal title="Cita manual" onClose={closeManual}>
+  {manualOpen&&<Modal title="Cita manual" onClose={closeManual} wide>
    <form className="booking-panel" onSubmit={submit(async d=>{
     if(!manualSlot||!manualValid)throw new Error("Elige un día y una hora disponibles.");
     const channels=["whatsapp"];const phoneFull=toE164(text(d,"phone"));

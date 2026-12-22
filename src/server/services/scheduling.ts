@@ -65,8 +65,9 @@ export async function availability(pool:Pool,input:unknown){
   await c.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
   const s=await repo.settings(c),now=await repo.clock(c);
   const slots=await catalog(c,s,v.from,v.to,now);
+  const workingWeekdays=[...new Set((await repo.rules(c)).map(r=>r.weekday))].sort((a,b)=>a-b);
   await c.query("COMMIT");
-  return {clinicTimezone:s.timezone,displayTimezone:v.tz,generatedAt:now.toISOString(),slots:slots.filter(x=>v.includeTaken==="true"||x.resources.length>0).map(x=>({startUtc:x.start.toISOString(),endUtc:x.end.toISOString(),labelLocal:label(x.start,v.tz),available:x.resources.length>0}))};
+  return {clinicTimezone:s.timezone,workingWeekdays,displayTimezone:v.tz,generatedAt:now.toISOString(),slots:slots.filter(x=>v.includeTaken==="true"||x.resources.length>0).map(x=>({startUtc:x.start.toISOString(),endUtc:x.end.toISOString(),labelLocal:label(x.start,v.tz),available:x.resources.length>0}))};
  }catch(e){await c.query("ROLLBACK");throw e;}finally{c.release();}
 }
 export async function publicReadiness(pool:Pool){
