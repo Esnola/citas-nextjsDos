@@ -2,8 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CalendarDays } from "lucide-react";
 import { currentIdentity } from "@/server/identity/guards";
+import { db } from "@/server/db";
 import "./globals.css";
-export const metadata:Metadata={title:{default:"Citas · Tu visita",template:"%s · Citas"},description:"Consulta de horarios y gestión de citas."};
+export async function generateMetadata():Promise<Metadata>{
+  let name="";
+  try{name=((await db().query("SELECT clinic_name FROM app_settings WHERE id=1")).rows[0]?.clinic_name??"").trim();}catch{}
+  const base=name||"Citas";
+  return {title:{default:base,template:`%s · ${base}`},description:"Consulta de horarios y gestión de citas."};
+}
 export default async function RootLayout({children}:Readonly<{children:React.ReactNode}>) {
   const identity=await currentIdentity();
   return <html lang="es-ES"><body><a href="#contenido" className="sr-only focus:not-sr-only">Saltar al contenido</a>
