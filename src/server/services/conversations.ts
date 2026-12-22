@@ -185,7 +185,7 @@ async function automaticReply(c: PoolClient, convId: string, inboundId: string, 
         const current=await schedulingRepository.appointment(c,prompt.appointment_id);
         if(!current)fail("NOT_FOUND",404);
         const settings=await schedulingRepository.settings(c);
-        reply=`${chosen.reply}\n${rescheduleUrl(current,settings.cancellation_window_hours)}`;
+        reply=`${chosen.reply?chosen.reply+"\n":""}${rescheduleUrl(current,settings.cancellation_window_hours)}`;
       }
       await c.query("RELEASE SAVEPOINT whatsapp_appointment_action");
     }catch(e){
@@ -205,7 +205,7 @@ async function automaticReply(c: PoolClient, convId: string, inboundId: string, 
     await c.query(`INSERT INTO audit_events(actor_id,action,entity,entity_id,changes)
       VALUES($1,$2,'appointment',$3,$4)`,[patient.patient_id,"appointment.patient_confirmed",prompt.appointment_id,{source:"whatsapp",promptId:prompt.id}]);
   }
-  if(conversationGates().replies){
+  if(reply && conversationGates().replies){
     try {
       await replyEligibility(c,convId);
       await queueReply(c,convId,reply,`auto-reply:${prompt.id}`,prompt.id);

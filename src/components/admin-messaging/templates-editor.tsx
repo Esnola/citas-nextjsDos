@@ -119,7 +119,7 @@ export function TemplatesEditor(){
               <label>Acción<select value={b.action} onChange={e=>update({...draft,buttons:draft.buttons.map((x,j)=>j===i?{...x,action:e.target.value as typeof b.action}:x)})}>
                 <option value="reply">Solo responder</option><option value="confirm">Confirmar asistencia</option><option value="cambiar">Cambiar cita (lleva a la web)</option><option value="anular">Anular cita (libera el hueco)</option>
               </select></label>
-              <label>Respuesta administrativa<textarea value={b.reply} required maxLength={300} rows={2} onChange={e=>update({...draft,buttons:draft.buttons.map((x,j)=>j===i?{...x,reply:e.target.value}:x)})}/></label>
+              <label>Respuesta al pulsar el botón (opcional)<textarea value={b.reply} maxLength={300} rows={2} onChange={e=>update({...draft,buttons:draft.buttons.map((x,j)=>j===i?{...x,reply:e.target.value}:x)})}/></label>
               <Button variant="secondary" type="button" onClick={()=>update({...draft,buttons:draft.buttons.filter((_,j)=>j!==i)})}>Quitar opción {i+1}</Button>
             </fieldset>)}
             <Button variant="secondary" type="button" disabled={draft.buttons.length>=3} onClick={()=>update({...draft,buttons:[...draft.buttons,{label:"",description:"",action:"reply",reply:""}]})}>Añadir opción</Button>
