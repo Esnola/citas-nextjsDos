@@ -15,7 +15,6 @@ export default async function Page() {
     <p className="eyebrow">Mensajes de la clínica</p>
     <h1>Plantillas de mensajes</h1>
     <p className="intro">Gestiona el catálogo y asigna plantillas a creación, modificación, cancelación y recordatorios por WhatsApp.</p>
-    <aside className="notice"><strong>Editar no activa el transporte.</strong><p>Guardar plantillas y generar vistas previas no envía mensajes ni abre los permisos de entrada, sincronización o respuesta.</p></aside>
     <TemplatesEditor/>
   </section>;
 }
