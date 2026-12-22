@@ -2,6 +2,7 @@
 import { showEmail,showPhone,toE164 } from "@/lib/phone";
 import { cloneElement,isValidElement,useCallback,useEffect,useId,useRef,useState,type FormEvent,type ReactNode,type ReactElement } from "react";
 import { Temporal } from "@js-temporal/polyfill";
+import { BellOff,CalendarCheck,MessageCircle,TriangleAlert,UserX,type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AppointmentStatusBadge } from "@/components/appointment-status-badge";
 import { appointmentStatuses } from "@/lib/appointment-status";
@@ -43,6 +44,12 @@ function ManualPatientFields({initial}:{initial:Patient|null}){
 function dayStart(day:string,zone:string){return Temporal.PlainDate.from(day).toZonedDateTime(zone).toInstant().toString({smallestUnit:"millisecond"});}
 function utc(local:string,zone:string){return Temporal.PlainDateTime.from(local).toZonedDateTime(zone,{disambiguation:"reject"}).toInstant().toString({smallestUnit:"millisecond"});}
 function local(iso:string,zone:string){return Temporal.Instant.from(iso).toZonedDateTimeISO(zone).toPlainDateTime().toString({smallestUnit:"minute"});}
+type ToastKind="created"|"sent"|"silent"|"warning"|"inactive";
+const toastIcons:Record<ToastKind,LucideIcon>={created:CalendarCheck,sent:MessageCircle,silent:BellOff,warning:TriangleAlert,inactive:UserX};
+function Toast({kind,text}:{kind:ToastKind;text:string}){
+ const Icon=toastIcons[kind];
+ return <p className={"toast toast-"+kind}><Icon aria-hidden="true" size={22}/><span>{text}</span></p>;
+}
 function Modal({title,onClose,children}:{title:string;onClose:()=>void;children:ReactNode}){
  const ref=useRef<HTMLDialogElement>(null);
  useEffect(()=>{const d=ref.current;if(d&&!d.open)d.showModal();},[]);
@@ -56,7 +63,7 @@ export function AdminPanel(){
  const [rescheduleValid,setRescheduleValid]=useState(false),[manualValid,setManualValid]=useState(false);
  const [patients,setPatients]=useState<Patient[]>([]),[patient,setPatient]=useState<Patient|null>(null),[history,setHistory]=useState<Appointment[]>([]),[patientQ,setPatientQ]=useState(""),[patientCursor,setPatientCursor]=useState<string|null>(null),[historyCursor,setHistoryCursor]=useState<string|null>(null),[patientOpen,setPatientOpen]=useState(false),[patientPending,setPatientPending]=useState(0),[patientChannels,setPatientChannels]=useState<PatientChannels>(noChannels);
  const [patientLoading,setPatientLoading]=useState(false);
- const [toast,setToast]=useState("");
+ const [toast,setToast]=useState<{kind:ToastKind;text:string}|null>(null);
  const [deactivation,setDeactivation]=useState<HTMLInputElement|null>(null);
  const [confirmDelete,setConfirmDelete]=useState(false);
  const detailRef=useRef<HTMLElement>(null);
@@ -64,7 +71,7 @@ export function AdminPanel(){
  const [move,setMove]=useState<{appointment:Appointment;target:string}|null>(null);
  // Al pulsar una tarjeta, el detalle queda a la vista aunque el horario sea largo.
  useEffect(()=>{detailRef.current?.scrollIntoView({behavior:"smooth",block:"start"});},[selected?.id]);
- useEffect(()=>{if(!toast)return;const timer=setTimeout(()=>setToast(""),toast.length>80?8000:4000);return()=>clearTimeout(timer);},[toast]);
+ useEffect(()=>{if(!toast)return;const timer=setTimeout(()=>setToast(null),toast.text.length>80?8000:4000);return()=>clearTimeout(timer);},[toast]);
  const [customTimezone,setCustomTimezone]=useState(false);
  const [patientOrder,setPatientOrder]=useState<number[]>([]);
  const [draggedPatient,setDraggedPatient]=useState<number|null>(null);
@@ -159,10 +166,10 @@ export function AdminPanel(){
    try{r=await request(`appointments/${appointment.id}/reschedule`,"POST",{startsAt:toInstant(target,zone),tz:zone,notify});}
    catch(e){
     if(!(e instanceof Error&&e.message.startsWith("PATIENT_INACTIVE")))throw e;
-    setToast(`No se ha movido la cita: ${appointment.patientName} está desactivado. En Pacientes, marca «Paciente activo», guarda y vuelve a moverla.`);setMessage(" ");return;
+    setToast({kind:"inactive",text:`No se ha movido la cita: ${appointment.patientName} está desactivado. En Pacientes, marca «Paciente activo», guarda y vuelve a moverla.`});setMessage(" ");return;
    }
    setSelected(null);setCalendarRevision(n=>n+1);await refresh();
-   setToast(!notify?"Cita cambiada sin enviar WhatsApp":r.notifications?.some((n:{kind:string})=>n.kind==="reschedule")?`Cita cambiada. WhatsApp en camino a ${appointment.patientName}`:`Cita cambiada. ${appointment.patientName} no tiene WhatsApp activado: no se le avisa`);setMessage(" ");
+   setToast(!notify?{kind:"silent",text:"Cita cambiada sin enviar WhatsApp"}:r.notifications?.some((n:{kind:string})=>n.kind==="reschedule")?{kind:"sent",text:`Cita cambiada. WhatsApp en camino a ${appointment.patientName}`}:{kind:"warning",text:`Cita cambiada. ${appointment.patientName} no tiene WhatsApp activado: no se le avisa`});setMessage(" ");
   });
  };
  const submit=(fn:(data:FormData)=>Promise<void>)=>(e:FormEvent<HTMLFormElement>)=>{e.preventDefault();const data=new FormData(e.currentTarget);void run(()=>fn(data));};
@@ -173,7 +180,7 @@ export function AdminPanel(){
   <header><p className="eyebrow">RECEPCIÓN</p><h1>Administración</h1></header>
   <nav className="actions admin-tabs" aria-label="Administración">{[["agenda","Agenda"],["patients","Pacientes"],["manual","Cita manual"],["holidays","Añadir festivo"],["settings","Configuración"]].map(([key,label])=><Button key={key} variant={tab===key?"default":"secondary"} onClick={()=>{setTab(key);setError("");setMessage("");}} aria-current={tab===key?"page":undefined}>{label}</Button>)}</nav>
   <div role="status" aria-live="polite">{busy?"Guardando…":message}</div><p role="alert" className="form-message">{error}</p>
-  <div className="toast-region" role="status" aria-live="polite">{toast&&<p className="toast">{toast}</p>}</div>
+  <div className="toast-region" role="status" aria-live="polite">{toast&&<Toast {...toast}/>}</div>
   {tab==="agenda"&&<section aria-labelledby="agenda-title"><h2 id="agenda-title">Agenda {view==="week"?"semanal":"diaria"}</h2>
    <p className="muted" role="status">{realtime?"En directo · SSE conectado":"Actualización reducida · consulta cada 15 segundos"}</p>
    <div className="booking-panel"><div className="field-row"><Field label="Fecha"><input type="date" value={date} onChange={e=>setDate(e.target.value)}/></Field><Field label="Vista"><select value={view} onChange={e=>setView(e.target.value)}><option value="day">Día</option><option value="week">Semana desde la fecha</option></select></Field></div></div>
@@ -213,7 +220,7 @@ export function AdminPanel(){
    <form onSubmit={submit(async d=>{
     if(!manualSlot||!manualValid)throw new Error("Elige un día y una hora disponibles.");
     const channels=["whatsapp"];const phoneFull=toE164(text(d,"phone"));
-    try{await request("appointments","POST",{...(text(d,"patientId")?{patientId:Number(text(d,"patientId"))}:{patient:{name:text(d,"name"),email:phoneFull.slice(1)+"@telefono.local",phoneE164:phoneFull,timezone:zone}}),startsAt:manualSlot.startUtc,tz:zone,channels,force:false,authorizationSource:"Alta en administración"});setSelected(null);setManualSlot(null);setCalendarRevision(n=>n+1);await refresh();setToast(`Cita registrada para ${text(d,"name")}`);setMessage(" ");}
+    try{await request("appointments","POST",{...(text(d,"patientId")?{patientId:Number(text(d,"patientId"))}:{patient:{name:text(d,"name"),email:phoneFull.slice(1)+"@telefono.local",phoneE164:phoneFull,timezone:zone}}),startsAt:manualSlot.startUtc,tz:zone,channels,force:false,authorizationSource:"Alta en administración"});setSelected(null);setManualSlot(null);setCalendarRevision(n=>n+1);await refresh();setToast({kind:"created",text:`Cita registrada para ${text(d,"name")}`});setMessage(" ");}
     catch(e){setManualSlot(null);setCalendarRevision(n=>n+1);throw e;}
    })}>
     <ManualPatientFields key={manualPrefill?.id??"x"} initial={manualPrefill}/>
