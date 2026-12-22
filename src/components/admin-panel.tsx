@@ -59,7 +59,7 @@ export function AdminPanel(){
  useEffect(()=>{if(!toast)return;const timer=setTimeout(()=>setToast(""),4000);return()=>clearTimeout(timer);},[toast]);
  const [customTimezone,setCustomTimezone]=useState(false);
  const [patientOrder,setPatientOrder]=useState<number[]>([]);
- const [draggedPatient,setDraggedPatient]=useState<number|null>(null),[patientOrderMessage,setPatientOrderMessage]=useState("");
+ const [draggedPatient,setDraggedPatient]=useState<number|null>(null);
  const patientRequest=useRef(0);
  useEffect(()=>{
   try{
@@ -81,8 +81,7 @@ export function AdminPanel(){
   setPatientOrder(next);
   try{
    localStorage.setItem(patientOrderKey,JSON.stringify(next));
-   setPatientOrderMessage(`Orden guardado en este navegador. Posición ${to+1} de ${visibleIds.length}.`);
-  }catch{setPatientOrderMessage("Orden actualizado, pero no se pudo guardar en este navegador.");}
+  }catch{/* Storage may be unavailable; ordering still works for this session. */}
  }
  const zone=settings?.timezone??agenda.timezone;
  const range=useCallback(()=>{
@@ -180,9 +179,7 @@ export function AdminPanel(){
    <div className="patient-search"><label htmlFor="patient-search">Buscar paciente</label><div className="patient-search-input"><input id="patient-search" value={patientQ} onChange={e=>setPatientQ(e.target.value)} placeholder="Nombre, correo o teléfono" maxLength={100}/>{patientQ&&<button type="button" aria-label="Limpiar filtro de pacientes" onClick={()=>setPatientQ("")}>×</button>}</div></div>
    <Button variant="secondary" onClick={()=>{setPatient(null);setPatientChannels(noChannels);setHistory([]);setHistoryCursor(null);setError("");setPatientOpen(true);}}>Nuevo paciente</Button>
    </div><p className="muted" role="status" aria-live="polite">{patientLoading?"Filtrando pacientes…":""}</p>
-   <p id="patient-order-help" className="muted">Arrastra las tarjetas para ordenarlas. El orden solo se guarda en este navegador.</p>
-   <p className="muted" role="status" aria-live="polite">{patientOrderMessage}</p>
-   <ul className="patient-list" aria-busy={patientLoading} aria-describedby="patient-order-help">{orderedPatients.map(p=><li key={p.id} draggable={!patientLoading} className={draggedPatient===p.id?"patient-dragging":undefined}
+   <ul className="patient-list" aria-busy={patientLoading}>{orderedPatients.map(p=><li key={p.id} draggable={!patientLoading} className={draggedPatient===p.id?"patient-dragging":undefined}
     onDragStart={e=>{setDraggedPatient(p.id);e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain",String(p.id));}}
     onDragEnd={()=>setDraggedPatient(null)}
     onDragOver={e=>{if(draggedPatient!==null&&!patientLoading){e.preventDefault();e.dataTransfer.dropEffect="move";}}}
