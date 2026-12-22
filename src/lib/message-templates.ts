@@ -27,9 +27,10 @@ const option = z.strictObject({
   description: z.string().trim().max(80).refine(v => issues(v, false) && !/[\n{}]/u.test(v)).default(""),
   rowId: z.string().regex(/^(reply|confirm|cambiar|anular):[a-f0-9-]{36}\.[1-3]:[a-f0-9-]{36}$/).optional(),
 });
+const headerText = z.string().trim().max(60).refine(v => issues(v, false) && !/\n/u.test(v));
 const listText = (max: number) => z.string().trim().min(1).max(max).refine(v => issues(v, false) && !/[\n{}]/u.test(v));
 export const listSettings = z.strictObject({
-  title: listText(60).default("Gestión de cita"),
+  title: headerText.default(""),
   footer: listText(60).default("Selecciona una opción"),
   button: listText(20).default("Responder"),
   section: listText(40).default("Tu cita"),
@@ -39,7 +40,7 @@ export const messageTemplateInput = z.strictObject({
   name: z.string().trim().min(1).max(100),
   kind: z.enum(templateKinds), channel: z.enum(["email", "whatsapp"]),
   interactive: z.boolean().default(false),
-  list: listSettings.default({title:"Gestión de cita",footer:"Selecciona una opción",button:"Responder",section:"Tu cita"}),
+  list: listSettings.default({title:"",footer:"Selecciona una opción",button:"Responder",section:"Tu cita"}),
   subject: z.string().trim().min(1).max(120).refine(v => issues(v, false) && !/[\r\n]/u.test(v)),
   body: z.string().trim().min(1).max(999).refine(v => issues(v, true)),
   buttons: z.array(option).max(MAX_REPLY_OPTIONS),
@@ -50,7 +51,7 @@ export const messageTemplateInput = z.strictObject({
   if (v.buttons.some(b => b.rowId)) ctx.addIssue({code: "custom", path: ["buttons"], message: "Los identificadores se generan al encolar el mensaje."});
   if (new Set(v.buttons.map(b => b.label.toLocaleLowerCase("es-ES"))).size !== v.buttons.length)
     ctx.addIssue({code: "custom", path: ["buttons"], message: "Las opciones deben ser distintas."});
-  if (v.body.length + numericOptions(v.buttons).length >= 1000)
+  if (v.body.length + numericOptions(v.buttons).length + (v.list.title ? v.list.title.length + 4 : 0) >= 1000)
     ctx.addIssue({code: "custom", path: ["body"], message: "El mensaje con opciones debe tener menos de 1000 caracteres."});
 });
 export type MessageTemplate = z.infer<typeof messageTemplateInput>;
@@ -63,7 +64,7 @@ export const renderedContentSchema = z.strictObject({
   templateVersion: z.string().regex(/^[A-Za-z0-9._-]{1,40}$/),
   buttons: z.array(option).max(MAX_REPLY_OPTIONS),
   list: z.strictObject({
-    title: listText(60), description: z.string().min(1).max(999),
+    title: z.string().trim().max(60), description: z.string().min(1).max(999),
     footer: listText(60), button: listText(20), section: listText(40),
   }).optional(),
 });
@@ -77,9 +78,11 @@ export function renderMessage(t: MessageTemplate, values: Record<string, string>
   const buttons = t.buttons.map((b, i) => ({
     ...b, ...(notificationId && values.appointmentId ? {rowId: `${b.action}:${notificationId}.${i+1}:${values.appointmentId}`} : {}),
   }));
-  const subject = replace(t.subject), body = replace(t.body), message = body + numericOptions(buttons);
+  const subject = replace(t.subject), body = replace(t.body);
+  const header = t.channel === "whatsapp" ? replace(t.list.title).trim() : "";
+  const message = (header ? `*${header}*\n\n` : "") + body + numericOptions(buttons);
   const list = t.channel === "whatsapp" && buttons.length
-    ? {...t.list, description: body} : undefined;
+    ? {...t.list, title: header, description: body} : undefined;
   if (list && (Object.values(list).join("").length + buttons.map(b => b.label+b.description).join("").length >= 1000))
     throw new Error("TEMPLATE_TOO_LONG");
   const urls = message.match(/(?:[a-z][a-z\d+.-]*:\/\/|www\.|mailto:|tel:|javascript:|data:)[^\s]+/giu) ?? [];

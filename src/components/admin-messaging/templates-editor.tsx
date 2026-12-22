@@ -98,7 +98,8 @@ export function TemplatesEditor(){
         <fieldset className={styles.plainFieldset} disabled={busy}>
           <legend className="sr-only">Contenido de la plantilla</legend>
           <label>Plantilla<input value={kinds.find(k=>k.value===draft.kind)?.label??draft.name} readOnly/></label>
-                    <label>Mensaje<textarea value={draft.body} required maxLength={999} rows={8} onChange={e=>update({...draft,body:e.target.value})}/></label>
+          {draft.channel==="whatsapp"&&<label>Cabecera (opcional)<input value={draft.list.title} maxLength={60} placeholder="Texto en negrita al inicio del mensaje" onChange={e=>update({...draft,list:{...draft.list,title:e.target.value}})}/></label>}
+          <label>Mensaje<textarea value={draft.body} required maxLength={999} rows={8} onChange={e=>update({...draft,body:e.target.value})}/></label>
           <p className="muted">{textLength(draft)} caracteres antes de sustituir variables, incluido el menú de respaldo.</p>
           <div className={styles.help}>
             <p>Variables disponibles:</p>
@@ -106,9 +107,9 @@ export function TemplatesEditor(){
           </div>
           {draft.channel==="whatsapp"&&<>
             <h3 className={styles.sectionTitle}>Opciones de respuesta</h3>
-            {<fieldset className={styles.option}>
+            {draft.buttons.length>0&&<fieldset className={styles.option}>
               <legend>Ajustes de la lista</legend>
-              {(["title","footer","button","section"] as const).map((key,i)=><label key={key}>{["Título","Pie","Texto del botón","Título de la sección"][i]}
+              {(["footer","button","section"] as const).map((key,i)=><label key={key}>{["Pie","Texto del botón","Título de la sección"][i]}
                 <input value={draft.list[key]} required maxLength={key==="button"?20:key==="section"?40:60} onChange={e=>update({...draft,list:{...draft.list,[key]:e.target.value}})}/>
               </label>)}
             </fieldset>}
@@ -136,9 +137,10 @@ export function TemplatesEditor(){
         <p className="muted">Datos ficticios. No guarda ni envía.</p>
         {preview?<>
           <strong>{preview.subject}</strong>
+          {preview.list?.title&&<strong>{preview.list.title}</strong>}
           <div className={styles.messageBody}>{preview.list?preview.list.description:preview.message}</div>
           {preview.list&&<div className={styles.option}>
-            <strong>{preview.list.title}</strong><p>{preview.list.section}</p>
+            <p>{preview.list.section}</p>
             <ol>{draft.buttons.map((b,i)=><li key={i}>{b.label}{b.description?` · ${b.description}`:""}</li>)}</ol>
             <p>{preview.list.footer} · {preview.list.button}</p>
             <details><summary>Texto de respaldo</summary><p className={styles.messageBody}>{preview.message}</p></details>

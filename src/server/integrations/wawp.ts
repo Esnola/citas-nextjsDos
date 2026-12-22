@@ -42,7 +42,7 @@ export function wawpRequest(d:Dispatch,c:WawpConfig) {
   if(l && (!rendered || !rendered.buttons.length || rendered.buttons.some(b=>!b.rowId)))throw new Error("INVALID_LIST_SNAPSHOT");
   return {path:l?"/v2/send/list":"/v2/send/text",body:{
     instance_id:c.instanceId,access_token:c.accessToken,chatId:d.recipient.slice(1)+"@c.us",
-    message:l?{title:l.title,description:l.description,footer:l.footer,button:l.button,
+    message:l?{...(l.title?{title:l.title}:{}),description:l.description,footer:l.footer,button:l.button,
       sections:[{title:l.section,rows:rendered!.buttons.map(b=>({title:b.label,rowId:b.rowId,description:b.description}))}]}:message,
     ...(!l?{message_type:["confirmation","cancellation","reschedule"].includes(d.kind)?"transactional":"notification",respect_opt_out:true}:{}),
   },templateVersion:rendered?.templateVersion??"phase3-v1"};
