@@ -10,5 +10,4 @@ coverage/
 evidence/
 .DS_Store
 .vscode/
-.idea
-.idea/recentFiles.xml
+.idea/
