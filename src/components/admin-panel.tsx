@@ -227,7 +227,7 @@ export function AdminPanel(){
     </div>
    </Modal>}
   </section>}
-  {tab==="settings"&&settings&&<section className="booking-panel"><h2>Configuración de la clínica</h2><p className="notice">La versión protege contra cambios simultáneos. Los ajustes no reinterpretan citas existentes. Las credenciales y gates de transporte se gestionan fuera de esta pantalla.</p><form onSubmit={submit(async d=>{
+  {tab==="settings"&&settings&&<section className="booking-panel"><h2>Configuración de la clínica</h2><form onSubmit={submit(async d=>{
    const payload={...settings,clinicName:text(d,"clinicName"),clinicAddress:text(d,"clinicAddress"),customTimezone,timezone:customTimezone?text(d,"timezone"):"Europe/Madrid",durationMinutes:Number(text(d,"duration")),minNoticeMinutes:Number(text(d,"notice")),maxHorizonDays:Number(text(d,"horizon")),cancellationWindowHours:Number(text(d,"cancel")),reminderHours:Number(text(d,"reminderHours")),reminderDays:Number(text(d,"reminderDays")),emailEnabled:d.has("emailEnabled"),whatsappEnabled:d.has("whatsappEnabled"),bookingEnabled:d.has("bookingEnabled")};
    const {version,...input}=payload;const out=await request("settings","PUT",{...input,calendarMirrorEnabled:false,googleCalendarId:settings.googleCalendarId},version);setSettings(await request("settings"));await refresh();setMessage(`Configuración guardada; recordatorio obligatorio de 2 horas conservado. ${out.affectedAppointments} citas futuras conservadas. ${out.warnings.join(" ")}`);
   })}>
@@ -251,7 +251,7 @@ export function AdminPanel(){
    <p className="muted">Siempre se conserva el recordatorio obligatorio de 2 horas, además de las horas y días seleccionados. Los cambios se aplican a nuevos avisos; las citas ya creadas conservan su programación.</p>
    <p className="muted">El WhatsApp del centro se obtiene de la instancia Wawp conectada. Si no se puede resolver, el servidor puede definir CLINIC_NOTICE_WHATSAPP. Los permisos de envío se mantienen.</p>
    <div className="settings-fields">{(["whatsappEnabled","bookingEnabled"] as const).map((k,i)=><label className="check" key={k}><input name={k} type="checkbox" defaultChecked={settings[k]} />{["Canal WhatsApp disponible","Reservas públicas habilitadas (solo tras validar operación real)"][i]}</label>)}</div>
-   <p className="notice">El espejo de Google Calendar está deshabilitado en esta copia. La agenda local y la descarga del calendario siguen disponibles.</p>
+   
    <div className="actions"><Button disabled={busy}>Guardar configuración</Button></div>
   </form><WorkingHoursEditor onSaved={()=>{setCalendarRevision(n=>n+1);void refresh().catch(e=>setError(e.message));}}/></section>}
  </div>;
