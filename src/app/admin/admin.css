@@ -48,7 +48,10 @@ body:has(.admin-shell) > a:focus-visible { position: fixed; top: .5rem; left: .5
 .admin-shell .agenda-day { border: 1px solid var(--admin-border); border-radius: 1.5rem; background: var(--admin-surface); padding: 1.5rem; box-shadow: 0 12px 32px rgb(2 6 23 / .12); }
 .admin-shell .admin-workspace { max-width: none; }
 .admin-shell .agenda-day h3 { margin-bottom: .5rem; text-transform: capitalize; }
-.admin-shell .agenda-grid { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr); gap: .4rem; margin: 1rem 0; font-size: .875rem; }
+.admin-shell .agenda-blocks { display: grid; grid-template-columns: minmax(0, 1fr); gap: .4rem 1.25rem; align-items: start; margin: 1rem 0; font-size: .875rem; }
+@media (min-width: 700px) { .admin-shell .agenda-blocks { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1200px) { .admin-shell .agenda-blocks { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.admin-shell .agenda-grid { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr); gap: .4rem; align-content: start; }
 .admin-shell .agenda-row { display: contents; }
 .admin-shell .agenda-row-gap > * { margin-top: 1.25rem; }
 .admin-shell .agenda-time { padding-top: .75rem; color: var(--muted); font-size: .8rem; font-variant-numeric: tabular-nums; }
