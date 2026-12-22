@@ -106,12 +106,7 @@ export function TemplatesEditor(){
           </div>
           {draft.channel==="whatsapp"&&<>
             <h3 className={styles.sectionTitle}>Opciones de respuesta</h3>
-            <label><input type="checkbox" checked={draft.interactive} onChange={e=>update({...draft,interactive:e.target.checked})}/> Con lista nativa de Wawp</label>
-            <p className="muted">Desactivado: texto con menú numérico. <br />
-                Activado: lista nativa si hay opciones.
-                <br />El menú numérico permanece como respaldo; nunca se reenvía automáticamente como texto tras un error de Wawp.
-            </p>
-            {draft.interactive&&<fieldset className={styles.option}>
+            {<fieldset className={styles.option}>
               <legend>Ajustes de la lista</legend>
               {(["title","footer","button","section"] as const).map((key,i)=><label key={key}>{["Título","Pie","Texto del botón","Título de la sección"][i]}
                 <input value={draft.list[key]} required maxLength={key==="button"?20:key==="section"?40:60} onChange={e=>update({...draft,list:{...draft.list,[key]:e.target.value}})}/>

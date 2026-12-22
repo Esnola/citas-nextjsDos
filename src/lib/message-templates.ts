@@ -78,7 +78,7 @@ export function renderMessage(t: MessageTemplate, values: Record<string, string>
     ...b, ...(notificationId && values.appointmentId ? {rowId: `${b.action}:${notificationId}.${i+1}:${values.appointmentId}`} : {}),
   }));
   const subject = replace(t.subject), body = replace(t.body), message = body + numericOptions(buttons);
-  const list = t.channel === "whatsapp" && t.interactive && buttons.length
+  const list = t.channel === "whatsapp" && buttons.length
     ? {...t.list, description: body} : undefined;
   if (list && (Object.values(list).join("").length + buttons.map(b => b.label+b.description).join("").length >= 1000))
     throw new Error("TEMPLATE_TOO_LONG");

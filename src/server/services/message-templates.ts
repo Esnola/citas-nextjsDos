@@ -30,7 +30,7 @@ export async function saveTemplate(pool: Pool, actor: Actor, input: unknown, cre
   admin(actor); const v = messageTemplateInput.parse(input);
   if (create ? !!v.id : !v.id) fail("INVALID_TEMPLATE_ID",422);
   return transact(pool, async c => {
-    const values = [v.name,v.kind,v.channel,v.subject,v.body,JSON.stringify(v.buttons),v.interactive,JSON.stringify(v.list),actor.id];
+    const values = [v.name,v.kind,v.channel,v.subject,v.body,JSON.stringify(v.buttons),v.channel==="whatsapp",JSON.stringify(v.list),actor.id];
     const row = create
       ? (await c.query(`INSERT INTO message_templates(name,kind,channel,subject,body,buttons,interactive,list,updated_by)
         VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING ${columns}`,values)).rows[0]
