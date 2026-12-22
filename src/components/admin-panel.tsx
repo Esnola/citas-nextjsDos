@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { AppointmentStatusBadge } from "@/components/appointment-status-badge";
 import { appointmentStatuses } from "@/lib/appointment-status";
 import { AppointmentCalendar,type CalendarSlot } from "@/components/appointment-calendar";
+import { AgendaGrid } from "@/components/agenda-grid";
 import { WorkingHoursEditor } from "@/components/working-hours-editor";
 
 type Resource={id:string;name:string;active:boolean;version:number};
@@ -57,6 +58,9 @@ export function AdminPanel(){
  const [toast,setToast]=useState("");
  const [deactivation,setDeactivation]=useState<HTMLInputElement|null>(null);
  const [confirmDelete,setConfirmDelete]=useState(false);
+ const detailRef=useRef<HTMLElement>(null);
+ // Al pulsar una tarjeta, el detalle queda a la vista aunque el horario sea largo.
+ useEffect(()=>{detailRef.current?.scrollIntoView({behavior:"smooth",block:"start"});},[selected?.id]);
  useEffect(()=>{if(!toast)return;const timer=setTimeout(()=>setToast(""),4000);return()=>clearTimeout(timer);},[toast]);
  const [customTimezone,setCustomTimezone]=useState(false);
  const [patientOrder,setPatientOrder]=useState<number[]>([]);
@@ -160,11 +164,11 @@ export function AdminPanel(){
    {agenda.truncated&&<p role="alert">El rango supera el límite operativo. Filtra por recurso o por día; esta vista no está completa.</p>}
    {Array.from({length:view==="week"?7:1},(_,i)=>Temporal.PlainDate.from(date).add({days:i}).toString()).filter(day=>view!=="week"||visible.some(a=>local(a.startsAt,zone).startsWith(day))).map(day=><section key={day} className="agenda-day"><h3>{dayTitle(day)}</h3>
     <p className="muted">{agenda.hours.filter(h=>local(h.startsAt,zone).startsWith(day)).map(h=>`${resources.find(r=>r.id===h.resourceId)?.name??"Recurso"} ${local(h.startsAt,zone).slice(11)}–${local(h.endsAt,zone).slice(11)}`).join(" · ")||"Sin horario de apertura"}</p>
-    {visible.filter(a=>local(a.startsAt,zone).startsWith(day)).map(a=><article key={a.id} className="agenda-entry"><div><strong>{fmt(a.startsAt)} · {a.patientName}</strong><p><AppointmentStatusBadge status={a.status}/></p>{a.status==="confirmed"&&(a.rescheduleRequestedAt?<p>WhatsApp: cambio de cita solicitado</p>:a.patientConfirmedAt?<p>WhatsApp: asistencia confirmada</p>:null)}</div><Button variant="secondary" onClick={()=>{setSelected(a);setRescheduleSlot(null);}}>Gestionar cita de {a.patientName}</Button></article>)}
+    <AgendaGrid day={day} step={settings?.durationMinutes??30} resources={resource?resources.filter(r=>r.id===resource):resources} hours={agenda.hours} appointments={agenda.appointments} shown={visible} blocks={agenda.blocks} local={iso=>local(iso,zone)} onSelect={a=>{setSelected(a);setRescheduleSlot(null);}}/>
     {!visible.some(a=>local(a.startsAt,zone).startsWith(day))&&<p>No hay citas en este día.</p>}
     {agenda.blocks.filter(b=>local(b.startsAt,zone).slice(0,10)<=day&&local(b.endsAt,zone).slice(0,10)>=day).map(b=><article key={b.id} className="notice"><strong>Bloqueo · {resources.find(r=>r.id===b.resourceId)?.name}</strong><p>{fmt(b.startsAt)} — {fmt(b.endsAt)}</p><p>{b.reason}</p><Button variant="secondary" disabled={busy} onClick={()=>void run(async()=>{await request("time-off/"+b.id,"DELETE");await refresh();})}>Retirar bloqueo</Button></article>)}
    </section>)}
-   {selected&&<section className="booking-panel" aria-label="Detalle de cita"><h2>Cita de {selected.patientName}</h2><p>{fmt(selected.startsAt)} · <AppointmentStatusBadge status={selected.status}/></p><p>{[showEmail(selected.email),showPhone(selected.phoneE164)].filter(Boolean).join(" · ")}</p>{selected.status==="confirmed"&&(selected.rescheduleRequestedAt?<p role="status">Cambio solicitado por WhatsApp el {fmt(selected.rescheduleRequestedAt)}. Revisa la cita con el paciente antes de reprogramar.</p>:selected.patientConfirmedAt?<p>Asistencia confirmada por WhatsApp el {fmt(selected.patientConfirmedAt)}.</p>:null)}<p>Notas del paciente: {selected.patientNotes||"Sin notas"}</p>
+   {selected&&<section ref={detailRef} className="booking-panel" aria-label="Detalle de cita"><h2>Cita de {selected.patientName}</h2><p>{fmt(selected.startsAt)} · <AppointmentStatusBadge status={selected.status}/></p><p>{[showEmail(selected.email),showPhone(selected.phoneE164)].filter(Boolean).join(" · ")}</p>{selected.status==="confirmed"&&(selected.rescheduleRequestedAt?<p role="status">Cambio solicitado por WhatsApp el {fmt(selected.rescheduleRequestedAt)}. Revisa la cita con el paciente antes de reprogramar.</p>:selected.patientConfirmedAt?<p>Asistencia confirmada por WhatsApp el {fmt(selected.patientConfirmedAt)}.</p>:null)}<p>Notas del paciente: {selected.patientNotes||"Sin notas"}</p>
     <form onSubmit={submit(async d=>{await request("appointments/"+selected.id,"PATCH",{...(text(d,"status")?{status:text(d,"status")}:{})},selected.version);setSelected(null);await refresh();})}>
      <Field label="Estado final (solo tras el inicio)"><select name="status"><option value="">Sin cambio</option><option value="completed">{appointmentStatuses.completed.label}</option><option value="no_show">{appointmentStatuses.no_show.label}</option></select></Field><Button disabled={busy}>Guardar detalle</Button>
     </form>
