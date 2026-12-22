@@ -101,6 +101,7 @@ export function TemplatesEditor(){
                     <label>Mensaje<textarea value={draft.body} required maxLength={999} rows={8} onChange={e=>update({...draft,body:e.target.value})}/></label>
           <p className="muted">{textLength(draft)} caracteres antes de sustituir variables, incluido el menú de respaldo.</p>
           <div className={styles.help}>
+            <p>Variables disponibles:</p>
             <ul className={styles.variables}>{variables.map(v=><li key={v}><code>{`{{${v}}}`}</code></li>)}</ul>
           </div>
           {draft.channel==="whatsapp"&&<>
