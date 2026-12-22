@@ -43,7 +43,7 @@ body:has(.admin-shell) > a:focus-visible { position: fixed; top: .5rem; left: .5
 .admin-page { max-width: 96rem; margin: auto; padding: 1.5rem 2rem 3rem; min-width: 0; }
 .admin-shell h1 { font-size: 34px; }
 .admin-shell .admin-title { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.5rem; }
-.admin-shell .admin-title h1 { margin: 0; }
+.admin-shell .admin-title h1, .admin-shell .admin-title p { margin: 0; }
 .admin-shell .admin-title button { min-height: 44px; padding: .6rem 1.25rem; }
 .admin-shell .admin-title { margin-bottom: 1.25rem; }
 .admin-shell .eyebrow { color: #6ee7b7; font-size: .7rem; letter-spacing: .15em; text-transform: uppercase; }

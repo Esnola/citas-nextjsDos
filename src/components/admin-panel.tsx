@@ -181,11 +181,10 @@ export function AdminPanel({section="agenda"}:{section?:AdminSection}){
  const fmt=(iso:string)=>new Intl.DateTimeFormat("es-ES",{timeZone:zone,dateStyle:"medium",timeStyle:"short",hour12:false}).format(new Date(iso));
  const dayTitle=(d:string)=>new Intl.DateTimeFormat("es-ES",{timeZone:"UTC",weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(new Date(d+"T12:00:00Z"));
  return <div className="admin-workspace">
-  <header><p className="eyebrow">RECEPCIÓN</p><div className="admin-title"><h1>Administración</h1>{section==="agenda"&&<Button onClick={()=>openManual(null)}>Cita manual</Button>}</div></header>
+  <header><p className="eyebrow">RECEPCIÓN</p><div className="admin-title"><h1>{section==="agenda"?"Agenda":"Administración"}</h1>{section==="agenda"&&<><Button onClick={()=>openManual(null)}>Cita manual</Button><p className="muted" role="status">{realtime?"En directo · SSE conectado":"Actualización reducida · consulta cada 15 segundos"}</p></>}</div></header>
   <div role="status" aria-live="polite">{busy?"Guardando…":message}</div><p role="alert" className="form-message">{error}</p>
   <div className="toast-region" role="status" aria-live="polite">{toast&&<Toast {...toast}/>}</div>
-  {section==="agenda"&&<section aria-labelledby="agenda-title"><h2 id="agenda-title">Agenda {view==="week"?"semanal":"diaria"}</h2>
-   <p className="muted" role="status">{realtime?"En directo · SSE conectado":"Actualización reducida · consulta cada 15 segundos"}</p>
+  {section==="agenda"&&<section aria-label="Agenda">
    <div className="booking-panel"><div className="field-row"><Field label="Fecha"><input type="date" value={date} onChange={e=>setDate(e.target.value)}/></Field><Field label="Vista"><select value={view} onChange={e=>setView(e.target.value)}><option value="day">Día</option><option value="week">Semana desde la fecha</option></select></Field></div></div>
    {agenda.truncated&&<p role="alert">El rango supera el límite operativo. Filtra por día; esta vista no está completa.</p>}
    {Array.from({length:view==="week"?7:1},(_,i)=>Temporal.PlainDate.from(date).add({days:i}).toString()).filter(day=>view!=="week"||agenda.appointments.some(a=>local(a.startsAt,zone).startsWith(day))).map(day=><section key={day} className="agenda-day"><h3>{dayTitle(day)}</h3>
