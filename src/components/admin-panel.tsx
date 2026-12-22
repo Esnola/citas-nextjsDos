@@ -53,6 +53,8 @@ export function AdminPanel(){
  const [rescheduleValid,setRescheduleValid]=useState(false),[manualValid,setManualValid]=useState(false);
  const [patients,setPatients]=useState<Patient[]>([]),[patient,setPatient]=useState<Patient|null>(null),[history,setHistory]=useState<Appointment[]>([]),[patientQ,setPatientQ]=useState(""),[patientCursor,setPatientCursor]=useState<string|null>(null),[historyCursor,setHistoryCursor]=useState<string|null>(null),[patientOpen,setPatientOpen]=useState(false),[patientPending,setPatientPending]=useState(0),[patientChannels,setPatientChannels]=useState<PatientChannels>(noChannels);
  const [patientLoading,setPatientLoading]=useState(false);
+ const [toast,setToast]=useState("");
+ useEffect(()=>{if(!toast)return;const timer=setTimeout(()=>setToast(""),4000);return()=>clearTimeout(timer);},[toast]);
  const [customTimezone,setCustomTimezone]=useState(false);
  const [patientOrder,setPatientOrder]=useState<number[]>([]);
  const [draggedPatient,setDraggedPatient]=useState<number|null>(null),[patientOrderMessage,setPatientOrderMessage]=useState("");
@@ -125,9 +127,10 @@ export function AdminPanel(){
  const dayTitle=(d:string)=>new Intl.DateTimeFormat("es-ES",{timeZone:"UTC",weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(new Date(d+"T12:00:00Z"));
  const visible=agenda.appointments.filter(a=>`${a.patientName} ${a.email} ${a.phoneE164}`.toLowerCase().includes(search.toLowerCase()));
  return <div className="admin-workspace">
-  <header><p className="eyebrow">RECEPCIÓN</p><h1>Administración</h1><p className="muted">La cita confirmada no acredita que sus avisos hayan sido entregados.</p></header>
+  <header><p className="eyebrow">RECEPCIÓN</p><h1>Administración</h1></header>
   <nav className="actions admin-tabs" aria-label="Administración">{[["agenda","Agenda"],["patients","Pacientes"],["manual","Cita manual"],["holidays","Añadir festivo"],["settings","Configuración"]].map(([key,label])=><Button key={key} variant={tab===key?"default":"secondary"} onClick={()=>{setTab(key);setError("");setMessage("");}} aria-current={tab===key?"page":undefined}>{label}</Button>)}</nav>
   <div role="status" aria-live="polite">{busy?"Guardando…":message}</div><p role="alert" className="form-message">{error}</p>
+  <div className="toast-region" role="status" aria-live="polite">{toast&&<p className="toast">{toast}</p>}</div>
   {tab==="agenda"&&<section aria-labelledby="agenda-title"><h2 id="agenda-title">Agenda {view==="week"?"semanal":"diaria"}</h2>
    <p className="muted" role="status">{realtime?"En directo · SSE conectado":"Actualización reducida · consulta cada 15 segundos"}</p>
    <div className="booking-panel"><div className="field-row"><Field label="Fecha"><input type="date" value={date} onChange={e=>setDate(e.target.value)}/></Field><Field label="Vista"><select value={view} onChange={e=>setView(e.target.value)}><option value="day">Día</option><option value="week">Semana desde la fecha</option></select></Field><Field label="Recurso"><select value={resource} onChange={e=>setResource(e.target.value)}><option value="">Todos</option>{resources.map(r=><option key={r.id} value={r.id}>{r.name}{r.active?"":" (inactivo)"}</option>)}</select></Field><Field label="Buscar en la agenda"><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Nombre, correo o teléfono"/></Field></div><Button onClick={()=>void run(refresh)} disabled={busy}>Actualizar</Button></div>
@@ -161,7 +164,7 @@ export function AdminPanel(){
    <form onSubmit={submit(async d=>{
     if(!manualSlot||!manualValid)throw new Error("Elige un día y una hora disponibles.");
     const channels=["whatsapp"];const rawPhone=text(d,"phone").replace(/[\s-]/g,"");const phoneFull=rawPhone.startsWith("+")?rawPhone:"+34"+rawPhone;
-    try{const out=await request("appointments","POST",{...(text(d,"patientId")?{patientId:Number(text(d,"patientId"))}:{patient:{name:text(d,"name"),email:phoneFull.slice(1)+"@telefono.local",phoneE164:phoneFull,timezone:zone}}),startsAt:manualSlot.startUtc,tz:zone,channels,force:false,authorizationSource:"Alta en administración"});setSelected(null);setManualSlot(null);setCalendarRevision(n=>n+1);await refresh();setMessage(`Cita registrada: ${out.appointment.id}. Avisos en cola, no entregados.`);}
+    try{await request("appointments","POST",{...(text(d,"patientId")?{patientId:Number(text(d,"patientId"))}:{patient:{name:text(d,"name"),email:phoneFull.slice(1)+"@telefono.local",phoneE164:phoneFull,timezone:zone}}),startsAt:manualSlot.startUtc,tz:zone,channels,force:false,authorizationSource:"Alta en administración"});setSelected(null);setManualSlot(null);setCalendarRevision(n=>n+1);await refresh();setToast(`Cita registrada para ${text(d,"name")}`);setMessage(" ");}
     catch(e){setManualSlot(null);setCalendarRevision(n=>n+1);throw e;}
    })}>
     <ManualPatientFields key={manualPrefill?.id??"x"} initial={manualPrefill}/>
