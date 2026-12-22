@@ -18,6 +18,7 @@ export function AppointmentCalendar({timezone,value,onChange,onValidityChange,di
  const [day,setDay]=useState(()=>value?dateOf(value.startUtc,timezone):initialDate?dateOf(initialDate,timezone):Temporal.Now.plainDateISO(timezone).toString());
  const [result,setResult]=useState<{key:string;slots:CalendarSlot[]}|null>(null);
  const [error,setError]=useState(""),[retry,setRetry]=useState(0);
+ const [workingWeekdays,setWorkingWeekdays]=useState<number[]|null>(null);
  const key=`${month}:${timezone}:${refreshKey}:${retry}`;
  const loaded=result?.key===key;
  const slots=loaded?(result?.slots??[]):[];
@@ -35,6 +36,8 @@ export function AppointmentCalendar({timezone,value,onChange,onValidityChange,di
   const n=index-first.dayOfWeek+2;
   return n>0&&n<=first.daysInMonth?first.with({day:n}).toString():null;
  });
+ // Non-working weekdays (e.g. Sunday) are not drawn at all; columns are Monday=1 … Sunday=7.
+ const columns=[1,2,3,4,5,6,7].filter(iso=>!workingWeekdays||workingWeekdays.includes(iso%7));
  useEffect(()=>{
   const controller=new AbortController();
   setError("");
@@ -44,6 +47,7 @@ export function AppointmentCalendar({timezone,value,onChange,onValidityChange,di
     if(!response.ok)throw new Error(data.error?.message??"No se pueden consultar los horarios.");
     if(controller.signal.aborted)return;
     const items:CalendarSlot[]=data.slots;
+    if(Array.isArray(data.workingWeekdays))setWorkingWeekdays(data.workingWeekdays);
     setResult({key,slots:items});
     setDay(current=>items.some(s=>s.available&&dateOf(s.startUtc,timezone)===current)?current:(items.find(s=>s.available)?dateOf(items.find(s=>s.available)!.startUtc,timezone):month));
    })
@@ -70,9 +74,9 @@ export function AppointmentCalendar({timezone,value,onChange,onValidityChange,di
      </div>
     </div>
     <table className="calendar-grid" aria-labelledby={id+"-month"}>
-     <thead><tr>{weekdays.map(d=><th scope="col" key={d}><abbr title={d}>{d.slice(0,1).toUpperCase()+d.slice(1,2)}</abbr></th>)}</tr></thead>
-     <tbody>{Array.from({length:cells.length/7},(_,row)=><tr key={row}>{cells.slice(row*7,row*7+7).map((date,column)=><td key={date??"empty-"+column}>
-      {date&&<Button type="button" variant={date===day?"default":"secondary"} className="calendar-day"
+     <thead><tr>{columns.map(iso=>{const d=weekdays[iso-1];return <th scope="col" key={d}><abbr title={d}>{d.slice(0,1).toUpperCase()+d.slice(1,2)}</abbr></th>;})}</tr></thead>
+     <tbody>{Array.from({length:cells.length/7},(_,row)=><tr key={row}>{cells.slice(row*7,row*7+7).map((date,column)=>({date,column})).filter(({column})=>columns.includes(column+1)).map(({date,column})=><td key={date??"empty-"+column}>
+      {date&&<Button type="button" variant={date===day?"default":"secondary"} className={"calendar-day"+(date<today?" calendar-day-past":"")+(date>=today&&!(byDay.get(date)?.some(s=>s.available))?" calendar-day-off":"")}
        disabled={disabled||!loaded||!(byDay.get(date)?.some(s=>s.available))}
        aria-label={dateLabel(date,{weekday:"long",day:"numeric",month:"long",year:"numeric"})+(date===today?", hoy":"")}
        aria-current={date===today?"date":undefined} aria-pressed={date===day}
@@ -81,7 +85,7 @@ export function AppointmentCalendar({timezone,value,onChange,onValidityChange,di
       </Button>}
      </td>)}</tr>)}</tbody>
     </table>
-    <p className="muted calendar-hint">Los días sin huecos no se pueden seleccionar.</p>
+    <p className="muted calendar-hint">Los días atenuados (pasados, festivos o sin huecos) no se pueden seleccionar.</p>
    </div>
    <div className="calendar-hours">
     <h3 id={id+"-day"}>{dayTitle}</h3>

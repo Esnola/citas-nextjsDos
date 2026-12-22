@@ -129,3 +129,6 @@ dialog.modal{padding:0;border:0;background:var(--panel);color:var(--foreground);
 .toast-created,.toast-sent{background:#15803d}
 .toast-silent{background:#1d4ed8}
 .toast-warning{background:#fbbf24;color:#451a03}
+dialog.modal.modal-wide{width:min(56rem,calc(100vw - 2rem))}
+.calendar-grid .calendar-day:disabled{cursor:not-allowed;opacity:.3;background:transparent;border-color:transparent;text-decoration:line-through}
+.calendar-grid .calendar-day-past:disabled{opacity:.18}
