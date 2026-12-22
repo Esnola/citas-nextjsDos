@@ -58,7 +58,7 @@ export async function enqueue(c:PoolClient,a:Appointment,s:Settings,eventId:stri
    if(at>=now) jobs.push({channel,recipient:channel==="email"?a.email_snapshot:a.phone_snapshot,patientId:a.patient_id,contactId:null,kind:"reminder",offset,at});
   }
  }
- for(const target of await clinicRecipients(s))jobs.push({channel:target.channel,recipient:target.recipient,patientId:null,contactId:null,kind:"clinic_notice",offset:null,at:now});
+ for(const target of await clinicRecipients(s)){if(target.channel==="whatsapp")continue;jobs.push({channel:target.channel,recipient:target.recipient,patientId:null,contactId:null,kind:"clinic_notice",offset:null,at:now});}
  for(const job of jobs){
   const hash=createHash("sha256").update(job.recipient).digest("hex");
   const key=`appointment:${a.id}:event:${eventId}:${job.kind}:${job.channel}:${hash}:${job.offset??"now"}`;
@@ -70,8 +70,6 @@ export async function enqueue(c:PoolClient,a:Appointment,s:Settings,eventId:stri
    dateLabel:formatInTimeZone(a.starts_at,s.timezone,"date"),timeLabel:formatInTimeZone(a.starts_at,s.timezone,"time"),
    manageUrl:(u=>u.startsWith("https://")?u:"")(kind!=="cancellation"?rescheduleUrl(a,s.cancellation_window_hours):new URL("/mis-citas/"+a.id,env().AUTH_URL).href),
   },notificationId);}catch{renderFailed=true;}
-  if(job.kind==="clinic_notice" && job.channel==="whatsapp" && kind==="cancellation")
-   rendered=clinicMessage(a,s,"Cita anulada.");
   const inserted=await c.query(`INSERT INTO notifications(appointment_id,event_id,kind,channel,recipient,patient_id,clinic_contact_id,template,payload,scheduled_for,dedupe_key,rendered_content,template_version,id)
    VALUES($1,$2,$3,$4,$5,$6,$7,$3,$8,$9,$10,$11,$12,$13) ON CONFLICT(dedupe_key) DO NOTHING RETURNING id`,
    [a.id,eventId,job.kind,job.channel,job.recipient,job.patientId,job.contactId,{...payload,...(job.kind==="clinic_notice"?{clinicSettingsRecipient:true}:{}),...(job.offset===null?{}:{offsetMinutes:job.offset})},job.at,key,rendered,rendered?.templateVersion??null,notificationId]);
