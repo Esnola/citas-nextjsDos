@@ -34,17 +34,9 @@ type Dispatch = {recipient:string;kind:string;rendered?:unknown;variables:Record
 // second send after an ambiguous list response.
 export function wawpRequest(d:Dispatch,c:WawpConfig) {
   const rendered=d.rendered ? renderedContentSchema.parse(d.rendered) : undefined;
-  const intros:Record<string,string>={
-    confirmation:"Su cita está confirmada.",reminder:"Le recordamos su cita.",
-    cancellation:"Su cita ha sido cancelada.",reschedule:"Su cita ha sido reprogramada.",
-    clinic_notice:({created:"Nueva cita en la agenda.",cancelled:"Una cita ha sido cancelada.",rescheduled:"Una cita ha sido reprogramada."} as Record<string,string>)[String(d.variables.eventAction)]??"Se ha actualizado la agenda de la clínica.",
-    daily_digest:"Resumen de agenda.",system_alert:"Incidencia operativa.",
-  };
   if(!/^\+[1-9]\d{7,14}$/.test(d.recipient))throw new Error("INVALID_RECIPIENT");
-  if(!rendered && !intros[d.kind])throw new Error("RENDERED_CONTENT_REQUIRED");
-  const v=d.variables;
-  const message=rendered?.message??[intros[d.kind],v.clinicName,v.clinicAddress,v.dateLabel,v.timeLabel,v.timezone,v.manageUrl,
-    v.count===undefined?undefined:`Citas: ${v.count}`].filter(Boolean).join(" ");
+  if(!rendered)throw new Error("RENDERED_CONTENT_REQUIRED");
+  const message=rendered.message;
   if(message.length>999)throw new Error("TEMPLATE_TOO_LONG");
   const l=rendered?.list;
   if(l && (!rendered || !rendered.buttons.length || rendered.buttons.some(b=>!b.rowId)))throw new Error("INVALID_LIST_SNAPSHOT");
