@@ -11,5 +11,4 @@ evidence/
 .DS_Store
 .vscode/
 .idea
-.idea/*.*
 .idea/recentFiles.xml
