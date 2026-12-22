@@ -56,7 +56,7 @@ export function AgendaGrid<T extends Entry>({day,step,hours,appointments,blocks,
       onClick={()=>{if(!drag.wasDrag())onSelect(appointments.find(x=>x.id===a.id)!);}}>
       <span className="agenda-card-time">{clock(a.from)}–{clock(a.to%1440)}</span>
       <strong>{a.patientName}</strong>
-      <AppointmentStatusBadge status={a.status}/>
+      {a.status!=="confirmed"&&<AppointmentStatusBadge status={a.status}/>}
       {a.status==="confirmed"&&(a.rescheduleRequestedAt?<span>WhatsApp: cambio de cita solicitado</span>:a.patientConfirmedAt?<span>WhatsApp: asistencia confirmada</span>:null)}
      </button>)}
      {!busy&&(blocked?<span className="agenda-free">Bloqueado</span>:inHours?<span className="agenda-free">Libre</span>:null)}
