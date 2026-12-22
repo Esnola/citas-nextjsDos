@@ -133,7 +133,6 @@ export function TemplatesEditor(){
             <Button type="submit" disabled={!dirty||conflict}>Guardar plantilla</Button>
             <Button type="button" variant="secondary" onClick={()=>void perform("preview")}>Generar vista previa</Button>
           </div>
-          <p className="muted">{draft.id?`Versión ${draft.version}`:"Sin guardar"}{dirty?" · Cambios sin guardar":""}</p>
         </fieldset>
       </form>
       <aside className={`booking-panel ${styles.preview}`} aria-labelledby="preview-title">
