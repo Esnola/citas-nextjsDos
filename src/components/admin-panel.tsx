@@ -56,6 +56,7 @@ export function AdminPanel(){
  const [patientLoading,setPatientLoading]=useState(false);
  const [toast,setToast]=useState("");
  const [deactivation,setDeactivation]=useState<HTMLInputElement|null>(null);
+ const [confirmDelete,setConfirmDelete]=useState(false);
  useEffect(()=>{if(!toast)return;const timer=setTimeout(()=>setToast(""),4000);return()=>clearTimeout(timer);},[toast]);
  const [customTimezone,setCustomTimezone]=useState(false);
  const [patientOrder,setPatientOrder]=useState<number[]>([]);
@@ -210,10 +211,15 @@ export function AdminPanel(){
    {patientOpen&&<Modal title={patient?"Editar paciente":"Alta de paciente"} onClose={()=>{setPatientOpen(false);setError("");}}>
     <form key={patient?.id??"new"} className="booking-panel" onSubmit={submit(savePatient)}><h2>{patient?"Editar paciente":"Alta de paciente"}</h2><Field label="Nombre"><input name="name" defaultValue={patient?.name??""} required maxLength={100} autoFocus/></Field><Field label="Teléfono"><input name="phone" type="tel" defaultValue={showPhone(patient?.phoneE164)} required/></Field><label className="check"><input name="active" type="checkbox" defaultChecked={patient?.active??true} onChange={e=>{if(patient?.active&&!e.target.checked){e.target.checked=true;setDeactivation(e.target);}}}/>Paciente activo (desactivar revoca sus sesiones, no cancela sus citas)</label>
      {error&&<p role="alert" className="form-message">{error}</p>}
-     <div className="actions"><Button disabled={busy}>{busy?"Guardando…":"Guardar paciente"}</Button><Button type="button" variant="secondary" onClick={()=>{setPatientOpen(false);setError("");}}>Cancelar</Button>{patient&&<Button type="button" variant="secondary" className="danger" disabled={busy||patientPending>0} title={patientPending>0?"Tiene citas pendientes":undefined} onClick={()=>{if(!window.confirm(`¿Eliminar a ${patient.name}? Se borran sus datos personales y no se puede deshacer.`))return;void run(async()=>{await request(`patients/${patient.id}`,"DELETE",undefined,patient.version);await loadPatients();setPatientOpen(false);setPatient(null);setMessage("Paciente eliminado.");});}}>Eliminar paciente</Button>}</div>
+     <div className="actions"><Button disabled={busy}>{busy?"Guardando…":"Guardar paciente"}</Button><Button type="button" variant="secondary" onClick={()=>{setPatientOpen(false);setError("");}}>Cancelar</Button>{patient&&<Button type="button" variant="secondary" className="danger" disabled={busy||patientPending>0} title={patientPending>0?"Tiene citas pendientes":undefined} onClick={()=>setConfirmDelete(true)}>Eliminar paciente</Button>}</div>
      {patient&&patientPending>0&&<p className="muted">No se puede eliminar: tiene {patientPending} {patientPending===1?"cita pendiente":"citas pendientes"}. Cancélalas antes.</p>}
      {patient&&<section><h3>Historial de {patient.name}</h3>{history.map(a=><p key={a.id}>{fmt(a.startsAt)} · <AppointmentStatusBadge status={a.status}/></p>)}{!history.length&&<p>Sin citas registradas.</p>}{historyCursor&&<Button type="button" variant="secondary" onClick={()=>void run(()=>openPatient(patient.id,historyCursor))}>Siguiente página de historial</Button>}</section>}
     </form>
+   </Modal>}
+   {patientOpen&&patient&&confirmDelete&&<Modal title="Eliminar paciente" onClose={()=>setConfirmDelete(false)}>
+    <div className="booking-panel"><h2>¿Eliminar a {patient.name}?</h2><p>Se borran sus datos personales y no se puede deshacer.</p>
+     <div className="actions"><Button type="button" className="danger" disabled={busy} onClick={()=>{setConfirmDelete(false);void run(async()=>{await request(`patients/${patient.id}`,"DELETE",undefined,patient.version);await loadPatients();setPatientOpen(false);setPatient(null);setMessage("Paciente eliminado.");});}}>Eliminar</Button><Button type="button" variant="secondary" autoFocus onClick={()=>setConfirmDelete(false)}>Cancelar</Button></div>
+    </div>
    </Modal>}
    {patientOpen&&patient&&deactivation&&<Modal title="Desactivar paciente" onClose={()=>setDeactivation(null)}>
     <div className="booking-panel"><h2>¿Desactivar a {patient.name}?</h2><p>Al guardar se cerrarán sus sesiones. Sus citas no se cancelan.</p>
