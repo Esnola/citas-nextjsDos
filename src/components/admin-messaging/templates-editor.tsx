@@ -79,7 +79,7 @@ export function TemplatesEditor(){
       <h2>Catálogo de plantillas</h2>
       <label>Plantilla<select value={draft?.id??""} disabled={busy} onChange={e=>choose(e.target.value)}>
         <option value="" disabled>Nueva plantilla</option>
-        {templates.filter(t=>assignments.some(a=>a.template_id===t.id)).map(t=>{const k=assignments.find(a=>a.template_id===t.id)?.kind;return <option key={t.id} value={t.id}>{kinds.find(x=>x.value===k)?.label??t.name}</option>;})}
+        {templates.filter(t=>t.channel==="whatsapp"&&assignments.some(a=>a.template_id===t.id&&a.channel==="whatsapp")).map(t=>{const k=assignments.find(a=>a.template_id===t.id)?.kind;return <option key={t.id} value={t.id}>{kinds.find(x=>x.value===k)?.label??t.name}</option>;})}
       </select></label>
       <div className="actions">
         <Button type="button" variant="secondary" disabled={busy} onClick={()=>{if(discard())setReload(n=>n+1);}}>Volver a cargar</Button>
