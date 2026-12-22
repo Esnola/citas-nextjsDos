@@ -55,7 +55,7 @@ export function AdminPanel(){
  const [patients,setPatients]=useState<Patient[]>([]),[patient,setPatient]=useState<Patient|null>(null),[history,setHistory]=useState<Appointment[]>([]),[patientQ,setPatientQ]=useState(""),[patientCursor,setPatientCursor]=useState<string|null>(null),[historyCursor,setHistoryCursor]=useState<string|null>(null),[patientOpen,setPatientOpen]=useState(false),[patientPending,setPatientPending]=useState(0),[patientChannels,setPatientChannels]=useState<PatientChannels>(noChannels);
  const [patientLoading,setPatientLoading]=useState(false);
  const [toast,setToast]=useState("");
- const [deactivation,setDeactivation]=useState<FormData|null>(null);
+ const [deactivation,setDeactivation]=useState<HTMLInputElement|null>(null);
  useEffect(()=>{if(!toast)return;const timer=setTimeout(()=>setToast(""),4000);return()=>clearTimeout(timer);},[toast]);
  const [customTimezone,setCustomTimezone]=useState(false);
  const [patientOrder,setPatientOrder]=useState<number[]>([]);
@@ -193,7 +193,7 @@ export function AdminPanel(){
      <Button type="button" variant="secondary" disabled={patientLoading||index===orderedPatients.length-1} aria-label={`Mover a ${p.name} a la posición siguiente`} onClick={()=>movePatient(p.id,orderedPatients[index+1].id)}>Siguiente</Button></div>
    </li>)}</ul>{!patientLoading&&!patients.length&&<p>No se han encontrado pacientes.</p>}{patientCursor&&<Button disabled={busy||patientLoading} onClick={()=>void run(()=>loadPatients(patientCursor))}>Siguiente página de pacientes</Button>}
    {patientOpen&&<Modal title={patient?"Editar paciente":"Alta de paciente"} onClose={()=>{setPatientOpen(false);setError("");}}>
-    <form key={patient?.id??"new"} className="booking-panel" onSubmit={e=>{e.preventDefault();const data=new FormData(e.currentTarget);if(patient?.active&&!data.has("active")){setDeactivation(data);return;}void run(()=>savePatient(data));}}><h2>{patient?"Editar paciente":"Alta de paciente"}</h2><Field label="Nombre"><input name="name" defaultValue={patient?.name??""} required maxLength={100} autoFocus/></Field><Field label="Teléfono"><input name="phone" type="tel" defaultValue={showPhone(patient?.phoneE164)} required/></Field><label className="check"><input name="active" type="checkbox" defaultChecked={patient?.active??true}/>Paciente activo (desactivar revoca sus sesiones, no cancela sus citas)</label>
+    <form key={patient?.id??"new"} className="booking-panel" onSubmit={submit(savePatient)}><h2>{patient?"Editar paciente":"Alta de paciente"}</h2><Field label="Nombre"><input name="name" defaultValue={patient?.name??""} required maxLength={100} autoFocus/></Field><Field label="Teléfono"><input name="phone" type="tel" defaultValue={showPhone(patient?.phoneE164)} required/></Field><label className="check"><input name="active" type="checkbox" defaultChecked={patient?.active??true} onChange={e=>{if(patient?.active&&!e.target.checked){e.target.checked=true;setDeactivation(e.target);}}}/>Paciente activo (desactivar revoca sus sesiones, no cancela sus citas)</label>
      {error&&<p role="alert" className="form-message">{error}</p>}
      <div className="actions"><Button disabled={busy}>{busy?"Guardando…":"Guardar paciente"}</Button><Button type="button" variant="secondary" onClick={()=>{setPatientOpen(false);setError("");}}>Cancelar</Button>{patient&&<Button type="button" variant="secondary" className="danger" disabled={busy||patientPending>0} title={patientPending>0?"Tiene citas pendientes":undefined} onClick={()=>{if(!window.confirm(`¿Eliminar a ${patient.name}? Se borran sus datos personales y no se puede deshacer.`))return;void run(async()=>{await request(`patients/${patient.id}`,"DELETE",undefined,patient.version);await loadPatients();setPatientOpen(false);setPatient(null);setMessage("Paciente eliminado.");});}}>Eliminar paciente</Button>}</div>
      {patient&&patientPending>0&&<p className="muted">No se puede eliminar: tiene {patientPending} {patientPending===1?"cita pendiente":"citas pendientes"}. Cancélalas antes.</p>}
@@ -201,8 +201,8 @@ export function AdminPanel(){
     </form>
    </Modal>}
    {patientOpen&&patient&&deactivation&&<Modal title="Desactivar paciente" onClose={()=>setDeactivation(null)}>
-    <div className="booking-panel"><h2>¿Desactivar a {patient.name}?</h2><p>Se cerrarán sus sesiones. Sus citas no se cancelan.</p>
-     <div className="actions"><Button type="button" className="danger" disabled={busy} onClick={()=>{const data=deactivation;setDeactivation(null);void run(()=>savePatient(data));}}>Desactivar</Button><Button type="button" variant="secondary" autoFocus onClick={()=>setDeactivation(null)}>Cancelar</Button></div>
+    <div className="booking-panel"><h2>¿Desactivar a {patient.name}?</h2><p>Al guardar se cerrarán sus sesiones. Sus citas no se cancelan.</p>
+     <div className="actions"><Button type="button" className="danger" onClick={()=>{deactivation.checked=false;setDeactivation(null);}}>Desactivar</Button><Button type="button" variant="secondary" autoFocus onClick={()=>setDeactivation(null)}>Cancelar</Button></div>
     </div>
    </Modal>}
   </section>}
