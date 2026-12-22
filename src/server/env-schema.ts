@@ -22,6 +22,8 @@ export const envSchema = z.object({
   MESSAGE_TEMPLATES_ENABLED: bool, CONVERSATION_REPLIES_ENABLED: bool,
   WHATSAPP_INBOUND_ENABLED: bool,
   WAWP_INSTANCE_ID: optional, WAWP_ACCESS_TOKEN: optional, WAWP_WEBHOOK_SECRET: optional,
+  // Fuera de production todos los WhatsApp se desvían a este número (E.164).
+  DESARROLLO_PHONE: optional.refine(v=>!v||/^\+[1-9]\d{7,14}$/.test(v)),
   CLINIC_NOTICE_WHATSAPP: optional.refine(v=>!v||/^\+[1-9]\d{7,14}$/.test(v)),
 }).superRefine((e,ctx) => {
   if(e.ADMIN_PASSWORD && e.ADMIN_PASSWORD.length<8) ctx.addIssue({code:"custom",message:"ADMIN_PASSWORD requires at least 8 characters",path:["ADMIN_PASSWORD"]});

@@ -278,12 +278,24 @@ export async function dispatch(pool:Pool,config:TransportConfig,fetcher:typeof f
      });
      fail("WAWP_NOT_CONFIGURED",503);
     }
-    const request=wawpRequest(payload,config.wawp);
+    // Fuera de production nunca se escribe a pacientes reales: todo va a DESARROLLO_PHONE.
+    const devPhone=env().NODE_ENV==="production"?"":env().DESARROLLO_PHONE;
+    if(env().NODE_ENV==="development"&&!devPhone){
+     await transact(pool,async c=>{
+      await c.query("UPDATE notification_attempts SET outcome='skipped',finished_at=clock_timestamp(),error_code='dev_phone_missing' WHERE id=$1 AND authorized_at IS NULL",[n.current_attempt_id]);
+      await c.query(`UPDATE notifications SET status='failed',terminal_at=clock_timestamp(),terminal_reason='dev_phone_missing',
+       last_error_code='dev_phone_missing',lease_expires_at=NULL WHERE id=$1 AND current_attempt_id=$2 AND status='sending'`,[n.id,n.current_attempt_id]);
+      await event(c,n.current_attempt_id!,"skipped",{reason:"dev_phone_missing"});
+     });
+     fail("DEV_PHONE_MISSING",503);
+    }
+    const recipient=devPhone||n.recipient;
+    const request=wawpRequest({...payload,recipient},config.wawp);
     const permit={eventId:`${n.current_attempt_id}:authorize`,attemptId:n.current_attempt_id,attemptNo:n.claims_count,lockToken:n.lock_token};
     const hash=(v:unknown)=>createHash("sha256").update(JSON.stringify(v)).digest("hex");
     const decision=await authorize(pool,n.id,permit,hash(permit),config,"wawp-direct");
     if(decision.decision==="send"){
-     const outcome=await sendWawp(request,n.recipient,fetcher);
+     const outcome=await sendWawp(request,recipient,fetcher);
      const value={...permit,eventId:`${n.current_attempt_id}:result`,provider:"wawp",...outcome,templateVersion:request.templateVersion};
      await result(pool,n.id,value,hash(value),"wawp-direct");
     }
