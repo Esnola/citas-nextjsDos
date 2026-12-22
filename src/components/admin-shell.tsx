@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CalendarDays, LayoutDashboard, MessagesSquare, FileText, History, ArrowUpRight } from "lucide-react";
 import { SignOutButton } from "@/components/sign-out-button";
+import { useRememberScroll } from "@/components/use-remember-scroll";
 
 const navigation = [
   { href: "/admin", label: "Recepción", icon: LayoutDashboard },
@@ -15,6 +16,7 @@ const navigation = [
 
 export function AdminShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  useRememberScroll(pathname);
   return <div className="admin-shell">
     <aside className="admin-sidebar">
       <Link href="/admin" className="admin-brand"><span className="admin-brand-icon"><CalendarDays size={24} aria-hidden/></span><span>Citas<small>Panel de gestión</small></span></Link>

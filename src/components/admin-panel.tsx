@@ -61,6 +61,25 @@ export function AdminPanel(){
  const [patientOrder,setPatientOrder]=useState<number[]>([]);
  const [draggedPatient,setDraggedPatient]=useState<number|null>(null);
  const patientRequest=useRef(0);
+ // Pestaña y filtros se recuerdan al recargar (solo en esta pestaña del navegador).
+ const [restored,setRestored]=useState(false);
+ useEffect(()=>{
+  try{
+   const saved=JSON.parse(sessionStorage.getItem("citas.admin.view")??"null");
+   if(saved){
+    if(["agenda","patients","manual","holidays","settings"].includes(saved.tab))setTab(saved.tab);
+    if(/^\d{4}-\d{2}-\d{2}$/.test(saved.date))setDate(saved.date);
+    if(saved.view==="day"||saved.view==="week")setView(saved.view);
+    if(typeof saved.resource==="string")setResource(saved.resource);
+    if(typeof saved.patientQ==="string")setPatientQ(saved.patientQ);
+   }
+  }catch{/* Sin almacenamiento no se recuerda. */}
+  setRestored(true);
+ },[]);
+ useEffect(()=>{
+  if(!restored)return;
+  try{sessionStorage.setItem("citas.admin.view",JSON.stringify({tab,date,view,resource,patientQ}));}catch{/* idem */}
+ },[restored,tab,date,view,resource,patientQ]);
  useEffect(()=>{
   try{
    const stored:unknown=JSON.parse(localStorage.getItem(patientOrderKey)??"[]");
@@ -94,6 +113,7 @@ export function AdminPanel(){
  const run=async(fn:()=>Promise<void>)=>{setBusy(true);setError("");setMessage("");try{await fn();setMessage(previous=>previous||"Guardado. La agenda está actualizada.");}catch(e){setError(e instanceof Error?e.message:"No se puede completar la operación.");}finally{setBusy(false);}};
  useEffect(()=>{let active=true;void Promise.all([request("settings"),request("resources")]).then(([s,r])=>{if(active){setSettings(s);setCustomTimezone(s.timezone!=="Europe/Madrid");setResources(r.items);}}).catch(e=>{if(active)setError(e.message);});return()=>{active=false;};},[]);
  useEffect(()=>{
+  if(!restored)return;
   let active=true;const update=()=>{void refresh().catch(e=>{if(active)setError(e.message);});};update();
   const stream=new EventSource("/api/v1/admin/agenda/stream");
   stream.onopen=()=>{if(active)setRealtime(true);update();};
@@ -101,7 +121,7 @@ export function AdminPanel(){
   stream.onerror=()=>{if(active)setRealtime(false);};
   const poll=setInterval(update,15000);window.addEventListener("focus",update);
   return()=>{active=false;stream.close();clearInterval(poll);window.removeEventListener("focus",update);};
- },[refresh]);
+ },[refresh,restored]);
  const loadPatients=useCallback(async(cursor?:string,signal?:AbortSignal)=>{
   const sequence=++patientRequest.current;
   setPatientLoading(true);
