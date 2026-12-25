@@ -2,7 +2,7 @@
 import { showEmail,showPhone,toE164 } from "@/lib/phone";
 import { cloneElement,isValidElement,useCallback,useEffect,useId,useRef,useState,type FormEvent,type ReactNode,type ReactElement } from "react";
 import { Temporal } from "@js-temporal/polyfill";
-import { BellOff,CalendarCheck,MessageCircle,TriangleAlert,UserX,type LucideIcon } from "lucide-react";
+import { BellOff,CalendarCheck,ChevronLeft,ChevronRight,MessageCircle,TriangleAlert,UserX,type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AppointmentStatusBadge } from "@/components/appointment-status-badge";
 import { appointmentStatuses } from "@/lib/appointment-status";
@@ -129,9 +129,15 @@ export function AdminPanel({section="agenda"}:{section?:AdminSection}){
   const from=Temporal.PlainDate.from(date).toZonedDateTime({timeZone:zone,plainTime:"00:00"});
   return new URLSearchParams({from:from.toInstant().toString({smallestUnit:"millisecond"}),to:from.add({days:view==="week"?7:1}).toInstant().toString({smallestUnit:"millisecond"})});
  },[date,view,zone]);
+ const agendaRequest=useRef(0);
  const refresh=useCallback(async()=>{
-  const [a,r]=await Promise.all([request("agenda?"+range()),request("resources")]);setAgenda(a);setResources(r.items);
+  const sequence=++agendaRequest.current;
+  const [a,r]=await Promise.all([request("agenda?"+range()),request("resources")]);
+  // Al pasar días deprisa, una respuesta atrasada no pisa a la del día elegido.
+  if(sequence!==agendaRequest.current)return;
+  setAgenda(a);setResources(r.items);
  },[range]);
+ const shiftDate=(days:number)=>{setSelected(null);setRescheduleSlot(null);setDate(current=>Temporal.PlainDate.from(current||Temporal.Now.plainDateISO("Europe/Madrid")).add({days}).toString());};
  const run=async(fn:()=>Promise<void>)=>{setBusy(true);setError("");setMessage("");try{await fn();setMessage(previous=>previous||"Guardado. La agenda está actualizada.");}catch(e){setError(e instanceof Error?e.message:"No se puede completar la operación.");}finally{setBusy(false);}};
  useEffect(()=>{let active=true;void Promise.all([request("settings"),request("resources")]).then(([s,r])=>{if(active){setSettings(s);setCustomTimezone(s.timezone!=="Europe/Madrid");setResources(r.items);}}).catch(e=>{if(active)setError(e.message);});return()=>{active=false;};},[]);
  useEffect(()=>{
@@ -197,7 +203,7 @@ export function AdminPanel({section="agenda"}:{section?:AdminSection}){
   <div role="status" aria-live="polite">{busy?"Guardando…":message}</div><p role="alert" className="form-message">{error}</p>
   <div className="toast-region" role="status" aria-live="polite">{toast&&<Toast {...toast}/>}</div>
   {section==="agenda"&&<section aria-label="Agenda">
-   <div className="booking-panel"><div className="field-row"><Field label="Fecha"><input type="date" value={date} onChange={e=>setDate(e.target.value)}/></Field><Field label="Vista"><select value={view} onChange={e=>setView(e.target.value)}><option value="day">Día</option><option value="week">Semana desde la fecha</option></select></Field></div></div>
+   <div className="booking-panel"><div className="field-row"><div className="date-stepper"><Button type="button" variant="secondary" aria-label="Día anterior" title="Día anterior" onClick={()=>shiftDate(-1)}><ChevronLeft aria-hidden="true" size={20}/></Button><Field label="Fecha"><input type="date" value={date} onChange={e=>setDate(e.target.value)}/></Field><Button type="button" variant="secondary" aria-label="Día siguiente" title="Día siguiente" onClick={()=>shiftDate(1)}><ChevronRight aria-hidden="true" size={20}/></Button></div><Field label="Vista"><select value={view} onChange={e=>setView(e.target.value)}><option value="day">Día</option><option value="week">Semana desde la fecha</option></select></Field></div></div>
    {agenda.truncated&&<p role="alert">El rango supera el límite operativo. Filtra por día; esta vista no está completa.</p>}
    {Array.from({length:view==="week"?7:1},(_,i)=>Temporal.PlainDate.from(date).add({days:i}).toString()).filter(day=>view!=="week"||agenda.appointments.some(a=>local(a.startsAt,zone).startsWith(day))).map(day=><section key={day} className="agenda-day"><h3>{dayTitle(day)}</h3>
     <p className="muted">{[...new Set(agenda.hours.filter(h=>local(h.startsAt,zone).startsWith(day)).map(h=>`${local(h.startsAt,zone).slice(11)}–${local(h.endsAt,zone).slice(11)}`))].join(" · ")||"Sin horario de apertura"}</p>
