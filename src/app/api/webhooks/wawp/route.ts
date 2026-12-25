@@ -1,7 +1,7 @@
 import { db } from "@/server/db";
 import { handle,json } from "@/server/services/api";
 import { authenticatedWawpBody,receiveWawp } from "@/server/services/wawp-webhook";
-import { receivePollVote } from "@/server/services/wawp-poll";
+import { receiveReply } from "@/server/services/wawp-reply";
 import { readWawp } from "@/server/services/wawp-read";
 import { env } from "@/server/env";
 import { wakeDispatcher } from "@/server/services/notification-wakeup";
@@ -9,8 +9,11 @@ export const runtime="nodejs";
 export function POST(req:Request){return handle(async()=>{
   const value=await authenticatedWawpBody(req);
   const {type,known,current,value:withPhone}=await readWawp(db(),value); // Aviso de cualquier número.
-  // Votos de la encuesta del recordatorio: confirman o piden el enlace.
-  if(type==="poll.vote")return json(current?await receivePollVote(db(),withPhone):{ignored:true});
+  // «1» confirma y «2» pide el cambio. Funciona aunque la recepción general esté apagada.
+  if((type==="message" || type==="message.any") && current){
+    const answered=await receiveReply(db(),withPhone);
+    if(answered)return json(answered);
+  }
   // Los acuses de cualquier línea actualizan la entrega. Los mensajes solo entran
   // en la app (y disparan respuestas o cambios de cita) si son de la línea actual
   // y la recepción está activada.
