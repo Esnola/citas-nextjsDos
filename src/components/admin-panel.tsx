@@ -207,9 +207,9 @@ export function AdminPanel({section="agenda"}:{section?:AdminSection}){
    {agenda.truncated&&<p role="alert">El rango supera el límite operativo. Filtra por día; esta vista no está completa.</p>}
    {Array.from({length:view==="week"?7:1},(_,i)=>Temporal.PlainDate.from(date).add({days:i}).toString()).map(day=>{
     const next=Temporal.PlainDate.from(day).add({days:1}).toString();
-    const blocks=agenda.blocks.filter(b=>local(b.startsAt,zone)<`${next} 00:00`&&local(b.endsAt,zone)>`${day} 00:00`);
+    const blocks=agenda.blocks.filter(b=>local(b.startsAt,zone)<`${next}T00:00`&&local(b.endsAt,zone)>`${day}T00:00`);
     // Festivo: un bloqueo que cubre el día entero.
-    const holiday=blocks.find(b=>local(b.startsAt,zone)<=`${day} 00:00`&&local(b.endsAt,zone)>=`${next} 00:00`);
+    const holiday=blocks.find(b=>local(b.startsAt,zone)<=`${day}T00:00`&&local(b.endsAt,zone)>=`${next}T00:00`);
     const opening=[...new Set(agenda.hours.filter(h=>local(h.startsAt,zone).startsWith(day)).map(h=>`${local(h.startsAt,zone).slice(11)}–${local(h.endsAt,zone).slice(11)}`))].join(" · ");
     const booked=agenda.appointments.some(a=>local(a.startsAt,zone).startsWith(day));
     // En la vista semanal salen todos los días laborables y festivos, tengan citas o no.
