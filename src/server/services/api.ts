@@ -32,6 +32,7 @@ const messages:Record<string,string>={
  PHONE_NOT_ALLOWED:"Este teléfono no está autorizado para pedir cita. Contacta con la clínica.",
  BOOKING_CLOSED:"Las reservas aún no están habilitadas.",NO_USABLE_CHANNEL:"Revisa tus preferencias de avisos.",
  PROFILE_INCOMPLETE:"Completa tu nombre y teléfono antes de confirmar.",CANCELLATION_WINDOW_PASSED:"El plazo de cambio ha terminado. Contacta con la clínica.",
+ APPOINTMENT_IN_PAST:"No se puede modificar una cita cuyo horario ya ha pasado.",
  APPOINTMENT_STATE_CONFLICT:"La cita ya ha cambiado. Actualiza la página.",NOT_FOUND:"Cita no encontrada.",
 };
 export async function handle(fn:()=>Promise<Response>){

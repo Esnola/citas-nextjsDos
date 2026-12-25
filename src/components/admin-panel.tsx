@@ -197,7 +197,8 @@ export function AdminPanel({section="agenda"}:{section?:AdminSection}){
     <form onSubmit={submit(async d=>{await request("appointments/"+selected.id,"PATCH",{...(text(d,"status")?{status:text(d,"status")}:{})},selected.version);setSelected(null);await refresh();})}>
      <Field label="Estado final (solo tras el inicio)"><select name="status"><option value="">Sin cambio</option><option value="completed">{appointmentStatuses.completed.label}</option><option value="no_show">{appointmentStatuses.no_show.label}</option></select></Field><Button disabled={busy}>Guardar detalle</Button>
     </form>
-    {selected.status==="confirmed"&&<><form onSubmit={submit(async()=>{
+    {selected.status==="confirmed"&&new Date(selected.startsAt)<=new Date()&&<p role="status">Esta cita ya ha pasado: no se puede cambiar ni cancelar.</p>}
+    {selected.status==="confirmed"&&new Date(selected.startsAt)>new Date()&&<><form onSubmit={submit(async()=>{
      if(!rescheduleSlot||!rescheduleValid)throw new Error("Elige un día y una hora disponibles.");
      try{await request(`appointments/${selected.id}/reschedule`,"POST",{startsAt:rescheduleSlot.startUtc,tz:zone});setSelected(null);setRescheduleSlot(null);setCalendarRevision(n=>n+1);await refresh();}
      catch(e){setRescheduleSlot(null);setCalendarRevision(n=>n+1);throw e;}

@@ -90,10 +90,12 @@ async function usable(c:PoolClient,s:repo.Settings,actor:Actor,channels:("email"
 }
 function own(a:repo.Appointment|null,actor:Actor):asserts a is repo.Appointment{if(!a||(a.patient_id!==actor.id&&actor.role!=="admin"))fail("NOT_FOUND",404);}
 function window(a:repo.Appointment,s:repo.Settings,now:Date,actor:Actor){if(actor.role!=="admin"&&now>addHours(a.starts_at,-s.cancellation_window_hours))fail("CANCELLATION_WINDOW_PASSED");}
+/** Una cita cuya hora de inicio ya ha pasado no se cambia ni se anula, tampoco desde administración. */
+function notPast(a:repo.Appointment,now:Date){if(a.starts_at<=now)fail("APPOINTMENT_IN_PAST");}
 export async function dto(c:PoolClient,a:repo.Appointment,s:repo.Settings,now:Date){
  const successor=z.object({id:z.uuid()}).optional().parse((await c.query("SELECT id FROM appointments WHERE rescheduled_from=$1",[a.id])).rows[0]);
  const deadline=addHours(a.starts_at,-s.cancellation_window_hours);
- return {id:a.id,startsAt:a.starts_at.toISOString(),endsAt:a.ends_at.toISOString(),status:a.status,patientTimezone:a.patient_timezone,patientNotes:a.patient_notes,isFirstVisit:a.is_first_visit,insuranceProvider:a.insurance_provider,createdAt:a.created_at.toISOString(),version:a.version,rescheduledFrom:a.rescheduled_from,rescheduledTo:successor?.id??null,clinic:{name:s.clinic_name,address:s.clinic_address,phone:s.clinic_phone,timezone:s.timezone},canCancel:a.status==="confirmed"&&now<=deadline,canReschedule:a.status==="confirmed"&&now<=deadline,cancellationDeadline:deadline.toISOString()};
+ return {id:a.id,startsAt:a.starts_at.toISOString(),endsAt:a.ends_at.toISOString(),status:a.status,patientTimezone:a.patient_timezone,patientNotes:a.patient_notes,isFirstVisit:a.is_first_visit,insuranceProvider:a.insurance_provider,createdAt:a.created_at.toISOString(),version:a.version,rescheduledFrom:a.rescheduled_from,rescheduledTo:successor?.id??null,clinic:{name:s.clinic_name,address:s.clinic_address,phone:s.clinic_phone,timezone:s.timezone},canCancel:a.status==="confirmed"&&now<a.starts_at&&now<=deadline,canReschedule:a.status==="confirmed"&&now<a.starts_at&&now<=deadline,cancellationDeadline:deadline.toISOString()};
 }
 function canonical(v:unknown):string{
  if(Array.isArray(v)) return `[${v.map(canonical).join(",")}]`;
@@ -160,7 +162,7 @@ export async function cancelInTransaction(c:PoolClient,actor:Actor,id:string){
   z.uuid().parse(id);
   const a=await repo.appointment(c,id);own(a,actor);const s=await repo.settings(c),now=await repo.clock(c);
   if(a.status!=="cancelled"){
-   if(a.status!=="confirmed")fail("APPOINTMENT_STATE_CONFLICT");window(a,s,now,actor);
+   if(a.status!=="confirmed")fail("APPOINTMENT_STATE_CONFLICT");notPast(a,now);window(a,s,now,actor);
    await c.query("UPDATE appointments SET status='cancelled',cancelled_at=$2,cancelled_by=$3,version=version+1,updated_at=$2 WHERE id=$1",[id,now,actor.id]);
    await invalidate(c,id);const event=await repo.event(c,id,"cancelled",actor.id);await enqueue(c,{...a,booking_channels:await authorizedChannels(c,s,a.patient_id,a.booking_channels)},s,event,now,"cancellation");await repo.audit(c,actor.id,"appointment.cancelled",id);
   }
@@ -171,7 +173,7 @@ export async function requestChangeInTransaction(c:PoolClient,actor:Actor,id:str
  const a=await repo.appointment(c,id);own(a,actor);
  const s=await repo.settings(c),now=await repo.clock(c);
  if(a.status!=="confirmed")fail("APPOINTMENT_STATE_CONFLICT");
- window(a,s,now,actor);
+ notPast(a,now);window(a,s,now,actor);
  const inserted=await c.query(`INSERT INTO appointment_change_requests(appointment_id,source)
   VALUES($1,$2) ON CONFLICT(appointment_id) DO NOTHING RETURNING appointment_id`,[id,source]);
  if(!inserted.rowCount)return {recorded:false};
@@ -194,7 +196,7 @@ async function rescheduleInTransaction(c:PoolClient,actor:Actor,id:string,v:z.in
   const {notify,...change}=v;
   const a=await repo.appointment(c,id);own(a,actor);const s=await repo.settings(c),now=await repo.clock(c);
   if(a.status!=="confirmed")fail("APPOINTMENT_STATE_CONFLICT");
-  window(a,s,now,actor);
+  notPast(a,now);window(a,s,now,actor);
   if(+a.starts_at===+new Date(v.startsAt)){const result={appointment:await dto(c,a,s,now),previousAppointmentId:id,notifications:await summaries(c,id,actor.id)};return {result,id,status:201};}
   // Admin: se usa el consentimiento actual del paciente, no los canales con los que se creó la cita.
   let channels=await authorizedChannels(c,s,a.patient_id,actor.role==="admin"&&!signedLink?[...new Set([...a.booking_channels,"whatsapp" as const])]:a.booking_channels);

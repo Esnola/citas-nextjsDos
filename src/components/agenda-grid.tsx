@@ -33,6 +33,8 @@ export function AgendaGrid<T extends Entry>({day,step,hours,appointments,blocks,
  const size=Math.ceil(rows.length/4)||1;
  const groups=Array.from({length:Math.ceil(rows.length/size)},(_,i)=>rows.slice(i*size,(i+1)*size));
  const current=now();
+ // Las citas que ya han empezado no se arrastran.
+ const movable=(a:{status:string;startsAt:string})=>a.status==="confirmed"&&local(a.startsAt).replace(" ","T").slice(0,16)>current;
  // Hueco libre para la cita arrastrada: dentro del horario, sin otra cita ni bloqueo y con antelación suficiente.
  const limit=dragging?earliest():"";
  const fits=(start:number)=>{
@@ -54,8 +56,8 @@ export function AgendaGrid<T extends Entry>({day,step,hours,appointments,blocks,
    return <div key={start} className={index&&start>group[index-1]+step?"agenda-row agenda-row-gap":"agenda-row"}>
     <time className="agenda-time">{clock(start)}</time>
     <div className="agenda-cell" data-drop={fits(start)?`${day}T${clock(start)}`:undefined}>
-     {cards.map(a=><button key={a.id} type="button" className="agenda-card" data-status={a.status} aria-label={`Gestionar cita de ${a.patientName}`} data-movable={a.status==="confirmed"||undefined}
-      onPointerDown={a.status==="confirmed"?drag.start(appointments.find(x=>x.id===a.id)!,`${clock(a.from)} ${a.patientName}`):undefined}
+     {cards.map(a=><button key={a.id} type="button" className="agenda-card" data-status={a.status} aria-label={`Gestionar cita de ${a.patientName}`} data-movable={movable(a)||undefined}
+      onPointerDown={movable(a)?drag.start(appointments.find(x=>x.id===a.id)!,`${clock(a.from)} ${a.patientName}`):undefined}
       onClick={()=>{if(!drag.wasDrag())onSelect(appointments.find(x=>x.id===a.id)!);}}>
       <span className="agenda-card-time">{clock(a.from)}–{clock(a.to%1440)}</span>
       <strong>{a.patientName}</strong>
