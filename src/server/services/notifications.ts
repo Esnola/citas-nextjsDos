@@ -14,9 +14,8 @@ import { issueRescheduleCapability } from "./reschedule-capability";
 export function canonicalOffsets(values:number[]){return [...new Set([120,...values])].sort((a,b)=>a-b);}
 export function rescheduleUrl(a:Pick<Appointment,"id"|"version"|"starts_at">,windowHours:number,appUrl=env().AUTH_URL){
  const expires=Math.floor((a.starts_at.getTime()-windowHours*3600_000)/1000);
- const url=new URL("/c",appUrl);
- url.hash=issueRescheduleCapability({id:a.id,version:a.version,expires},env().AUTH_SECRET);
- return url.href;
+ const token=issueRescheduleCapability({id:a.id,version:a.version,expires},env().AUTH_SECRET);
+ return new URL(`/c/${token}`,appUrl).href;
 }
 function clinicMessage(a:Appointment,s:Settings,intro:string):RenderedContent{
  return renderedContentSchema.parse({

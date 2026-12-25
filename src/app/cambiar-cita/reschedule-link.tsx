@@ -16,8 +16,10 @@ export default function RescheduleLink(){
  const [valid,setValid]=useState(false),[pending,setPending]=useState(true),[message,setMessage]=useState(""),[done,setDone]=useState(false),[blocked,setBlocked]=useState(false),[revision,setRevision]=useState(0);
  useEffect(()=>{
   if(started.current)return;started.current=true;
-  // Fragment is not sent in HTTP URLs/referrers; remove it from this history entry.
-  token.current=window.location.hash.slice(1);window.history.replaceState(null,"",window.location.pathname);
+  // Enlaces nuevos: /c/<token>. Los ya enviados (/c#<token>) siguen valiendo y se limpian del historial.
+  const fragment=window.location.hash.slice(1);
+  token.current=fragment||(window.location.pathname.match(/^\/c\/([^/]+)$/)?.[1]??"");
+  if(fragment)window.history.replaceState(null,"",window.location.pathname);
   if(!token.current){setMessage("Enlace no válido. Abre el enlace completo del aviso o contacta con la clínica.");setPending(false);return;}
   request(token.current).then(setDetails).catch(e=>setMessage(e.message)).finally(()=>setPending(false));
  },[]);

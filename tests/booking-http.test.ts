@@ -188,13 +188,13 @@ integration("Phase2 real HTTP + PostgreSQL transactions, no external transport",
   const other=(await (await call("/appointments","POST",input(target),otherCookie)).json()).appointment;
   // HTTPS fixture origin for the message URL; requests still go only to the local server.
   const url=new URL(rescheduleUrl({id:a.id,version:a.version,starts_at:new Date(a.startsAt)},24,"https://fixture.invalid"));
-  expect(url.pathname).toBe("/c");expect(url.search).toBe("");
-  const token=url.hash.slice(1);
+  expect(url.pathname).toMatch(/^\/c\/[^/]+$/);expect(url.search+url.hash).toBe("");
+  const token=url.pathname.slice(3);
   const change=(startsAt:string)=>({token,change:{startsAt,tz:"Europe/Madrid"}});
   const preview=await call("/appointment-change","POST",{token},"");
   expect(preview.status).toBe(200);expect(preview.headers.get("Cache-Control")).toContain("no-store");
   expect(Object.keys(await preview.json()).sort()).toEqual(["clinic","endsAt","startsAt"]);
-  const expired=new URL(rescheduleUrl({id:a.id,version:a.version,starts_at:new Date(a.startsAt)},240,"https://fixture.invalid")).hash.slice(1);
+  const expired=new URL(rescheduleUrl({id:a.id,version:a.version,starts_at:new Date(a.startsAt)},240,"https://fixture.invalid")).pathname.slice(3);
   expect((await call("/appointment-change","POST",{token:expired},"")).status).toBe(403);
   // A stricter current deadline and a deactivated patient revoke an otherwise valid link.
   await migrator.query("UPDATE app_settings SET cancellation_window_hours=120");
@@ -217,7 +217,7 @@ integration("Phase2 real HTTP + PostgreSQL transactions, no external transport",
   expect((await call("/appointment-change","POST",{token},"")).status).toBe(403);
   const cancelled=(await migrator.query("SELECT id,version,starts_at FROM appointments WHERE id=$1",[a.id])).rows[0];
   // Even a correctly signed, unexpired token with the CURRENT version cannot reopen cancellation.
-  const cancelledToken=new URL(rescheduleUrl(cancelled,24,"https://fixture.invalid")).hash.slice(1);
+  const cancelledToken=new URL(rescheduleUrl(cancelled,24,"https://fixture.invalid")).pathname.slice(3);
   expect((await call("/appointment-change","POST",{token:cancelledToken},"")).status).toBe(403);
   expect((await migrator.query("SELECT id FROM appointments WHERE rescheduled_from=$1",[a.id])).rowCount).toBe(1);
   const successor=(await migrator.query("SELECT patient_id,patient_notes,is_first_visit,insurance_provider FROM appointments WHERE rescheduled_from=$1",[a.id])).rows[0];
