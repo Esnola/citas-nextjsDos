@@ -141,3 +141,5 @@ dialog.modal[open]::backdrop{animation:modal-fade .28s ease-out}
 dialog.modal.modal-leaving[open]{animation:modal-slide .22s ease-in reverse forwards}
 dialog.modal.modal-leaving[open]::backdrop{animation:modal-fade .22s ease-in reverse forwards}
 @media (prefers-reduced-motion:reduce){dialog.modal[open],dialog.modal[open]::backdrop{animation-duration:1ms!important}}
+.calendar-time-list button.calendar-own-time:disabled{opacity:1;background:#fff4d6;color:#6b4a00;border:2px solid #d99a00;font-weight:700}
+.calendar-time-list .calendar-own-time small{font-weight:700}

@@ -37,7 +37,7 @@ export default function RescheduleLink(){
      if(["RESCHEDULE_LINK_INVALID","CANCELLATION_WINDOW_PASSED"].includes(error.code??"")){token.current="";setBlocked(true);}
     }finally{setPending(false);}
    }}>
-    <AppointmentCalendar timezone={details.clinic.timezone} initialDate={details.startsAt} value={selected} onChange={setSelected} onValidityChange={setValid} disabled={pending} refreshKey={revision}/>
+    <AppointmentCalendar timezone={details.clinic.timezone} initialDate={details.startsAt} ownStart={details.startsAt} value={selected} onChange={setSelected} onValidityChange={setValid} disabled={pending} refreshKey={revision}/>
     {selected&&<p className="selection">Nuevo horario: <strong>{selected.labelLocal}</strong></p>}
     <Button type="submit" disabled={!selected||!valid||pending}>{pending?"Guardando…":"Confirmar cambio"}</Button>
    </form>}
