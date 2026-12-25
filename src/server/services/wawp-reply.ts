@@ -12,14 +12,17 @@ function at(value:unknown,path:string):unknown {
 export function readReply(value:unknown){
   const m=at(value,"payload")??at(value,"data");
   const body=at(m,"body"),from=at(m,"from");
-  const choice=typeof body==="string"?/^\s*([1-4])\s*[.)]?\s*$/.exec(body)?.[1]:undefined;
+  // Una fila del menú «Ver opciones» llega como texto con su título.
+  const menu=typeof body==="string"?/^\s*(confirmar asistencia|cambiar cita)\s*$/i.exec(body)?.[1].toLowerCase():undefined;
+  const choice=menu?(menu==="cambiar cita"?"2":"1"):typeof body==="string"?/^\s*([1-4])\s*[.)]?\s*$/.exec(body)?.[1]:undefined;
   const phone=typeof from==="string"?/^([1-9]\d{7,14})@c\.us$/.exec(from)?.[1]:undefined;
   if(at(m,"fromMe")!==true)console.log("wawp entrante",typeof body,choice?"es-numero":"otro-texto",
-    typeof from==="string"?from.split("@")[1]??"sin-arroba":typeof from,typeof at(m,"fromMe"));
+    typeof from==="string"?from.split("@")[1]??"sin-arroba":typeof from,typeof at(m,"fromMe"),
+    "campos:"+Object.keys(at(m,"_data.Message")??at(m,"_data.message")??{}).join(","));
   const id=at(m,"id")??at(m,"id._serialized");
   // «message» y «message.any» traen el mismo mensaje: su clave evita contarlo dos veces.
   const key=typeof id==="string"?id.split("_")[2]??id:undefined;
-  return choice && phone && key && at(m,"fromMe")===false ? {phone:"+"+phone,choice:Number(choice),key} : null;
+  return choice && phone && key && at(m,"fromMe")===false ? {phone:"+"+phone,choice:Number(choice),key,menu:!!menu} : null;
 }
 function textRequest(recipient:string,message:string):ReturnType<typeof wawpRequest>{
   return {path:"/v2/send/text",templateVersion:"reply-answer-v1",body:{
@@ -76,9 +79,9 @@ export async function receiveReply(pool:Pool,value:unknown){
     await say(`${intro}\n${list}\n4) Ver otras fechas\n\nResponde con el número. Tu cita del ${when(found.current,found.timezone)} no cambia hasta que elijas.`);
   };
   try{
-    if(offer){
+    if(offer && !reply.menu){ // El menú nunca cuenta como número de hueco.
       // Un «2» repetido justo después de pedir el cambio no elige todavía el hueco 2.
-      if(offer.age<15)return {ignored:true};
+      if(offer.age<15 && reply.choice===2 && offer.page===0)return {ignored:true};
       if(reply.choice===4){await offerPage(offer.page+1,"Más huecos libres:");return {processed:true};}
       const slot=offer.slots[reply.choice-1];
       if(!slot){await offerPage(offer.page,"Estos son los huecos libres:");return {processed:true};}

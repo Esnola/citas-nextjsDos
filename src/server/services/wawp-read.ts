@@ -53,7 +53,7 @@ export async function readWawp(pool:Pool,value:unknown) {
     const key=id?.split("_")[2];
     if(key)resolved=(await pool.query("SELECT split_part(external_message_id,'_',2) AS chat FROM notifications WHERE split_part(external_message_id,'_',3)=$1 LIMIT 1",[key])).rows[0]?.chat;
   } else if(lid){
-    const answer=!fromMe && /^\s*[1-4]\s*[.)]?\s*$/.test(str(at(m,"body"))??"");
+    const answer=!fromMe && /^\s*([1-4]\s*[.)]?|confirmar asistencia|cambiar cita)\s*$/i.test(str(at(m,"body"))??"");
     if(answer || env().WHATSAPP_INBOUND_ENABLED)resolved=altChat(m)??await phoneChat(lid,instance);
   }
   const chat=resolved??raw;
