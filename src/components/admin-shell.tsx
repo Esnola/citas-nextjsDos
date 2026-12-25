@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarDays, Users, CalendarOff, Settings, MessagesSquare, FileText, History, ArrowUpRight } from "lucide-react";
+import { CalendarDays, Users, CalendarOff, Settings, MessagesSquare, FileText, History, MessageCircle, ArrowUpRight } from "lucide-react";
 import { SignOutButton } from "@/components/sign-out-button";
 import { useRememberScroll } from "@/components/use-remember-scroll";
 
@@ -15,6 +15,7 @@ const navigation = [
   { href: "/admin/plantillas", label: "Plantillas", icon: FileText },
   { href: "/admin/conversaciones", label: "Conversaciones", icon: MessagesSquare },
   { href: "/admin/notificaciones", label: "Notificaciones", icon: History },
+  { href: "/admin/whatsapp", label: "Actividad WhatsApp", icon: MessageCircle },
 ];
 
 export function AdminShell({ children }: { children: ReactNode }) {
