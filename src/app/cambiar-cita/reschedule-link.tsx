@@ -13,7 +13,9 @@ async function request(token:string,selection?:CalendarSlot,timezone?:string):Pr
 export default function RescheduleLink(){
  const token=useRef(""),started=useRef(false);
  const [details,setDetails]=useState<Details|null>(null),[selected,setSelected]=useState<CalendarSlot|null>(null);
- const [valid,setValid]=useState(false),[pending,setPending]=useState(true),[message,setMessage]=useState(""),[done,setDone]=useState(false),[blocked,setBlocked]=useState(false),[revision,setRevision]=useState(0);
+ const [valid,setValid]=useState(false),[pending,setPending]=useState(true),[message,setMessage]=useState(""),[done,setDone]=useState(false),[blocked,setBlocked]=useState(false),[revision,setRevision]=useState(0),[open,setOpen]=useState(false);
+ const dialog=useRef<HTMLDialogElement>(null);
+ useEffect(()=>{const d=dialog.current;if(open&&d&&!d.open)d.showModal();},[open]);
  useEffect(()=>{
   if(started.current)return;started.current=true;
   // Enlaces nuevos: /c/<token>. Los ya enviados (/c#<token>) siguen valiendo y se limpian del historial.
@@ -29,7 +31,10 @@ export default function RescheduleLink(){
  if(done)return <>{heading}<div role="status"><h2>Cita cambiada</h2><p>{details?.clinic.name} · {details&&format(details.startsAt)}</p><p>El enlace anterior ya no permite más cambios.</p></div></>;
  return <>{heading}{intro}<section className="booking-panel" aria-busy={pending}>
   {details&&<><h2>{details.clinic.name}</h2><p>{details.clinic.address}</p><p>Cita actual: <strong>{format(details.startsAt)}</strong></p><p>Se conservan los datos de tu cita. Solo eliges un nuevo día y hora.</p>
-   {!blocked&&<form onSubmit={async e=>{
+   {!blocked&&<Button type="button" onClick={()=>setOpen(true)}>Elegir nuevo horario</Button>}
+   {!blocked&&open&&<dialog ref={dialog} className="modal modal-wide" aria-label="Elegir nuevo horario" onClose={()=>setOpen(false)} onClick={e=>{if(e.target===dialog.current&&!pending)dialog.current.close();}} onCancel={e=>{if(pending)e.preventDefault();}}><div className="booking-panel">
+    <Button type="button" variant="secondary" disabled={pending} onClick={()=>dialog.current?.close()}>Cerrar</Button>
+    <form onSubmit={async e=>{
     e.preventDefault();if(!selected||!valid||pending)return;setPending(true);setMessage("");
     try{setDetails(await request(token.current,selected,details.clinic.timezone));token.current="";setDone(true);}
     catch(e){const error=e as Error&{code?:string};setMessage(error.message);
@@ -40,9 +45,11 @@ export default function RescheduleLink(){
     <AppointmentCalendar timezone={details.clinic.timezone} initialDate={details.startsAt} value={selected} onChange={setSelected} onValidityChange={setValid} disabled={pending} refreshKey={revision}/>
     {selected&&<p className="selection">Nuevo horario: <strong>{selected.labelLocal}</strong></p>}
     <Button type="submit" disabled={!selected||!valid||pending}>{pending?"Guardando…":"Confirmar cambio"}</Button>
-   </form>}
+    </form>
+    <p role="alert" className="form-message">{message}</p>
+   </div></dialog>}
   </>}
   {!details&&pending&&<p role="status">Validando enlace…</p>}
-  <p role="status" aria-live="polite" className="form-message">{message}</p>
+  {!open&&<p role="status" aria-live="polite" className="form-message">{message}</p>}
  </section></>;
 }
