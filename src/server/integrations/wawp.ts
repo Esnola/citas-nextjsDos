@@ -29,6 +29,14 @@ export async function wawpOwnPhone(c:Pick<WawpConfig,"instanceId"|"accessToken">
     return parsed.success?"+"+parsed.data.me.id.split("@")[0]:null;
   }catch{return null;} // No provider errors, tokens or identity in logs.
 }
+// El recordatorio va sin enlace (Wawp limita los mensajes con enlace): una encuesta hace de botón.
+export const pollConfirm="Asistiré",pollChange="Quiero cambiarla";
+const pollHeading:Record<string,string>={confirmation:"Cita confirmada",reschedule:"Cita cambiada",reminder:"Recordatorio de cita"};
+function pollQuestion(kind:string,v:Record<string,unknown>){
+  const heading=pollHeading[kind];
+  if(!heading || !v.appointmentId || !v.dateLabel || !v.timeLabel)return null;
+  return `${heading}: ${v.patientName}, el ${v.dateLabel} a las ${v.timeLabel} en ${v.clinicName}. ¿Vendrás?`.slice(0,255);
+}
 type Dispatch = {recipient:string;kind:string;rendered?:unknown;variables:Record<string,unknown>};
 // Same native list contract as citaswawp and phase4b protocol.wawp. No fallback
 // second send after an ambiguous list response.
@@ -36,6 +44,12 @@ export function wawpRequest(d:Dispatch,c:WawpConfig) {
   const rendered=d.rendered ? renderedContentSchema.parse(d.rendered) : undefined;
   if(!/^\+[1-9]\d{7,14}$/.test(d.recipient))throw new Error("INVALID_RECIPIENT");
   if(!rendered)throw new Error("RENDERED_CONTENT_REQUIRED");
+  const question=pollQuestion(d.kind,d.variables);
+  if(question)return {path:"/v2/send/poll",body:{
+    instance_id:c.instanceId,access_token:c.accessToken,chatId:d.recipient.slice(1)+"@c.us",
+    poll:{name:question,options:[pollConfirm,pollChange],multipleAnswers:false},
+    message_type:d.kind==="reminder"?"notification":"transactional",respect_opt_out:true,
+  },templateVersion:"poll-v1"};
   const message=rendered.message;
   if(message.length>999)throw new Error("TEMPLATE_TOO_LONG");
   const l=rendered?.list;
@@ -62,6 +76,14 @@ export function wawpResult(status:number,body:unknown,recipient:string):Pick<Res
   // HTTP errors, unknown envelopes and timeouts do not establish no-effect.
   return {outcome:"unknown",errorCode:"wawp_unverified_response"};
 }
+// La respuesta de /v2/send/poll no lleva siempre el chat como la de texto: basta el id de un mensaje propio.
+function pollResult(status:number,body:unknown):Pick<ResultInput,"outcome"|"externalMessageId"|"errorCode"> {
+  const b=body as {id?:unknown;error?:unknown;key?:{id?:unknown}}|null;
+  const id=typeof b?.id==="string"?b.id:(b?.id as {_serialized?:unknown}|undefined)?._serialized;
+  if(status===200 && !b?.error && typeof id==="string" && /^true_[\x21-\x7e]{1,250}$/.test(id))return {outcome:"accepted",externalMessageId:id};
+  console.warn("wawp poll response not recognised",status,Object.keys(b??{}).join(","));
+  return {outcome:"unknown",errorCode:"wawp_unverified_response"};
+}
 export async function sendWawp(request:ReturnType<typeof wawpRequest>,recipient:string,fetcher:typeof fetch=fetch) {
   try {
     const response=await fetcher("https://api.wawp.net"+request.path,{method:"POST",redirect:"error",
@@ -71,9 +93,9 @@ export async function sendWawp(request:ReturnType<typeof wawpRequest>,recipient:
       if(size>32768){await reader.cancel();return {outcome:"unknown" as const,errorCode:"wawp_response_too_large"};}parts.push(r.value);}
     const data:unknown=JSON.parse(Buffer.concat(parts).toString("utf8"));
     // Tope diario de mensajes con enlace (línea en calentamiento): Wawp rechaza sin enviar, se puede reintentar.
-    if(response.status===429&&(data as {code?:unknown}|null)?.code==="DAILY_LINK_CAP_REACHED")
+    if(response.status===429&&String((data as {code?:unknown}|null)?.code??"").includes("LINK"))
       return {outcome:"rejected" as const,noEffect:true,errorCode:"wawp_daily_link_cap",retryAfterSeconds:3600};
-    return wawpResult(response.status,data,recipient);
+    return request.path==="/v2/send/poll"?pollResult(response.status,data):wawpResult(response.status,data,recipient);
   } catch {
     // Never log provider bodies, request URLs, credentials or patient data.
     return {outcome:"unknown" as const,errorCode:"wawp_transport_unknown"};
