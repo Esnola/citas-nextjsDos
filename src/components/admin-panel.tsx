@@ -41,6 +41,12 @@ function ManualPatientFields({initial}:{initial:Patient|null}){
   {found.length>0&&<div className="notice">{found.map(p=><Button key={p.id} type="button" variant="secondary" onClick={()=>{setId(p.id);setName(p.name);setPhone(showPhone(p.phoneE164));setFound([]);}}>{p.name} · {showPhone(p.phoneE164)}</Button>)}</div>}
  </>;
 }
+// Envío a mano: abre el WhatsApp de recepción con el mensaje escrito; no pasa por Wawp.
+function whatsappLink(a:Appointment,clinic:string,zone:string){
+ const when=(o:Intl.DateTimeFormatOptions)=>new Intl.DateTimeFormat("es-ES",{timeZone:zone,...o}).format(new Date(a.startsAt));
+ const message=`Hola ${a.patientName}, le recordamos su cita${clinic?" en "+clinic:""} el ${when({weekday:"long",day:"numeric",month:"long"})} a las ${when({hour:"2-digit",minute:"2-digit",hour12:false})}.`;
+ return `https://wa.me/${a.phoneE164.replace(/\D/g,"")}?text=${encodeURIComponent(message)}`;
+}
 function dayStart(day:string,zone:string){return Temporal.PlainDate.from(day).toZonedDateTime(zone).toInstant().toString({smallestUnit:"millisecond"});}
 function utc(local:string,zone:string){return Temporal.PlainDateTime.from(local).toZonedDateTime(zone,{disambiguation:"reject"}).toInstant().toString({smallestUnit:"millisecond"});}
 function local(iso:string,zone:string){return Temporal.Instant.from(iso).toZonedDateTimeISO(zone).toPlainDateTime().toString({smallestUnit:"minute"});}
@@ -198,7 +204,7 @@ export function AdminPanel({section="agenda"}:{section?:AdminSection}){
      <Field label="Estado final (solo tras el inicio)"><select name="status"><option value="">Sin cambio</option><option value="completed">{appointmentStatuses.completed.label}</option><option value="no_show">{appointmentStatuses.no_show.label}</option></select></Field><Button disabled={busy}>Guardar detalle</Button>
     </form>
     {selected.status==="confirmed"&&new Date(selected.startsAt)<=new Date()&&<p role="status">Esta cita ya ha pasado: no se puede cambiar ni cancelar.</p>}
-    {selected.status==="confirmed"&&new Date(selected.startsAt)>new Date()&&<><form onSubmit={submit(async()=>{
+    {selected.status==="confirmed"&&new Date(selected.startsAt)>new Date()&&<>{selected.phoneE164&&<Button asChild><a href={whatsappLink(selected,settings?.clinicName??"",zone)} target="_blank" rel="noopener noreferrer"><MessageCircle aria-hidden="true" size={18}/>Enviar por WhatsApp</a></Button>}<form onSubmit={submit(async()=>{
      if(!rescheduleSlot||!rescheduleValid)throw new Error("Elige un día y una hora disponibles.");
      try{await request(`appointments/${selected.id}/reschedule`,"POST",{startsAt:rescheduleSlot.startUtc,tz:zone});setSelected(null);setRescheduleSlot(null);setCalendarRevision(n=>n+1);await refresh();}
      catch(e){setRescheduleSlot(null);setCalendarRevision(n=>n+1);throw e;}
