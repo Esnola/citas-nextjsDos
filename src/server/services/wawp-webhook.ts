@@ -34,9 +34,10 @@ function messageIdentity(m:Record<string,unknown>,fromMe:boolean) {
 export function normalizeWawp(value:unknown) {
   const event=record.parse(value);
   // Wawp does not sign. Secret authentication is separate and precedes parsing.
-  // If the envelope identifies an instance, it must match this server's instance.
-  if(event.instance_id!==undefined && String(event.instance_id)!==env().WAWP_INSTANCE_ID)fail("WAWP_INSTANCE_MISMATCH",422);
   const type=z.enum(["message","message.any","message.ack"]).parse(event.event);
+  // Delivery receipts are accepted from any line (the number can change); messages
+  // only from the line this server currently uses.
+  if(type!=="message.ack" && event.instance_id!==undefined && String(event.instance_id)!==env().WAWP_INSTANCE_ID)fail("WAWP_INSTANCE_MISMATCH",422);
   const m=record.parse(event.payload??event.data);
   if(type==="message.ack") {
     const ack=z.number().int().min(-1).max(4).parse(m.ack);
