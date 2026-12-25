@@ -11,7 +11,7 @@ export default function CodeForm(){
    if(!response.ok)throw new Error();
    const {url}=await response.json() as {url:string|null};
    if(url){window.location.assign(url);return;}
-   setMessage("Ese código no corresponde a ninguna cita próxima.");
+   setMessage("Ese código no es válido o ha caducado. Responde 1 al WhatsApp para recibir otro.");
   }catch{setMessage("No se ha podido comprobar. Espera un minuto e inténtalo de nuevo.");}
   setPending(false);
  }}>
