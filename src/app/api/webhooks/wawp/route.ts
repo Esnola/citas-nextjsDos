@@ -11,10 +11,10 @@ export function POST(req:Request){return handle(async()=>{
   const {type,known,current,value:withPhone}=await readWawp(db(),value); // Aviso de cualquier número.
   // Diagnóstico sin datos personales: qué aviso llega y de qué línea.
   console.log("wawp hook",type,current?"linea-actual":"otra-linea");
-  // «1» confirma y «2» pide el cambio. Funciona aunque la recepción general esté apagada.
+  // «1» confirma y «2» ofrece huecos para cambiarla. Funciona aunque la recepción general esté apagada.
   if((type==="message" || type==="message.any") && current){
     const answered=await receiveReply(db(),withPhone);
-    if(answered)return json(answered);
+    if(answered){wakeDispatcher();return json(answered);} // Un cambio de cita deja su aviso en cola.
   }
   // Los acuses de cualquier línea actualizan la entrega. Los mensajes solo entran
   // en la app (y disparan respuestas o cambios de cita) si son de la línea actual
