@@ -1,11 +1,8 @@
 import "server-only";
-import { createHash } from "node:crypto";
 import type { Pool } from "pg";
 import { env } from "../env";
 
-// Registro propio de la actividad de WhatsApp: integration_inbox, source='wawp-log'.
-// El número enlazado puede tener chats ajenos a la clínica: de ellos solo se
-// guardan los metadatos, nunca el texto.
+// Prepara cada aviso de Wawp: de qué línea viene y con qué teléfono. No guarda actividad.
 function at(value:unknown,path:string):unknown {
   return path.split(".").reduce<unknown>((v,k)=>v && typeof v==="object" ? (v as Record<string,unknown>)[k] : undefined,value);
 }
@@ -24,8 +21,8 @@ async function phoneChat(lid:string,instanceId:string):Promise<string|undefined>
   } catch { return undefined; } // Never log: the URL carries the token.
 }
 
-export async function logWawp(pool:Pool,value:unknown) {
-  // El mismo webhook vale para cualquier número: se registra todo lo que llegue con el secreto.
+export async function readWawp(pool:Pool,value:unknown) {
+  // El mismo webhook vale para cualquier número: se atiende todo lo que llegue con el secreto.
   const received=str(at(value,"instance_id"),64);
   const instance=received && /^[A-Za-z0-9_-]+$/.test(received) ? received : env().WAWP_INSTANCE_ID;
   const current=instance===env().WAWP_INSTANCE_ID; // ¿Es la línea que envía ahora?
@@ -40,12 +37,6 @@ export async function logWawp(pool:Pool,value:unknown) {
   const known=!!phone && !!(await pool.query(
     "SELECT 1 FROM conversations WHERE provider_chat_id=$1 UNION ALL SELECT 1 FROM users WHERE phone_e164=$2 UNION ALL SELECT 1 FROM notifications WHERE recipient=$2 LIMIT 1",
     [chat,"+"+phone])).rowCount;
-  const entry={event:type,instance,chat,fromMe,messageId:id,ack:at(m,"ack"),ackName:str(at(m,"ackName"),32),
-    messageType:str(at(m,"type"),64),timestamp:at(m,"timestamp"),sessionStatus:str(at(m,"status"),64),
-    ...(known?{text:str(at(m,"body"),2000)}:{})};
-  const hash=createHash("sha256").update(JSON.stringify(value)??"").digest("hex");
-  await pool.query(`INSERT INTO integration_inbox(source,event_id,body_hash,type,result,http_status)
-    VALUES('wawp-log',$1,$1,$2,$3,200) ON CONFLICT(source,event_id) DO NOTHING`,[hash,type,entry]);
   // El resto de la app trabaja con el teléfono: se sustituye el alias.
   return {type,known,current,value:lid && chat && chat!==lid ? JSON.parse(JSON.stringify(value).replaceAll(lid,chat)) as unknown : value};
 }
