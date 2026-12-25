@@ -2,7 +2,7 @@
 import { useEffect,useRef,useState } from "react";
 import { AppointmentCalendar,type CalendarSlot } from "@/components/appointment-calendar";
 import { Button } from "@/components/ui/button";
-type Details={startsAt:string;endsAt:string;clinic:{name:string;address:string;timezone:string}};
+type Details={startsAt:string;endsAt:string;patientName:string;clinic:{name:string;address:string;timezone:string}};
 async function request(token:string,selection?:CalendarSlot,timezone?:string):Promise<Details>{
  const response=await fetch("/api/v1/appointment-change",{method:"POST",cache:"no-store",credentials:"omit",
   headers:{"Content-Type":"application/json"},body:JSON.stringify({token,...(selection?{change:{startsAt:selection.startUtc,tz:timezone}}:{})})});
@@ -24,8 +24,10 @@ export default function RescheduleLink(){
   request(token.current).then(setDetails).catch(e=>setMessage(e.message)).finally(()=>setPending(false));
  },[]);
  const format=(iso:string)=>new Intl.DateTimeFormat("es-ES",{timeZone:details?.clinic.timezone,dateStyle:"full",timeStyle:"short",hourCycle:"h23"}).format(new Date(iso));
- if(done)return <div role="status"><h2>Cita cambiada</h2><p>{details?.clinic.name} · {details&&format(details.startsAt)}</p><p>El enlace anterior ya no permite más cambios.</p></div>;
- return <section className="booking-panel" aria-busy={pending}>
+ const heading=<h1>{details?.patientName?`${details.patientName}, puedes cambiar tu cita`:"Puedes cambiar tu cita"}</h1>;
+ const intro=<p>Este enlace solo permite cambiar la cita asociada. Tu cita actual se conserva si el nuevo horario no está disponible.</p>;
+ if(done)return <>{heading}<div role="status"><h2>Cita cambiada</h2><p>{details?.clinic.name} · {details&&format(details.startsAt)}</p><p>El enlace anterior ya no permite más cambios.</p></div></>;
+ return <>{heading}{intro}<section className="booking-panel" aria-busy={pending}>
   {details&&<><h2>{details.clinic.name}</h2><p>{details.clinic.address}</p><p>Cita actual: <strong>{format(details.startsAt)}</strong></p><p>Se conservan los datos de tu cita. Solo eliges un nuevo día y hora.</p>
    {!blocked&&<form onSubmit={async e=>{
     e.preventDefault();if(!selected||!valid||pending)return;setPending(true);setMessage("");
@@ -42,5 +44,5 @@ export default function RescheduleLink(){
   </>}
   {!details&&pending&&<p role="status">Validando enlace…</p>}
   <p role="status" aria-live="polite" className="form-message">{message}</p>
- </section>;
+ </section></>;
 }

@@ -193,7 +193,7 @@ integration("Phase2 real HTTP + PostgreSQL transactions, no external transport",
   const change=(startsAt:string)=>({token,change:{startsAt,tz:"Europe/Madrid"}});
   const preview=await call("/appointment-change","POST",{token},"");
   expect(preview.status).toBe(200);expect(preview.headers.get("Cache-Control")).toContain("no-store");
-  expect(Object.keys(await preview.json()).sort()).toEqual(["clinic","endsAt","startsAt"]);
+  expect(Object.keys(await preview.json()).sort()).toEqual(["clinic","endsAt","patientName","startsAt"]);
   const expired=new URL(rescheduleUrl({id:a.id,version:a.version,starts_at:new Date(a.startsAt)},240,"https://fixture.invalid")).pathname.slice(3);
   expect((await call("/appointment-change","POST",{token:expired},"")).status).toBe(403);
   // A stricter current deadline and a deactivated patient revoke an otherwise valid link.

@@ -228,11 +228,12 @@ export async function rescheduleWithLink(pool:Pool,token:unknown,input?:unknown)
   const a=await repo.appointment(c,capability.id),now=await repo.clock(c);
   if(!a)fail("RESCHEDULE_LINK_INVALID",403);
   assertRescheduleCapability(capability,a,now);
-  if(!(await c.query("SELECT active FROM users WHERE id=$1",[a.patient_id])).rows[0]?.active)fail("RESCHEDULE_LINK_INVALID",403);
+  const patient=(await c.query("SELECT active,name FROM users WHERE id=$1",[a.patient_id])).rows[0];
+  if(!patient?.active)fail("RESCHEDULE_LINK_INVALID",403);
   const s=await repo.settings(c),actor:Actor={id:a.patient_id,role:"patient"};
   window(a,s,now,actor);
   // Only this small allowlisted view is ever returned; never notes, contacts or successor IDs.
-  const view=(startsAt:string,endsAt:string)=>({startsAt,endsAt,clinic:{name:s.clinic_name,address:s.clinic_address,timezone:s.timezone}});
+  const view=(startsAt:string,endsAt:string)=>({startsAt,endsAt,patientName:String(patient.name??"").trim(),clinic:{name:s.clinic_name,address:s.clinic_address,timezone:s.timezone}});
   if(!v)return view(a.starts_at.toISOString(),a.ends_at.toISOString());
   if(+a.starts_at===+new Date(v.startsAt))fail("SLOT_UNCHANGED",422);
   // Validation and mutation share the scheduling lock and transaction. Success cancels
