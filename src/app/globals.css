@@ -132,3 +132,12 @@ dialog.modal{padding:0;border:0;background:var(--panel);color:var(--foreground);
 dialog.modal.modal-wide{width:min(56rem,calc(100vw - 2rem))}
 .calendar-grid .calendar-day:disabled{cursor:not-allowed;opacity:.3;background:transparent;border-color:transparent;text-decoration:line-through}
 .calendar-grid .calendar-day-past:disabled{opacity:.18}
+
+/* Modal: baja desde arriba al abrir y vuelve a subir al cerrar. */
+@keyframes modal-slide{from{transform:translateY(-100vh)}}
+@keyframes modal-fade{from{opacity:0}}
+dialog.modal[open]{animation:modal-slide .28s ease-out}
+dialog.modal[open]::backdrop{animation:modal-fade .28s ease-out}
+dialog.modal.modal-leaving[open]{animation:modal-slide .22s ease-in reverse forwards}
+dialog.modal.modal-leaving[open]::backdrop{animation:modal-fade .22s ease-in reverse forwards}
+@media (prefers-reduced-motion:reduce){dialog.modal[open],dialog.modal[open]::backdrop{animation-duration:1ms!important}}

@@ -1,6 +1,6 @@
 "use client";
 import { showEmail,showPhone,toE164 } from "@/lib/phone";
-import { cloneElement,isValidElement,useCallback,useEffect,useId,useRef,useState,type FormEvent,type ReactNode,type ReactElement } from "react";
+import { cloneElement,isValidElement,useCallback,useEffect,useLayoutEffect,useId,useRef,useState,type FormEvent,type ReactNode,type ReactElement } from "react";
 import { Temporal } from "@js-temporal/polyfill";
 import { BellOff,CalendarCheck,ChevronLeft,ChevronRight,MessageCircle,TriangleAlert,UserX,type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -53,7 +53,18 @@ function Toast({kind,text}:{kind:ToastKind;text:string}){
 function Modal({title,onClose,children,wide=false}:{title:string;onClose:()=>void;children:ReactNode;wide?:boolean}){
  const ref=useRef<HTMLDialogElement>(null);
  useEffect(()=>{const d=ref.current;if(d&&!d.open)d.showModal();},[]);
- return <dialog ref={ref} className={wide?"modal modal-wide":"modal"} aria-label={title} onClose={onClose} onClick={e=>{if(e.target===ref.current)onClose();}}><div className="modal-body">{children}</div></dialog>;
+ // Salida animada: el modal se puede cerrar desde muchos sitios, así que al desmontarlo se anima una copia que sube.
+ useLayoutEffect(()=>{const d=ref.current;return()=>{
+  if(!d)return;
+  const host=d.closest(".admin-shell")??document.body,copy=d.cloneNode(true) as HTMLDialogElement,scroll=d.scrollTop;
+  queueMicrotask(()=>{
+   if(d.isConnected)return;
+   copy.removeAttribute("open");copy.classList.add("modal-leaving");copy.inert=true;
+   host.appendChild(copy);copy.showModal();copy.scrollTop=scroll;
+   setTimeout(()=>copy.remove(),220);
+  });
+ };},[]);
+ return <dialog ref={ref} className={wide?"modal modal-wide":"modal"} aria-label={title} onClose={onClose} onCancel={e=>{e.preventDefault();onClose();}} onClick={e=>{if(e.target===ref.current)onClose();}}><div className="modal-body">{children}</div></dialog>;
 }
 export type AdminSection="agenda"|"patients"|"holidays"|"settings";
 export function AdminPanel({section="agenda"}:{section?:AdminSection}){
