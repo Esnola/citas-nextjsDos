@@ -69,7 +69,11 @@ export async function sendWawp(request:ReturnType<typeof wawpRequest>,recipient:
     const reader=response.body?.getReader();const parts:Uint8Array[]=[];let size=0;
     if(reader)for(;;){const r=await reader.read();if(r.done)break;size+=r.value.length;
       if(size>32768){await reader.cancel();return {outcome:"unknown" as const,errorCode:"wawp_response_too_large"};}parts.push(r.value);}
-    return wawpResult(response.status,JSON.parse(Buffer.concat(parts).toString("utf8")),recipient);
+    const data:unknown=JSON.parse(Buffer.concat(parts).toString("utf8"));
+    // Tope diario de mensajes con enlace (línea en calentamiento): Wawp rechaza sin enviar, se puede reintentar.
+    if(response.status===429&&(data as {code?:unknown}|null)?.code==="DAILY_LINK_CAP_REACHED")
+      return {outcome:"rejected" as const,noEffect:true,errorCode:"wawp_daily_link_cap",retryAfterSeconds:3600};
+    return wawpResult(response.status,data,recipient);
   } catch {
     // Never log provider bodies, request URLs, credentials or patient data.
     return {outcome:"unknown" as const,errorCode:"wawp_transport_unknown"};

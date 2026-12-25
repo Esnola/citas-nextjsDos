@@ -187,10 +187,12 @@ export async function result(pool:Pool,id:string,input:unknown,hash:string,sourc
    await releaseRecipient(c,a.id);
   }else if(current){
    const now=z.object({now:z.date()}).parse((await c.query("SELECT clock_timestamp() AS now")).rows[0]).now;
-   const retry=outcome.retry&&n.attempts<n.max_attempts&&!n.cancel_requested_at;
+   // El tope diario puede durar muchas horas: cada rechazo amplía el presupuesto (máx. 48 intentos, uno por hora).
+   const maxAttempts=outcome.code==="wawp_daily_link_cap"?Math.max(n.max_attempts,Math.min(n.max_attempts+1,48)):n.max_attempts;
+   const retry=outcome.retry&&n.attempts<maxAttempts&&!n.cancel_requested_at;
    await c.query(`UPDATE notifications SET status=$2,last_error_code=$3,terminal_at=CASE WHEN $4 THEN NULL ELSE clock_timestamp() END,
-    terminal_reason=CASE WHEN $4 THEN NULL ELSE $3 END,next_attempt_at=$5,lease_expires_at=NULL WHERE id=$1`,
-    [id,n.cancel_requested_at&&outcome.state!=="unknown"?"cancelled":outcome.state,outcome.code,retry,retry?backoff(n.attempts,now,v.retryAfterSeconds):null]);
+    terminal_reason=CASE WHEN $4 THEN NULL ELSE $3 END,next_attempt_at=$5,lease_expires_at=NULL,max_attempts=$6 WHERE id=$1`,
+    [id,n.cancel_requested_at&&outcome.state!=="unknown"?"cancelled":outcome.state,outcome.code,retry,retry?backoff(n.attempts,now,v.retryAfterSeconds):null,maxAttempts]);
    // A reported result ends this invocation, including uncertainty. The SAME
    // notification stays terminal unknown; other distinct messages are not frozen.
    await releaseRecipient(c,a.id);

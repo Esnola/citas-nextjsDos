@@ -10,7 +10,7 @@ export const resultInput=correlation.extend({
 });
 export type ResultInput=z.infer<typeof resultInput>;
 // Only explicit, pre-effect refusals may be retried. HTTP codes alone prove nothing.
-const safeTransient=new Set(["rate_limited_before_send","service_unavailable_before_send"]);
+const safeTransient=new Set(["rate_limited_before_send","service_unavailable_before_send","wawp_daily_link_cap"]);
 const skipped=new Set(["invalid_chat_id","blocked_number","unsubscribed_number"]);
 const terminal=new Set(["invalid_access_token","invalid_recipient","configuration_error"]);
 export function classify(v:ResultInput){

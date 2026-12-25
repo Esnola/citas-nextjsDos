@@ -6,7 +6,7 @@ import { requireAdmin } from "@/server/identity/guards";
 import { BusinessError } from "@/server/services/errors";
 import { getNotificationHistory } from "@/server/services/notification-history";
 import { NotificationRetryForm } from "@/components/notifications/retry-form";
-import { dateLabel, deliveryLabels, kindLabels, reasonLabels, statusLabels } from "@/components/notifications/labels";
+import { dateLabel, deliveryLabels, errorLabel, kindLabels, reasonLabels, statusLabels } from "@/components/notifications/labels";
 export const metadata={title:"Notificación",description:"Notificación"};
 
 export const dynamic = "force-dynamic";
@@ -28,7 +28,7 @@ export default async function Page({params}: {params: Promise<{id: string}>}) {
       <p className="mt-4 font-semibold">{item.status === "unknown" ? "Atención: el aviso pudo enviarse. No reintentes sin revisar el riesgo de duplicado." : "La aceptación por el proveedor no acredita la entrega al destinatario."}</p>
       <dl className="mt-6 grid gap-4 sm:grid-cols-2">
         <div><dt className="text-sm text-muted">Intentos / presupuesto</dt><dd>{item.attemptCount} / {item.maxAttempts}</dd></div>
-        <div><dt className="text-sm text-muted">Último error (código)</dt><dd className="break-all">{item.lastErrorCode ?? "—"}</dd></div>
+        <div><dt className="text-sm text-muted">Último error (código)</dt><dd className="break-all">{errorLabel(item.lastErrorCode)}</dd></div>
         <div><dt className="text-sm text-muted">Programada</dt><dd>{dateLabel(item.scheduledFor)}</dd></div>
         <div><dt className="text-sm text-muted">Próximo intento</dt><dd>{dateLabel(item.nextAttemptAt)}</dd></div>
         <div><dt className="text-sm text-muted">Creación</dt><dd>{dateLabel(item.createdAt)}</dd></div>
@@ -47,7 +47,7 @@ export default async function Page({params}: {params: Promise<{id: string}>}) {
             <div><dt className="text-sm text-muted">Inicio</dt><dd>{dateLabel(attempt.startedAt)}</dd></div>
             <div><dt className="text-sm text-muted">Autorizado</dt><dd>{dateLabel(attempt.authorizedAt)}</dd></div>
             <div><dt className="text-sm text-muted">Finalizado</dt><dd>{dateLabel(attempt.finishedAt)}</dd></div>
-            <div><dt className="text-sm text-muted">Error</dt><dd className="break-all">{attempt.errorCode ?? "—"}</dd></div>
+            <div><dt className="text-sm text-muted">Error</dt><dd className="break-all">{errorLabel(attempt.errorCode)}</dd></div>
           </dl>
         </li>)}
       </ol>}

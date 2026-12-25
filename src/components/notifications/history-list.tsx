@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import type { NotificationHistoryPage } from "@/server/services/notification-history";
-import { dateLabel, kindLabels, statusLabels } from "./labels";
+import { dateLabel, errorLabel, kindLabels, statusLabels } from "./labels";
 // Medianoche en hora de Madrid para una fecha AAAA-MM-DD, con el desfase de ese día (invierno +01:00, verano +02:00).
 function madridMidnight(day: string) {
   const hour = new Intl.DateTimeFormat("en-GB", {timeZone: "Europe/Madrid", hour: "2-digit", minute: "2-digit", hour12: false});
@@ -88,7 +88,7 @@ export function NotificationHistoryList() {
                 {item.status === "unknown" && <p className="mt-2 font-semibold">Atención: pudo enviarse. Reintentar puede duplicarlo.</p>}
               </div>
               <dl><dt className="text-sm text-muted">Intentos / presupuesto</dt><dd className="tabular-nums">{item.attempts} / {item.maxAttempts}</dd>
-                <dt className="mt-2 text-sm text-muted">Último error</dt><dd className="break-all">{item.lastErrorCode ?? "—"}</dd>
+                <dt className="mt-2 text-sm text-muted">Último error</dt><dd className="break-all">{errorLabel(item.lastErrorCode)}</dd>
               </dl>
               <div className="min-w-0"><p className="text-sm text-muted">Creada: {dateLabel(item.createdAt)}</p>
                 <p className="text-sm text-muted">Programada: {dateLabel(item.scheduledFor)}</p>
