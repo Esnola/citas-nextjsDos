@@ -35,7 +35,7 @@ export async function receiveReply(pool:Pool,value:unknown){
     WHERE s.id=1 AND n.channel='whatsapp' AND n.kind IN ('confirmation','reschedule','reminder') AND n.accepted_at IS NOT NULL
       AND a.status='confirmed' AND a.starts_at>clock_timestamp() AND ($2::boolean OR n.recipient=$1)
     ORDER BY n.accepted_at DESC LIMIT 1`,[reply.phone,dev])).rows[0];
-  if(!n)return null;
+  if(!n){console.log("wawp respuesta sin cita a la que aplicar");return null;}
   if(!e.NOTIFICATIONS_ENABLED && !e.TEST_PHONE_ALLOWLIST.includes(n.recipient))return {ignored:true};
   // Wawp repite avisos: la misma elección no se contesta dos veces en 10 minutos.
   const c=await pool.connect();
@@ -51,7 +51,11 @@ export async function receiveReply(pool:Pool,value:unknown){
   // Fuera de producción nunca se escribe a pacientes reales.
   const to=e.APP_ENV!=="production"?e.DESARROLLO_PHONE:n.recipient as string;
   if(!to)return {ignored:true};
-  const say=(message:string)=>sendWawp(textRequest(to,message),to);
+  const say=async(message:string)=>{
+    const result=await sendWawp(textRequest(to,message),to);
+    console.log("wawp contestación",result.outcome,result.errorCode??"");
+    return result;
+  };
   if(!current){await say("Esa cita ya ha cambiado o ha pasado. Si necesitas algo, contacta con la clínica.");return {processed:true};}
   if(reply.choice==="1"){
     await pool.query("UPDATE appointments SET patient_confirmed_at=clock_timestamp(),reschedule_requested_at=NULL WHERE id=$1",[n.appointment]);
