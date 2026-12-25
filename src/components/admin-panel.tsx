@@ -225,13 +225,13 @@ export function AdminPanel({section="agenda"}:{section?:AdminSection}){
     {!booked&&!holiday&&<p>No hay citas en este día.</p>}
     {blocks.filter(b=>b!==holiday).map(b=><article key={b.id} className="notice"><strong>Bloqueo</strong><p>{fmt(b.startsAt)} — {fmt(b.endsAt)}</p><p>{b.reason}</p><Button variant="secondary" disabled={busy} onClick={()=>void run(async()=>{await request("time-off/"+b.id,"DELETE");await refresh();})}>Retirar bloqueo</Button></article>)}
    </section>;})}
-   {selected&&<Modal title="Detalle de cita" onClose={()=>{setSelected(null);setRescheduleSlot(null);setError("");}} wide><section ref={detailRef} className="booking-panel"><h2>Cita de {selected.patientName}</h2><p>{fmt(selected.startsAt)}</p><p>{[showEmail(selected.email),showPhone(selected.phoneE164)].filter(Boolean).join(" · ")}</p>{selected.status==="confirmed"&&(selected.rescheduleRequestedAt?<p role="status">Cambio solicitado por WhatsApp el {fmt(selected.rescheduleRequestedAt)}. Revisa la cita con el paciente antes de reprogramar.</p>:selected.patientConfirmedAt?<p>Asistencia confirmada por WhatsApp el {fmt(selected.patientConfirmedAt)}.</p>:null)}<p>Notas del paciente: {selected.patientNotes||"Sin notas"}</p>
+   {selected&&<Modal title="Detalle de cita" onClose={()=>{setSelected(null);setRescheduleSlot(null);setError("");}} wide><section ref={detailRef} className="booking-panel"><h2>Cita de {selected.patientName}</h2><p>{fmt(selected.startsAt)}</p><p>{[showEmail(selected.email),showPhone(selected.phoneE164)].filter(Boolean).join(" · ")}</p>{selected.status==="confirmed"&&(selected.rescheduleRequestedAt?<p role="status">Cambio solicitado por WhatsApp el {fmt(selected.rescheduleRequestedAt)}. Revisa la cita con el paciente antes de reprogramar.</p>:selected.patientConfirmedAt?<p>Asistencia confirmada por WhatsApp el {fmt(selected.patientConfirmedAt)}.</p>:null)}
     {selected.status==="confirmed"&&new Date(selected.startsAt)<=new Date()&&<p role="status">Esta cita ya ha pasado: no se puede cambiar ni cancelar.</p>}
     {selected.status==="confirmed"&&new Date(selected.startsAt)>new Date()&&<><form onSubmit={submit(async()=>{
      if(!rescheduleSlot||!rescheduleValid)throw new Error("Elige un día y una hora disponibles.");
      try{await request(`appointments/${selected.id}/reschedule`,"POST",{startsAt:rescheduleSlot.startUtc,tz:zone});setSelected(null);setRescheduleSlot(null);setCalendarRevision(n=>n+1);await refresh();}
      catch(e){setRescheduleSlot(null);setCalendarRevision(n=>n+1);throw e;}
-    })}><h3>Cambiar día y hora</h3><p>La cita actual se conserva si el nuevo horario ya no está disponible.</p>
+    })}>
      <AppointmentCalendar key={selected.id+":"+zone} timezone={zone} value={rescheduleSlot} onChange={setRescheduleSlot} onValidityChange={setRescheduleValid} disabled={busy} refreshKey={calendarRevision}/>
      {rescheduleSlot&&<p className="selection">Nuevo horario: <strong>{rescheduleSlot.labelLocal}</strong></p>}
      <Button disabled={busy||!rescheduleSlot||!rescheduleValid}>Reprogramar cita</Button></form>
