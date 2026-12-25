@@ -65,6 +65,6 @@ export async function receiveReply(pool:Pool,value:unknown){
   if(!current){await say(`${hello}\nesa cita ya ha cambiado o ha pasado. Si necesitas algo, contacta con ${n.clinic}.`);return {processed:true};}
   const sent=await say(`${hello}\naquí puedes cambiar tu cita en ${n.clinic}: ${rescheduleUrl({id:n.appointment,version:n.version,starts_at:n.starts_at},n.hours)}`);
   // Si el enlace no sale (tope diario de enlaces), va el código con los pasos, sin enlace.
-  if(sent.outcome!=="accepted")await say(`${hello}\npara cambiar tu cita en ${n.clinic}:\n1. Entra en la web de ${n.clinic} y abre «Cambiar cita con un código».\n2. Escribe este código: ${appointmentCode({id:n.appointment,version:n.version})}\n3. Elige el nuevo día y hora.\n\nEl código vale ${CODE_MINUTES} minutos. Si caduca, responde 1 y te enviamos otro.`);
+  if(sent.outcome!=="accepted")await say(`${hello}\npara cambiar tu cita en ${n.clinic}:\n1. Entra en la web de ${n.clinic} y abre «Cambiar cita con un código».\n2. Escribe este código: ${appointmentCode({id:n.appointment,version:n.version})}\n3. Elige el nuevo día y hora.\n\nCódigo válido durante ${CODE_MINUTES} minutos. Si caduca, responde 1 y te enviamos otro.`);
   return {processed:true};
 }
