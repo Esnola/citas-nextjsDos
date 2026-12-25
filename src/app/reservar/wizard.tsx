@@ -1,7 +1,6 @@
 "use client";
 import { showPhone } from "@/lib/phone";
 import { useEffect,useRef,useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { AppointmentCalendar,type CalendarSlot } from "@/components/appointment-calendar";
@@ -61,6 +60,6 @@ export default function BookingWizard({enabled,channels,rescheduleId,clinicTimez
    <p className="muted">Al confirmar se guardará la cita y se programarán los avisos configurados. Los cambios dependen del plazo establecido por la clínica.</p>
    <div className="actions"><Button type="button" variant="secondary" onClick={()=>setStep(1)}>Volver</Button><Button type="submit" disabled={pending||!enabled}>{pending?"Confirmando…":rescheduleId?"Confirmar cambio":"Confirmar cita"}</Button></div>
   </form>}
-  <p role="status" aria-live="polite" className="form-message">{message}</p><Link href="/mis-citas" className="subtle-link">Ir a mis citas</Link>
+  <p role="status" aria-live="polite" className="form-message">{message}</p>
  </section>;
 }
