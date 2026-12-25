@@ -266,7 +266,7 @@ export function AdminPanel({section="agenda"}:{section?:AdminSection}){
    </form></section>}
   {section==="holidays"&&<section className="booking-panel"><h2>Festivos marcados</h2>
    {!holidayGroups.length&&<p className="muted">No hay festivos próximos.</p>}
-   {holidayGroups.map(([key,blocks])=><article key={key} className="notice"><strong>{holidayDates(blocks[0])}</strong>{blocks[0].reason&&<p>{blocks[0].reason}</p>}<Button variant="secondary" disabled={busy} onClick={()=>void run(async()=>{for(const b of blocks)await request("time-off/"+b.id,"DELETE");await Promise.all([refresh(),loadHolidays()]);})}>Quitar</Button></article>)}
+      <div className="holiday-grid">{holidayGroups.map(([key,blocks])=><article key={key} className="notice"><strong>{holidayDates(blocks[0])}</strong>{blocks[0].reason&&<p>{blocks[0].reason}</p>}<Button variant="secondary" disabled={busy} onClick={()=>void run(async()=>{for(const b of blocks)await request("time-off/"+b.id,"DELETE");await Promise.all([refresh(),loadHolidays()]);})}>Quitar</Button></article>)}</div>
   </section>}
   {section==="patients"&&<section><h2>Pacientes</h2><div className="booking-panel patient-toolbar">
    <div className="patient-search"><label htmlFor="patient-search">Buscar paciente</label><div className="patient-search-input"><input id="patient-search" value={patientQ} onChange={e=>setPatientQ(e.target.value)} placeholder="Nombre, correo o teléfono" maxLength={100}/>{patientQ&&<button type="button" aria-label="Limpiar filtro de pacientes" onClick={()=>setPatientQ("")}>×</button>}</div></div>
