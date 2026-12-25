@@ -11,17 +11,32 @@ function at(value:unknown,path:string):unknown {
 }
 const str=(v:unknown,max=256)=>typeof v==="string" && v ? v.replaceAll("\u0000","").slice(0,max) : undefined;
 
+// WhatsApp identifica muchos chats con un alias «@lid» en vez del teléfono.
+// Public contract: https://api.wawp.net/en/docs (GET /v2/lids/{lid}).
+async function phoneChat(lid:string):Promise<string|undefined> {
+  try {
+    const q=new URLSearchParams({instance_id:env().WAWP_INSTANCE_ID,access_token:env().WAWP_ACCESS_TOKEN});
+    const response=await fetch(`https://api.wawp.net/v2/lids/${lid}?${q}`,
+      {redirect:"error",cache:"no-store",signal:AbortSignal.timeout(5000)});
+    if(!response.ok){await response.body?.cancel();return undefined;}
+    const pn=str(at(await response.json(),"pn"));
+    return pn && /^[1-9]\d{7,14}@c\.us$/.test(pn) ? pn : undefined;
+  } catch { return undefined; } // Never log: the URL carries the token.
+}
+
 export async function logWawp(pool:Pool,value:unknown) {
   const instance=at(value,"instance_id");
-  if(instance!==undefined && String(instance)!==env().WAWP_INSTANCE_ID)return {type:"",known:false};
+  if(instance!==undefined && String(instance)!==env().WAWP_INSTANCE_ID)return {type:"",known:false,value};
   const type=str(at(value,"event"),64)??"unknown";
   const m=at(value,"payload")??at(value,"data");
   const id=str(at(m,"id"))??str(at(m,"id._serialized"));
   const fromMe=at(m,"fromMe")??at(m,"id.fromMe")??(id?.startsWith("true_")?true:id?.startsWith("false_")?false:undefined);
-  const chat=str(fromMe ? at(m,"to") : at(m,"from"))??str(at(m,"id.remote"))??id?.split("_")[1];
+  const raw=str(fromMe ? at(m,"to") : at(m,"from"))??str(at(m,"id.remote"))??id?.split("_")[1];
+  const lid=raw && /^\d{5,20}@lid$/.test(raw) ? raw : undefined;
+  const chat=(lid && await phoneChat(lid))||raw;
   const phone=/^([1-9]\d{7,14})@c\.us$/.exec(chat??"")?.[1];
   const known=!!phone && !!(await pool.query(
-    "SELECT 1 FROM conversations WHERE provider_chat_id=$1 UNION ALL SELECT 1 FROM users WHERE phone_e164=$2 LIMIT 1",
+    "SELECT 1 FROM conversations WHERE provider_chat_id=$1 UNION ALL SELECT 1 FROM users WHERE phone_e164=$2 UNION ALL SELECT 1 FROM notifications WHERE recipient=$2 LIMIT 1",
     [chat,"+"+phone])).rowCount;
   const entry={event:type,chat,fromMe,messageId:id,ack:at(m,"ack"),ackName:str(at(m,"ackName"),32),
     messageType:str(at(m,"type"),64),timestamp:at(m,"timestamp"),sessionStatus:str(at(m,"status"),64),
@@ -29,5 +44,6 @@ export async function logWawp(pool:Pool,value:unknown) {
   const hash=createHash("sha256").update(JSON.stringify(value)??"").digest("hex");
   await pool.query(`INSERT INTO integration_inbox(source,event_id,body_hash,type,result,http_status)
     VALUES('wawp-log',$1,$1,$2,$3,200) ON CONFLICT(source,event_id) DO NOTHING`,[hash,type,entry]);
-  return {type,known};
+  // El resto de la app trabaja con el teléfono: se sustituye el alias.
+  return {type,known,value:lid && chat && chat!==lid ? JSON.parse(JSON.stringify(value).replaceAll(lid,chat)) as unknown : value};
 }

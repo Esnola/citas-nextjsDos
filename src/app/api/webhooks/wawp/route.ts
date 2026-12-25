@@ -7,12 +7,12 @@ import { wakeDispatcher } from "@/server/services/notification-wakeup";
 export const runtime="nodejs";
 export function POST(req:Request){return handle(async()=>{
   const value=await authenticatedWawpBody(req);
-  const {type,known}=await logWawp(db(),value); // Primero se registra todo.
+  const {type,known,value:withPhone}=await logWawp(db(),value); // Primero se registra todo.
   // Los acuses actualizan la entrega. Los mensajes solo entran en la app (y
   // disparan respuestas o cambios de cita) si la recepción está activada.
   const process=type==="message.ack" ? known :
     (type==="message" || type==="message.any") && known && env().WHATSAPP_INBOUND_ENABLED;
-  const result=process ? await receiveWawp(db(),value) : {logged:true};
+  const result=process ? await receiveWawp(db(),withPhone) : {logged:true};
   wakeDispatcher(); // Enqueued ACK replies still pass outbox, consent and allowlist.
   return json(result);
 });}
