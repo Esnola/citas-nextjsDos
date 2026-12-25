@@ -87,13 +87,15 @@ export async function authenticatedWawpBody(req:Request) {
   const reader=req.body?.getReader();if(!reader)fail("VALIDATION_ERROR",422);
   const parts:Uint8Array[]=[];let size=0;
   for(;;){const r=await reader.read();if(r.done)break;size+=r.value.length;
-    if(size>32768){await reader.cancel();fail("PAYLOAD_TOO_LARGE",413);}parts.push(r.value);}
+    if(size>262144){await reader.cancel();fail("PAYLOAD_TOO_LARGE",413);}parts.push(r.value);}
   return JSON.parse(Buffer.concat(parts).toString("utf8")) as unknown;
 }
 export async function receiveWawp(pool:Pool,value:unknown) {
-  if(!env().WHATSAPP_INBOUND_ENABLED)fail("WHATSAPP_INBOUND_GATE_CLOSED",503);
   const normalized=normalizeWawp(value);
-  if(normalized.kind==="message")return importConversations(pool,normalized.input,digest(normalized.input));
+  if(normalized.kind==="message") {
+    if(!env().WHATSAPP_INBOUND_ENABLED)fail("WHATSAPP_INBOUND_GATE_CLOSED",503);
+    return importConversations(pool,normalized.input,digest(normalized.input));
+  }
   return transact(pool,async c=>{
     // Same agenda-first order as send/result/import. ACK never changes a booking.
     await c.query("SELECT pg_advisory_xact_lock(731042,1)");
