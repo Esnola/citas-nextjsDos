@@ -107,6 +107,7 @@ export async function saveWorkingHours(pool:Pool,actor:Actor,input:unknown,heade
  });
 }
 export async function timeOff(pool:Pool,actor:Actor,input:unknown){admin(actor);const v=range.parse(input);return {items:(await pool.query('SELECT id,resource_id AS "resourceId",starts_at AS "startsAt",ends_at AS "endsAt",reason FROM time_off WHERE starts_at<$2 AND ends_at>$1 AND ($3::uuid IS NULL OR resource_id=$3) ORDER BY starts_at,id LIMIT 2001',[v.from,v.to,v.resourceId??null])).rows};}
+export async function upcomingTimeOff(pool:Pool,actor:Actor){admin(actor);return {items:(await pool.query('SELECT id,resource_id AS "resourceId",starts_at AS "startsAt",ends_at AS "endsAt",reason FROM time_off WHERE ends_at>clock_timestamp() ORDER BY starts_at,id LIMIT 500')).rows};}
 export async function removeTimeOff(pool:Pool,actor:Actor,id:string){admin(actor);uuid.parse(id);return transaction(pool,async c=>{await c.query("DELETE FROM time_off WHERE id=$1",[id]);await repo.audit(c,actor.id,"time_off.removed",id,"time_off");});}
 
 function sign(v:string,secret:string){return createHmac("sha256",secret).update(v).digest("base64url");}

@@ -34,7 +34,7 @@ async function route(req:Request,ctx:Context){
    if(method==="PUT")return etag(await admin.saveRules(pool,actor,input,ver()));
   }
   if(path==="time-off"){
-   if(method==="GET")return api.json(await admin.timeOff(pool,actor,q));
+   if(method==="GET")return api.json(q.from?await admin.timeOff(pool,actor,q):await admin.upcomingTimeOff(pool,actor));
    if(method==="POST")return api.json(await blockTime(pool,actor,input,api.key(req)),201);
   }
   if(s[0]==="time-off"&&s.length===2&&method==="DELETE"){await admin.removeTimeOff(pool,actor,s[1]);return new Response(null,{status:204});}

@@ -180,6 +180,12 @@ export function AdminPanel({section="agenda"}:{section?:AdminSection}){
    setToast(!notify?{kind:"silent",text:"Cita cambiada sin enviar WhatsApp"}:r.notifications?.some((n:{kind:string})=>n.kind==="reschedule")?{kind:"sent",text:`Cita cambiada. WhatsApp en camino a ${appointment.patientName}`}:{kind:"warning",text:`Cita cambiada. ${appointment.patientName} no tiene WhatsApp activado: no se le avisa`});setMessage(" ");
   });
  };
+ // Festivos ya marcados: una línea por fecha aunque haya varios sillones.
+ const [holidays,setHolidays]=useState<Block[]>([]);
+ const loadHolidays=useCallback(async()=>{setHolidays((await request("time-off")).items);},[]);
+ useEffect(()=>{if(section==="holidays")void loadHolidays().catch(e=>setError(e.message));},[section,loadHolidays]);
+ const holidayGroups=[...holidays.reduce((groups,b)=>{const key=`${b.startsAt}|${b.endsAt}|${b.reason??""}`;return groups.set(key,[...(groups.get(key)??[]),b]);},new Map<string,Block[]>()).entries()];
+ const holidayDates=(b:Block)=>{const start=local(b.startsAt,zone),end=local(b.endsAt,zone);if(!start.endsWith("00:00")||!end.endsWith("00:00"))return `${fmt(b.startsAt)} — ${fmt(b.endsAt)}`;const first=start.slice(0,10),last=Temporal.PlainDate.from(end.slice(0,10)).subtract({days:1}).toString();return first===last?dayTitle(first):`${dayTitle(first)} — ${dayTitle(last)}`;};
  const openManual=(initial:Patient|null)=>{setManualPrefill(initial);setManualSlot(null);setError("");setMessage("");setManualOpen(true);};
  const closeManual=()=>{setManualOpen(false);setError("");};
  const submit=(fn:(data:FormData)=>Promise<void>)=>(e:FormEvent<HTMLFormElement>)=>{e.preventDefault();const data=new FormData(e.currentTarget);void run(()=>fn(data));};
@@ -255,9 +261,13 @@ export function AdminPanel({section="agenda"}:{section?:AdminSection}){
     <div className="actions"><Button type="button" disabled={busy} onClick={()=>applyMove(true)}>Enviar WhatsApp</Button><Button type="button" variant="secondary" autoFocus disabled={busy} onClick={()=>applyMove(false)}>No enviar</Button></div>
    </div>
   </Modal>}
-  {section==="holidays"&&<section className="booking-panel"><h2>Añadir festivo</h2><form onSubmit={submit(async d=>{await request("time-off","POST",{resourceIds:resources.map(r=>r.id),startsAt:dayStart(text(d,"startsAt"),zone),endsAt:dayStart(Temporal.PlainDate.from(text(d,"endsAt")||text(d,"startsAt")).add({days:1}).toString(),zone),reason:text(d,"reason")});await refresh();})}>
+  {section==="holidays"&&<section className="booking-panel"><h2>Añadir festivo</h2><form onSubmit={submit(async d=>{await request("time-off","POST",{resourceIds:resources.map(r=>r.id),startsAt:dayStart(text(d,"startsAt"),zone),endsAt:dayStart(Temporal.PlainDate.from(text(d,"endsAt")||text(d,"startsAt")).add({days:1}).toString(),zone),reason:text(d,"reason")});await Promise.all([refresh(),loadHolidays()]);})}>
     <div className="field-row"><Field label="Inicio"><input name="startsAt" type="date" required/></Field><Field label="Fin (opcional)"><input name="endsAt" type="date"/></Field></div><Field label="Motivo interno"><input name="reason" maxLength={500}/></Field><Button disabled={busy}>Añadir festivo</Button>
    </form></section>}
+  {section==="holidays"&&<section className="booking-panel"><h2>Festivos marcados</h2>
+   {!holidayGroups.length&&<p className="muted">No hay festivos próximos.</p>}
+   {holidayGroups.map(([key,blocks])=><article key={key} className="notice"><strong>{holidayDates(blocks[0])}</strong>{blocks[0].reason&&<p>{blocks[0].reason}</p>}<Button variant="secondary" disabled={busy} onClick={()=>void run(async()=>{for(const b of blocks)await request("time-off/"+b.id,"DELETE");await Promise.all([refresh(),loadHolidays()]);})}>Quitar</Button></article>)}
+  </section>}
   {section==="patients"&&<section><h2>Pacientes</h2><div className="booking-panel patient-toolbar">
    <div className="patient-search"><label htmlFor="patient-search">Buscar paciente</label><div className="patient-search-input"><input id="patient-search" value={patientQ} onChange={e=>setPatientQ(e.target.value)} placeholder="Nombre, correo o teléfono" maxLength={100}/>{patientQ&&<button type="button" aria-label="Limpiar filtro de pacientes" onClick={()=>setPatientQ("")}>×</button>}</div></div>
    <Button variant="secondary" onClick={()=>{setPatient(null);setPatientChannels(noChannels);setHistory([]);setHistoryCursor(null);setError("");setPatientOpen(true);}}>Nuevo paciente</Button>
