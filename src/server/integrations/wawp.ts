@@ -30,16 +30,16 @@ export async function wawpOwnPhone(c:Pick<WawpConfig,"instanceId"|"accessToken">
   }catch{return null;} // No provider errors, tokens or identity in logs.
 }
 // El aviso va sin enlace (Wawp limita los mensajes con enlace): el paciente elige en el menú
-// «Ver opciones» o, si su WhatsApp no lo muestra, responde 1 o 2.
+// «Ver opciones» o, si su WhatsApp no lo muestra, responde 1.
 const askHeading:Record<string,string>={confirmation:"Cita confirmada",reschedule:"Cita cambiada",reminder:"Recordatorio de cita"};
 function askReply(kind:string,v:Record<string,unknown>){
   const heading=askHeading[kind];
   if(!heading || !v.appointmentId || !v.dateLabel || !v.timeLabel)return null;
   return {title:heading,
-    description:`${v.patientName}, el ${v.dateLabel} a las ${v.timeLabel} en ${v.clinicName}.\n\nToca «Ver opciones». Si no ves el botón, responde 1 para confirmar o 2 para cambiarla.`.slice(0,999),
+    description:`${v.patientName}, el ${v.dateLabel} a las ${v.timeLabel} en ${v.clinicName}.\n\nToca «Ver opciones». Si no ves el botón, responde 1 para cambiarla.`.slice(0,999),
     footer:String(v.clinicName).slice(0,60),button:"Ver opciones",
     // Los títulos son los que reconoce la respuesta (wawp-reply.ts).
-    sections:[{title:"Tu cita",rows:[{title:"Confirmar asistencia",rowId:"confirmar"},{title:"Cambiar cita",rowId:"cambiar"}]}]};
+    sections:[{title:"Tu cita",rows:[{title:"Cambiar cita",rowId:"cambiar"}]}]};
 }
 type Dispatch = {recipient:string;kind:string;rendered?:unknown;variables:Record<string,unknown>};
 // Same native list contract as citaswawp and phase4b protocol.wawp. No fallback
@@ -51,7 +51,7 @@ export function wawpRequest(d:Dispatch,c:WawpConfig) {
   const ask=askReply(d.kind,d.variables);
   if(ask)return {path:"/v2/send/list",body:{
     instance_id:c.instanceId,access_token:c.accessToken,chatId:d.recipient.slice(1)+"@c.us",message:ask,
-  },templateVersion:"menu-v1"};
+  },templateVersion:"menu-v2"};
   const message=rendered.message;
   if(message.length>999)throw new Error("TEMPLATE_TOO_LONG");
   const l=rendered?.list;
