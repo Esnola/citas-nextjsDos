@@ -14,6 +14,8 @@ export function readReply(value:unknown){
   const body=at(m,"body"),from=at(m,"from");
   const choice=typeof body==="string"?/^\s*([12])\s*[.)]?\s*$/.exec(body)?.[1]:undefined;
   const phone=typeof from==="string"?/^([1-9]\d{7,14})@c\.us$/.exec(from)?.[1]:undefined;
+  if(at(m,"fromMe")!==true)console.log("wawp entrante",typeof body,choice?"es-1-o-2":"otro-texto",
+    typeof from==="string"?from.split("@")[1]??"sin-arroba":typeof from,typeof at(m,"fromMe"));
   return choice && phone && at(m,"fromMe")===false ? {phone:"+"+phone,choice} : null;
 }
 function textRequest(recipient:string,message:string):ReturnType<typeof wawpRequest>{

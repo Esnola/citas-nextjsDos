@@ -9,6 +9,8 @@ export const runtime="nodejs";
 export function POST(req:Request){return handle(async()=>{
   const value=await authenticatedWawpBody(req);
   const {type,known,current,value:withPhone}=await readWawp(db(),value); // Aviso de cualquier número.
+  // Diagnóstico sin datos personales: qué aviso llega y de qué línea.
+  console.log("wawp hook",type,current?"linea-actual":"otra-linea");
   // «1» confirma y «2» pide el cambio. Funciona aunque la recepción general esté apagada.
   if((type==="message" || type==="message.any") && current){
     const answered=await receiveReply(db(),withPhone);
