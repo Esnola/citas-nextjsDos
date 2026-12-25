@@ -68,7 +68,6 @@ export function AdminPanel({section="agenda"}:{section?:AdminSection}){
  const [message,setMessage]=useState(""),[error,setError]=useState(""),[busy,setBusy]=useState(false),[realtime,setRealtime]=useState(false),[selected,setSelected]=useState<Appointment|null>(null);
  const [rescheduleSlot,setRescheduleSlot]=useState<CalendarSlot|null>(null),[manualSlot,setManualSlot]=useState<CalendarSlot|null>(null),[calendarRevision,setCalendarRevision]=useState(0);
  const [rescheduleValid,setRescheduleValid]=useState(false),[manualValid,setManualValid]=useState(false);
- const [rescheduleOpen,setRescheduleOpen]=useState(false);
  const [patients,setPatients]=useState<Patient[]>([]),[patient,setPatient]=useState<Patient|null>(null),[history,setHistory]=useState<Appointment[]>([]),[patientQ,setPatientQ]=useState(""),[patientCursor,setPatientCursor]=useState<string|null>(null),[historyCursor,setHistoryCursor]=useState<string|null>(null),[patientOpen,setPatientOpen]=useState(false),[patientPending,setPatientPending]=useState(0),[patientChannels,setPatientChannels]=useState<PatientChannels>(noChannels);
  const [patientLoading,setPatientLoading]=useState(false);
  const [toast,setToast]=useState<{kind:ToastKind;text:string}|null>(null);
@@ -217,28 +216,27 @@ export function AdminPanel({section="agenda"}:{section?:AdminSection}){
     if(view==="week"&&!opening&&!holiday&&!booked)return null;
     return <section key={day} className="agenda-day">
     {holiday?<div className="agenda-holiday"><h3>{dayTitle(day)}</h3><strong>Festivo</strong>{holiday.reason&&<span>{holiday.reason}</span>}</div>:<><h3>{dayTitle(day)}</h3><p className="muted">{opening||"Sin horario de apertura"}</p></>}
-    {(!holiday||booked)&&<AgendaGrid day={day} step={settings?.durationMinutes??30} hours={agenda.hours} appointments={agenda.appointments} blocks={agenda.blocks} local={iso=>local(iso,zone)} onSelect={a=>{setSelected(a);setRescheduleSlot(null);setRescheduleOpen(false);}} dragging={dragging} onDrag={setDragging} onMove={(appointment,target)=>setMove({appointment,target})} earliest={()=>local(new Date(Date.now()+(settings?.minNoticeMinutes??0)*60000).toISOString(),zone).replace(" ","T").slice(0,16)} onNew={target=>{setError("");setMessage("");setNewSlot(target);}} now={()=>local(new Date().toISOString(),zone).replace(" ","T").slice(0,16)}/>}
+    {(!holiday||booked)&&<AgendaGrid day={day} step={settings?.durationMinutes??30} hours={agenda.hours} appointments={agenda.appointments} blocks={agenda.blocks} local={iso=>local(iso,zone)} onSelect={a=>{setSelected(a);setRescheduleSlot(null);setError("");setMessage("");}} dragging={dragging} onDrag={setDragging} onMove={(appointment,target)=>setMove({appointment,target})} earliest={()=>local(new Date(Date.now()+(settings?.minNoticeMinutes??0)*60000).toISOString(),zone).replace(" ","T").slice(0,16)} onNew={target=>{setError("");setMessage("");setNewSlot(target);}} now={()=>local(new Date().toISOString(),zone).replace(" ","T").slice(0,16)}/>}
     {!booked&&!holiday&&<p>No hay citas en este día.</p>}
     {blocks.filter(b=>b!==holiday).map(b=><article key={b.id} className="notice"><strong>Bloqueo</strong><p>{fmt(b.startsAt)} — {fmt(b.endsAt)}</p><p>{b.reason}</p><Button variant="secondary" disabled={busy} onClick={()=>void run(async()=>{await request("time-off/"+b.id,"DELETE");await refresh();})}>Retirar bloqueo</Button></article>)}
    </section>;})}
-   {selected&&<section ref={detailRef} className="booking-panel" aria-label="Detalle de cita"><h2>Cita de {selected.patientName}</h2><p>{fmt(selected.startsAt)} · <AppointmentStatusBadge status={selected.status}/></p><p>{[showEmail(selected.email),showPhone(selected.phoneE164)].filter(Boolean).join(" · ")}</p>{selected.status==="confirmed"&&(selected.rescheduleRequestedAt?<p role="status">Cambio solicitado por WhatsApp el {fmt(selected.rescheduleRequestedAt)}. Revisa la cita con el paciente antes de reprogramar.</p>:selected.patientConfirmedAt?<p>Asistencia confirmada por WhatsApp el {fmt(selected.patientConfirmedAt)}.</p>:null)}<p>Notas del paciente: {selected.patientNotes||"Sin notas"}</p>
+   {selected&&<Modal title="Detalle de cita" onClose={()=>{setSelected(null);setRescheduleSlot(null);setError("");}} wide><section ref={detailRef} className="booking-panel"><h2>Cita de {selected.patientName}</h2><p>{fmt(selected.startsAt)} · <AppointmentStatusBadge status={selected.status}/></p><p>{[showEmail(selected.email),showPhone(selected.phoneE164)].filter(Boolean).join(" · ")}</p>{selected.status==="confirmed"&&(selected.rescheduleRequestedAt?<p role="status">Cambio solicitado por WhatsApp el {fmt(selected.rescheduleRequestedAt)}. Revisa la cita con el paciente antes de reprogramar.</p>:selected.patientConfirmedAt?<p>Asistencia confirmada por WhatsApp el {fmt(selected.patientConfirmedAt)}.</p>:null)}<p>Notas del paciente: {selected.patientNotes||"Sin notas"}</p>
     <form onSubmit={submit(async d=>{await request("appointments/"+selected.id,"PATCH",{...(text(d,"status")?{status:text(d,"status")}:{})},selected.version);setSelected(null);await refresh();})}>
      <Field label="Estado final (solo tras el inicio)"><select name="status"><option value="">Sin cambio</option><option value="completed">{appointmentStatuses.completed.label}</option><option value="no_show">{appointmentStatuses.no_show.label}</option></select></Field><Button disabled={busy}>Guardar detalle</Button>
     </form>
     {selected.status==="confirmed"&&new Date(selected.startsAt)<=new Date()&&<p role="status">Esta cita ya ha pasado: no se puede cambiar ni cancelar.</p>}
-    {selected.status==="confirmed"&&new Date(selected.startsAt)>new Date()&&<>{selected.phoneE164&&<Button asChild><a href={whatsappLink(selected,settings?.clinicName??"",zone)} target="_blank" rel="noopener noreferrer"><MessageCircle aria-hidden="true" size={18}/>Enviar por WhatsApp</a></Button>}<Button type="button" variant="secondary" onClick={()=>{setRescheduleSlot(null);setError("");setMessage("");setRescheduleOpen(true);}}>Cambiar día y hora</Button>
-    {rescheduleOpen&&<Modal title="Cambiar día y hora" onClose={()=>{setRescheduleOpen(false);setRescheduleSlot(null);setError("");}} wide><form className="booking-panel" onSubmit={submit(async()=>{
+    {selected.status==="confirmed"&&new Date(selected.startsAt)>new Date()&&<>{selected.phoneE164&&<Button asChild><a href={whatsappLink(selected,settings?.clinicName??"",zone)} target="_blank" rel="noopener noreferrer"><MessageCircle aria-hidden="true" size={18}/>Enviar por WhatsApp</a></Button>}<form onSubmit={submit(async()=>{
      if(!rescheduleSlot||!rescheduleValid)throw new Error("Elige un día y una hora disponibles.");
-     try{await request(`appointments/${selected.id}/reschedule`,"POST",{startsAt:rescheduleSlot.startUtc,tz:zone});setSelected(null);setRescheduleOpen(false);setRescheduleSlot(null);setCalendarRevision(n=>n+1);await refresh();}
+     try{await request(`appointments/${selected.id}/reschedule`,"POST",{startsAt:rescheduleSlot.startUtc,tz:zone});setSelected(null);setRescheduleSlot(null);setCalendarRevision(n=>n+1);await refresh();}
      catch(e){setRescheduleSlot(null);setCalendarRevision(n=>n+1);throw e;}
     })}><h3>Cambiar día y hora</h3><p>La cita actual se conserva si el nuevo horario ya no está disponible.</p>
      <AppointmentCalendar key={selected.id+":"+zone} timezone={zone} value={rescheduleSlot} onChange={setRescheduleSlot} onValidityChange={setRescheduleValid} disabled={busy} refreshKey={calendarRevision}/>
      {rescheduleSlot&&<p className="selection">Nuevo horario: <strong>{rescheduleSlot.labelLocal}</strong></p>}
-     {error&&<p role="alert" className="form-message">{error}</p>}
-     <div className="actions"><Button disabled={busy||!rescheduleSlot||!rescheduleValid}>{busy?"Guardando…":"Reprogramar cita"}</Button><Button type="button" variant="secondary" onClick={()=>{setRescheduleOpen(false);setRescheduleSlot(null);setError("");}}>Cerrar</Button></div></form></Modal>}
+     <Button disabled={busy||!rescheduleSlot||!rescheduleValid}>Reprogramar cita</Button></form>
     <form onSubmit={submit(async()=>{await request(`appointments/${selected.id}/cancel`,"POST",{});setSelected(null);await refresh();})}><label className="check"><input type="checkbox" required/>Confirmo cancelar esta cita</label><Button variant="secondary" disabled={busy}>Cancelar cita</Button></form></>}
-    <Button variant="secondary" onClick={()=>setSelected(null)}>Cerrar detalle</Button>
-   </section>}
+    {error&&<p role="alert" className="form-message">{error}</p>}
+    <Button variant="secondary" onClick={()=>{setSelected(null);setRescheduleSlot(null);setError("");}}>Cerrar detalle</Button>
+   </section></Modal>}
   </section>}
   {manualOpen&&<Modal title="Cita manual" onClose={closeManual} wide>
    <form className="booking-panel" onSubmit={submit(async d=>{
