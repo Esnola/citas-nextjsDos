@@ -67,6 +67,10 @@ export const renderedContentSchema = z.strictObject({
     title: z.string().trim().max(60), description: z.string().min(1).max(999),
     footer: listText(60), button: listText(20), section: listText(40),
   }).optional(),
+  // Textos del menú de la plantilla, para el aviso de WhatsApp.
+  menu: z.strictObject({
+    title: z.string().max(60), footer: listText(60), button: listText(20), section: listText(40),
+  }).optional(),
 });
 export type RenderedContent = z.infer<typeof renderedContentSchema>;
 export function renderMessage(t: MessageTemplate, values: Record<string, string>, notificationId?: string): RenderedContent {
@@ -88,5 +92,6 @@ export function renderMessage(t: MessageTemplate, values: Record<string, string>
   const urls = message.match(/(?:[a-z][a-z\d+.-]*:\/\/|www\.|mailto:|tel:|javascript:|data:)[^\s]+/giu) ?? [];
   if (urls.length > 1 || urls.some(u => { try { const x = new URL(u); return x.protocol !== "https:" || !!x.username || !!x.password; } catch { return true; } }))
     throw new Error("INVALID_TEMPLATE_URL");
-  return renderedContentSchema.parse({subject, message, buttons, ...(list ? {list} : {}), templateVersion: `admin-v${t.version}`});
+  return renderedContentSchema.parse({subject, message, buttons, ...(list ? {list} : {}),
+    ...(t.channel === "whatsapp" ? {menu: {...t.list, title: header.slice(0, 60)}} : {}), templateVersion: `admin-v${t.version}`});
 }

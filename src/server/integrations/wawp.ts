@@ -1,6 +1,6 @@
 import "server-only";
 import { z } from "zod";
-import { renderedContentSchema } from "@/lib/message-templates";
+import { numericOptions,renderedContentSchema,type RenderedContent } from "@/lib/message-templates";
 import type { ResultInput } from "../services/notification-policy";
 
 export type WawpConfig = {instanceId:string;accessToken:string;webhookSecret:string};
@@ -29,17 +29,21 @@ export async function wawpOwnPhone(c:Pick<WawpConfig,"instanceId"|"accessToken">
     return parsed.success?"+"+parsed.data.me.id.split("@")[0]:null;
   }catch{return null;} // No provider errors, tokens or identity in logs.
 }
-// El aviso va sin enlace (Wawp limita los mensajes con enlace): el paciente elige en el menú
-// «Ver opciones» o, si su WhatsApp no lo muestra, responde 1.
-const askHeading:Record<string,string>={confirmation:"Cita confirmada",reschedule:"Cita cambiada",reminder:"Recordatorio de cita"};
-function askReply(kind:string,v:Record<string,unknown>){
-  const heading=askHeading[kind];
-  if(!heading || !v.appointmentId || !v.dateLabel || !v.timeLabel)return null;
-  return {title:heading,
-    description:`${v.patientName}, el ${v.dateLabel} a las ${v.timeLabel} en ${v.clinicName}.\n\nToca «Ver opciones». Si no ves el botón, responde 1 para cambiarla.`.slice(0,999),
-    footer:String(v.clinicName).slice(0,60),button:"Ver opciones",
-    // Los títulos son los que reconoce la respuesta (wawp-reply.ts).
-    sections:[{title:"Tu cita",rows:[{title:"Cambiar cita",rowId:"cambiar"}]}]};
+// El aviso sale de su plantilla y solo se cambia la frase del enlace (Wawp limita los mensajes con
+// enlace): el paciente elige en el menú o, si su WhatsApp no lo muestra, responde 1.
+const askKinds=["confirmation","reschedule","reminder"];
+function askReply(kind:string,r:RenderedContent){
+  if(!askKinds.includes(kind))return null;
+  const header=/^\*([^\n]+)\*\n\n/.exec(r.message);
+  const menu=r.menu??{title:header?.[1]??"",footer:"Selecciona una opción",button:"Responder",section:"Tu cita"};
+  const hint=`Si necesitas cambiarla, toca «${menu.button}» o responde 1.`;
+  let text=(header?r.message.slice(header[0].length):r.message).replace(numericOptions(r.buttons),"");
+  // Se sustituye la frase que lleva el enlace; el resto queda como en la plantilla.
+  const link=/(^|\n|[.!?][ \t]+)[^.!?\n]*https:\/\/\S+/;
+  text=link.test(text)?text.replace(link,(_,before:string)=>before+hint):`${text}\n\n${hint}`;
+  return {...(menu.title?{title:menu.title}:{}),description:text.slice(0,999),footer:menu.footer,button:menu.button,
+    // El título de la fila es el que reconoce la respuesta (wawp-reply.ts).
+    sections:[{title:menu.section,rows:[{title:"Cambiar cita",rowId:"cambiar"}]}]};
 }
 type Dispatch = {recipient:string;kind:string;rendered?:unknown;variables:Record<string,unknown>};
 // Same native list contract as citaswawp and phase4b protocol.wawp. No fallback
@@ -48,10 +52,10 @@ export function wawpRequest(d:Dispatch,c:WawpConfig) {
   const rendered=d.rendered ? renderedContentSchema.parse(d.rendered) : undefined;
   if(!/^\+[1-9]\d{7,14}$/.test(d.recipient))throw new Error("INVALID_RECIPIENT");
   if(!rendered)throw new Error("RENDERED_CONTENT_REQUIRED");
-  const ask=askReply(d.kind,d.variables);
+  const ask=askReply(d.kind,rendered);
   if(ask)return {path:"/v2/send/list",body:{
     instance_id:c.instanceId,access_token:c.accessToken,chatId:d.recipient.slice(1)+"@c.us",message:ask,
-  },templateVersion:"menu-v2"};
+  },templateVersion:"menu-v3"};
   const message=rendered.message;
   if(message.length>999)throw new Error("TEMPLATE_TOO_LONG");
   const l=rendered?.list;
