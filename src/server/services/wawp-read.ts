@@ -47,13 +47,13 @@ export async function readWawp(pool:Pool,value:unknown) {
   const raw=str(fromMe ? at(m,"to") : at(m,"from"))??str(at(m,"id.remote"))??id?.split("_")[1];
   const lid=raw && /^\d{5,20}@lid$/.test(raw) ? raw : undefined;
   // Wawp limita mucho las consultas de alias y esta línea recibe chats personales:
-  // solo se consulta para un número del 1 al 4 (o con la recepción encendida). Los acuses salen de la BD.
+  // solo se consulta para un «1», un «2» o el menú (o con la recepción encendida). Los acuses salen de la BD.
   let resolved:string|undefined;
   if(lid && type==="message.ack"){
     const key=id?.split("_")[2];
     if(key)resolved=(await pool.query("SELECT split_part(external_message_id,'_',2) AS chat FROM notifications WHERE split_part(external_message_id,'_',3)=$1 LIMIT 1",[key])).rows[0]?.chat;
   } else if(lid){
-    const answer=!fromMe && /^\s*([1-4]\s*[.)]?|confirmar asistencia|cambiar cita)\s*$/i.test(str(at(m,"body"))??"");
+    const answer=!fromMe && /^\s*([12]\s*[.)]?|confirmar asistencia|cambiar cita)\s*$/i.test(str(at(m,"body"))??"");
     if(answer || env().WHATSAPP_INBOUND_ENABLED)resolved=altChat(m)??await phoneChat(lid,instance);
   }
   const chat=resolved??raw;

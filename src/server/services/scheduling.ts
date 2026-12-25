@@ -59,32 +59,6 @@ async function catalog(c:PoolClient,s:repo.Settings,from:string,to:string,now:Da
  }
  return [...slots.values()].sort((a,b)=>+a.start-+b.start);
 }
-// Para WhatsApp: el primer hueco libre de cada uno de los 3 días siguientes (page salta de 3 en 3).
-export async function offerSlots(pool:Pool,id:string,page:number){
- return transaction(pool,async c=>{
-  const a=await repo.appointment(c,id),s=await repo.settings(c),now=await repo.clock(c);
-  if(!a)fail("NOT_FOUND",404);
-  if(a.status!=="confirmed")fail("APPOINTMENT_STATE_CONFLICT");
-  notPast(a,now);window(a,s,now,{id:a.patient_id,role:"patient"});
-  const last=dateInZone(addDaysLocal(now,s.max_horizon_days,s.timezone),s.timezone);
-  const days=new Map<string,string>();
-  for(const slot of await catalog(c,s,dateInZone(now,s.timezone),nextDate(last),now)){
-   const day=dateInZone(slot.start,s.timezone);
-   if(slot.resources.length&&+slot.start!==+a.starts_at&&!days.has(day))days.set(day,slot.start.toISOString());
-  }
-  return {slots:[...days.values()].slice(page*3,page*3+3),timezone:s.timezone,current:a.starts_at,phone:s.clinic_phone};
- });
-}
-/** El paciente elige un hueco por WhatsApp: mismas reglas que con el enlace firmado. */
-export async function moveByWhatsApp(pool:Pool,id:string,startsAt:string){
- return transaction(pool,async c=>{
-  const a=await repo.appointment(c,id);
-  if(!a)fail("NOT_FOUND",404);
-  if(!(await c.query("SELECT active FROM users WHERE id=$1",[a.patient_id])).rows[0]?.active)fail("PATIENT_INACTIVE",422);
-  const {result}=await rescheduleInTransaction(c,{id:a.patient_id,role:"patient"},id,{startsAt,tz:a.patient_timezone},true);
-  return {startsAt:result.appointment.startsAt,notified:result.notifications.some(n=>n.channel==="whatsapp")};
- },true);
-}
 export async function availability(pool:Pool,input:unknown){
  const v=availabilityInput.parse(input),c=await pool.connect();
  try{
