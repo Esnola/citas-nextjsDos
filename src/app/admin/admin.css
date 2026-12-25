@@ -162,3 +162,7 @@ body:has(.admin-shell) > a:focus-visible { position: fixed; top: .5rem; left: .5
 .admin-shell .date-stepper button { flex: none; width: 48px; padding: 0; }
 .admin-shell .date-stepper { margin: .5rem 0 1rem; }
 .admin-shell .date-stepper label { margin: 0; }
+
+/* Día festivo: fecha y nombre del festivo en una sola fila. */
+.agenda-holiday{display:flex;flex-wrap:wrap;align-items:baseline;gap:.5rem 1rem}
+.agenda-holiday h3{margin:0}

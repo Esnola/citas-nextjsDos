@@ -214,8 +214,8 @@ export function AdminPanel({section="agenda"}:{section?:AdminSection}){
     const booked=agenda.appointments.some(a=>local(a.startsAt,zone).startsWith(day));
     // En la vista semanal salen todos los días laborables y festivos, tengan citas o no.
     if(view==="week"&&!opening&&!holiday&&!booked)return null;
-    return <section key={day} className="agenda-day"><h3>{dayTitle(day)}</h3>
-    {holiday?<article className="notice"><strong>Festivo</strong>{holiday.reason&&<p>{holiday.reason}</p>}<Button variant="secondary" disabled={busy} onClick={()=>void run(async()=>{await request("time-off/"+holiday.id,"DELETE");await refresh();})}>Quitar festivo</Button></article>:<p className="muted">{opening||"Sin horario de apertura"}</p>}
+    return <section key={day} className="agenda-day">
+    {holiday?<div className="agenda-holiday"><h3>{dayTitle(day)}</h3><strong>Festivo</strong>{holiday.reason&&<span>{holiday.reason}</span>}</div>:<><h3>{dayTitle(day)}</h3><p className="muted">{opening||"Sin horario de apertura"}</p></>}
     {(!holiday||booked)&&<AgendaGrid day={day} step={settings?.durationMinutes??30} hours={agenda.hours} appointments={agenda.appointments} blocks={agenda.blocks} local={iso=>local(iso,zone)} onSelect={a=>{setSelected(a);setRescheduleSlot(null);}} dragging={dragging} onDrag={setDragging} onMove={(appointment,target)=>setMove({appointment,target})} earliest={()=>local(new Date(Date.now()+(settings?.minNoticeMinutes??0)*60000).toISOString(),zone).replace(" ","T").slice(0,16)} onNew={target=>{setError("");setMessage("");setNewSlot(target);}} now={()=>local(new Date().toISOString(),zone).replace(" ","T").slice(0,16)}/>}
     {!booked&&!holiday&&<p>No hay citas en este día.</p>}
     {blocks.filter(b=>b!==holiday).map(b=><article key={b.id} className="notice"><strong>Bloqueo</strong><p>{fmt(b.startsAt)} — {fmt(b.endsAt)}</p><p>{b.reason}</p><Button variant="secondary" disabled={busy} onClick={()=>void run(async()=>{await request("time-off/"+b.id,"DELETE");await refresh();})}>Retirar bloqueo</Button></article>)}
