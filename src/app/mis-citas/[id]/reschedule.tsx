@@ -1,0 +1,32 @@
+"use client";
+import { useRef,useState } from "react";
+import { useRouter } from "next/navigation";
+import { AppointmentCalendar,type CalendarSlot } from "@/components/appointment-calendar";
+import { Button } from "@/components/ui/button";
+
+export default function Reschedule({id,startsAt,timezone}:{id:string;startsAt:string;timezone:string}){
+ const router=useRouter(),key=useRef<string|null>(null);
+ const [selected,setSelected]=useState<CalendarSlot|null>(null),[valid,setValid]=useState(false);
+ const [pending,setPending]=useState(false),[message,setMessage]=useState(""),[revision,setRevision]=useState(0);
+ async function confirm(){
+  if(!selected||!valid)return;
+  setPending(true);setMessage("");
+  try{
+   key.current??=crypto.randomUUID();
+   const r=await fetch(`/api/v1/appointments/${id}/reschedule`,{method:"POST",headers:{"Content-Type":"application/json","Idempotency-Key":key.current},body:JSON.stringify({startsAt:selected.startUtc,tz:timezone})});
+   const v=await r.json();
+   if(!r.ok){
+    if(v.error?.code==="SLOT_TAKEN"){setSelected(null);setRevision(n=>n+1);key.current=null;}
+    throw new Error(v.error?.message??"No se pudo cambiar la cita.");
+   }
+   router.push(`/mis-citas/${v.appointment.id}?confirmada=1`);
+  }catch(e){setMessage((e as Error).message);}finally{setPending(false);}
+ }
+ return <section className="booking-panel" aria-busy={pending}>
+  <h2>Cambiar la cita</h2>
+  <AppointmentCalendar timezone={timezone} initialDate={startsAt} ownStart={startsAt} value={selected} onChange={slot=>{setSelected(slot);key.current=null;}} onValidityChange={setValid} disabled={pending} refreshKey={revision}/>
+  {selected&&<p className="selection">Nueva hora: <strong>{selected.labelLocal}</strong></p>}
+  <Button type="button" className="cursor-pointer" onClick={confirm} disabled={!selected||!valid||pending}>{pending?"Confirmando…":"Confirmar cambio"}</Button>
+  <p role="status" aria-live="polite" className="form-message">{message}</p>
+ </section>;
+}
