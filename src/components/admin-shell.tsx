@@ -11,10 +11,10 @@ const navigation = [
   { href: "/admin", label: "Agenda", icon: CalendarDays },
   { href: "/admin/pacientes", label: "Pacientes", icon: Users },
   { href: "/admin/festivos", label: "Añadir festivo", icon: CalendarOff },
-  { href: "/admin/configuracion", label: "Configuración", icon: Settings },
   { href: "/admin/plantillas", label: "Plantillas", icon: FileText },
   { href: "/admin/conversaciones", label: "Conversaciones", icon: MessagesSquare },
   { href: "/admin/notificaciones", label: "Notificaciones", icon: History },
+  { href: "/admin/configuracion", label: "Configuración", icon: Settings },
 ];
 
 export function AdminShell({ children }: { children: ReactNode }) {
