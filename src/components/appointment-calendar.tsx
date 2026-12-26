@@ -4,7 +4,7 @@ import { Temporal } from "@js-temporal/polyfill";
 import { Button } from "@/components/ui/button";
 
 export type CalendarSlot={startUtc:string;endUtc:string;labelLocal:string;available:boolean};
-type Props={timezone:string;value:CalendarSlot|null;onChange:(slot:CalendarSlot|null)=>void;onValidityChange?:(valid:boolean)=>void;disabled?:boolean;refreshKey?:number;initialDate?:string;ownStart?:string;hideHint?:boolean;action?:ReactNode};
+type Props={timezone:string;value:CalendarSlot|null;onChange:(slot:CalendarSlot|null)=>void;onValidityChange?:(valid:boolean)=>void;disabled?:boolean;refreshKey?:number;initialDate?:string;ownStart?:string;hideHint?:boolean;action?:ReactNode;monthNote?:ReactNode};
 const weekdays=["lunes","martes","miércoles","jueves","viernes","sábado","domingo"];
 function dateOf(iso:string,zone:string){return Temporal.Instant.from(iso).toZonedDateTimeISO(zone).toPlainDate().toString();}
 function dateLabel(date:string,options:Intl.DateTimeFormatOptions){
@@ -12,7 +12,14 @@ function dateLabel(date:string,options:Intl.DateTimeFormatOptions){
 }
 
 /** Shared booking control. Only the existing availability endpoint decides which slots are selectable. */
-export function AppointmentCalendar({timezone,value,onChange,onValidityChange,disabled=false,refreshKey=0,initialDate,ownStart,hideHint=false,action}:Props){
+// «16:00 del Lunes, 28 Diciembre 2026»
+export function newSlotLabel(iso:string,timeZone:string){
+ const parts=new Intl.DateTimeFormat("es-ES",{timeZone,weekday:"long",day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date(iso));
+ const get=(type:Intl.DateTimeFormatPartTypes)=>parts.find(p=>p.type===type)?.value??"";
+ const capital=(text:string)=>text.charAt(0).toUpperCase()+text.slice(1);
+ return `${get("hour")}:${get("minute")} del ${capital(get("weekday"))}, ${get("day")} ${capital(get("month"))} ${get("year")}`;
+}
+export function AppointmentCalendar({timezone,value,onChange,onValidityChange,disabled=false,refreshKey=0,initialDate,ownStart,hideHint=false,action,monthNote}:Props){
  const id=useId();
  const timeList=useRef<HTMLDivElement>(null);
  // La hora que ya tiene el paciente: se marca «Tu hora» y no se puede volver a elegir.
@@ -94,6 +101,7 @@ export function AppointmentCalendar({timezone,value,onChange,onValidityChange,di
      </td>)}</tr>)}</tbody>
     </table>
     {!hideHint&&<p className="muted calendar-hint">Los días atenuados (pasados, festivos o sin huecos) no se pueden seleccionar.</p>}
+    {monthNote}
    </div>
    <div className="calendar-hours">
     <h3 id={id+"-day"}>{dayTitle}</h3>

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect,useRef,useState } from "react";
-import { AppointmentCalendar,type CalendarSlot } from "@/components/appointment-calendar";
+import { AppointmentCalendar,newSlotLabel,type CalendarSlot } from "@/components/appointment-calendar";
 import { Button } from "@/components/ui/button";
 import { ClientNotes } from "@/components/client-notes";
 type Details={startsAt:string;endsAt:string;notes:string;patientName:string;clinic:{name:string;address:string;timezone:string}};
@@ -42,8 +42,7 @@ export default function RescheduleLink(){
      if(["RESCHEDULE_LINK_INVALID","CANCELLATION_WINDOW_PASSED"].includes(error.code??"")){token.current="";setBlocked(true);}
     }finally{setPending(false);}
    }}>
-    <AppointmentCalendar timezone={details.clinic.timezone} initialDate={details.startsAt} ownStart={details.startsAt} value={selected} onChange={setSelected} onValidityChange={setValid} disabled={pending} refreshKey={revision}/>
-    {selected&&<p className="selection">Nuevo horario: <strong>{selected.labelLocal}</strong></p>}
+    <AppointmentCalendar timezone={details.clinic.timezone} initialDate={details.startsAt} ownStart={details.startsAt} value={selected} onChange={setSelected} onValidityChange={setValid} disabled={pending} refreshKey={revision} monthNote={selected&&<p className="new-slot">Nuevo horario<strong>{newSlotLabel(selected.startUtc,details.clinic.timezone)}</strong></p>}/>
     <Button type="submit" disabled={!selected||!valid||pending}>{pending?"Guardando…":"Confirmar cambio"}</Button>
    </form>}
   </>}
