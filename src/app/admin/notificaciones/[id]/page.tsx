@@ -6,7 +6,7 @@ import { requireAdmin } from "@/server/identity/guards";
 import { BusinessError } from "@/server/services/errors";
 import { getNotificationHistory } from "@/server/services/notification-history";
 import { NotificationRetryForm } from "@/components/notifications/retry-form";
-import { DeliveryBadge, OutcomeBadge, StatusBadge } from "@/components/notifications/badges";
+import { MessageStateBadge, OutcomeBadge } from "@/components/notifications/badges";
 import { dateLabel, errorLabel, kindLabels, reasonLabels } from "@/components/notifications/labels";
 export const metadata={title:"Notificación",description:"Notificación"};
 
@@ -24,7 +24,7 @@ export default async function Page({params}: {params: Promise<{id: string}>}) {
     <header><p className="eyebrow">{kindLabels[item.kind]} · {item.channel === "email" ? "Correo" : "WhatsApp"}</p>
       <h1>{item.patientName ?? "Detalle del aviso"}</h1>{item.appointmentStartsAt && <p>Cita: {dateLabel(item.appointmentStartsAt)}</p>}<p className="break-all text-sm text-muted">{item.id}</p></header>
     <section className="booking-panel" aria-labelledby="status-title">
-      <h2 id="status-title" className="flex flex-wrap gap-2"><StatusBadge status={item.status}/><DeliveryBadge status={item.deliveryStatus}/></h2>
+      <h2 id="status-title" className="flex flex-wrap gap-2"><MessageStateBadge status={item.status} delivery={item.deliveryStatus}/></h2>
       <p>{item.recipient}</p>
       <p className="mt-4 font-semibold">{item.status === "unknown" ? "Atención: el aviso pudo enviarse. No reintentes sin revisar el riesgo de duplicado." : "La aceptación por el proveedor no acredita la entrega al destinatario."}</p>
       <dl className="mt-6 grid gap-4 sm:grid-cols-2">

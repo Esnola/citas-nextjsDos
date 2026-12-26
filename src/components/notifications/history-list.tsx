@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import type { NotificationHistoryPage } from "@/server/services/notification-history";
-import { DeliveryBadge, StatusBadge } from "./badges";
+import { MessageStateBadge } from "./badges";
 import { dateLabel, errorLabel, kindLabels, offsetLabel, statusLabels } from "./labels";
 // Medianoche en hora de Madrid para una fecha AAAA-MM-DD, con el desfase de ese día (invierno +01:00, verano +02:00).
 function madridMidnight(day: string) {
@@ -30,7 +30,7 @@ function MessageRow({item, who}: {item: Item; who: string}) {
     <div className="grid min-w-0 items-center gap-2 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1.6fr)_auto]">
       <p className="font-semibold">{title}{item.channel !== "whatsapp" && ` · ${item.channel === "calendar" ? "Google Calendar" : "Correo"}`}</p>
       <p className="text-sm text-muted">{item.status === "accepted" && item.terminalAt ? `Enviado: ${dateLabel(item.terminalAt)}` : `Programado: ${dateLabel(item.scheduledFor)}`}</p>
-      <div className="flex flex-wrap gap-2"><StatusBadge status={item.status}/><DeliveryBadge status={item.deliveryStatus}/></div>
+      <div className="flex flex-wrap gap-2"><MessageStateBadge status={item.status} delivery={item.deliveryStatus}/></div>
       <Link className="inline-flex min-h-11 items-center text-primary underline underline-offset-4" href={`/admin/notificaciones/${item.id}`} aria-label={`Ver detalle de ${title}, ${who}`}>Detalle →</Link>
     </div>
     {item.lastErrorCode && <p className="break-words text-sm">{errorLabel(item.lastErrorCode)} · Intentos: {item.attempts} / {item.maxAttempts}</p>}
