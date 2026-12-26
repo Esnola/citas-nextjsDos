@@ -235,7 +235,7 @@ export function AdminPanel({section="agenda"}:{section?:AdminSection}){
      <AppointmentCalendar key={selected.id+":"+zone} timezone={zone} value={rescheduleSlot} onChange={setRescheduleSlot} onValidityChange={setRescheduleValid} disabled={busy} refreshKey={calendarRevision}/>
      {rescheduleSlot&&<p className="selection">Nuevo horario: <strong>{rescheduleSlot.labelLocal}</strong></p>}
      <Button disabled={busy||!rescheduleSlot||!rescheduleValid}>Reprogramar cita</Button></form>
-    <form onSubmit={submit(async()=>{await request(`appointments/${selected.id}/cancel`,"POST",{});setSelected(null);await refresh();})}><label className="check"><input type="checkbox" required/>Confirmo cancelar esta cita</label><Button variant="secondary" disabled={busy}>Cancelar cita</Button></form></>}
+    <form onSubmit={submit(async data=>{const notify=data.has("notify");await request(`appointments/${selected.id}/cancel`,"POST",{notify});setSelected(null);await refresh();if(!notify){setToast({kind:"silent",text:"Cita cancelada sin enviar WhatsApp"});setMessage(" ");}})}><label className="check"><input name="notify" type="checkbox" defaultChecked/>Enviar WhatsApp de cancelación al cliente</label><label className="check"><input type="checkbox" required/>Confirmo cancelar esta cita</label><Button variant="secondary" disabled={busy}>Cancelar cita</Button></form></>}
     {error&&<p role="alert" className="form-message">{error}</p>}
     <Button variant="secondary" onClick={()=>{setSelected(null);setRescheduleSlot(null);setError("");}}>Cerrar detalle</Button>
    </section></Modal>}

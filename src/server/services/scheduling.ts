@@ -20,7 +20,7 @@ export const bookingInput=z.strictObject({
 export const rescheduleInput=z.strictObject({startsAt:utc,tz:timezone});
 // Only the admin may move an appointment without messaging the patient.
 const adminRescheduleInput=rescheduleInput.extend({notify:z.boolean().optional()});
-export const cancelInput=z.strictObject({reason:z.string().max(500).optional()});
+export const cancelInput=z.strictObject({reason:z.string().max(500).optional(),notify:z.boolean().optional()});
 export const availabilityInput=z.strictObject({from:localDate,to:localDate,tz:timezone.default("Europe/Madrid"),includeTaken:z.enum(["true","false"]).default("false")}).refine(v=>dateSpan(v.from,v.to)>0&&dateSpan(v.from,v.to)<=31);
 type Booking=z.infer<typeof bookingInput>;
 export async function transaction<T>(pool:Pool,fn:(c:PoolClient)=>Promise<T>,retryExclusion=false):Promise<T>{
@@ -153,18 +153,19 @@ export async function book(pool:Pool,actor:Actor,input:unknown,key?:string){
 export async function cancel(pool:Pool,actor:Actor,id:string,input:unknown,key?:string){
  z.uuid().parse(id);const v=cancelInput.parse(input);
  return transaction(pool,async c=>idempotent(c,actor,`cancel:${id}`,key,v,async()=>{
-  const result=await cancelInTransaction(c,actor,id);return {result,id,status:200};
+  // Only the clinic may skip the patient's WhatsApp notice.
+  const result=await cancelInTransaction(c,actor,id,actor.role==="admin"&&v.notify===false);return {result,id,status:200};
  }));
 }
 // Shared by HTTP and the authenticated WhatsApp selection, in their transaction.
 // The caller holds the scheduling advisory lock; never open a nested transaction.
-export async function cancelInTransaction(c:PoolClient,actor:Actor,id:string){
+export async function cancelInTransaction(c:PoolClient,actor:Actor,id:string,silent=false){
   z.uuid().parse(id);
   const a=await repo.appointment(c,id);own(a,actor);const s=await repo.settings(c),now=await repo.clock(c);
   if(a.status!=="cancelled"){
    if(a.status!=="confirmed")fail("APPOINTMENT_STATE_CONFLICT");notPast(a,now);window(a,s,now,actor);
    await c.query("UPDATE appointments SET status='cancelled',cancelled_at=$2,cancelled_by=$3,version=version+1,updated_at=$2 WHERE id=$1",[id,now,actor.id]);
-   await invalidate(c,id);const event=await repo.event(c,id,"cancelled",actor.id);await enqueue(c,{...a,booking_channels:await authorizedChannels(c,s,a.patient_id,a.booking_channels)},s,event,now,"cancellation");await repo.audit(c,actor.id,"appointment.cancelled",id);
+   await invalidate(c,id);const event=await repo.event(c,id,"cancelled",actor.id);await enqueue(c,{...a,booking_channels:await authorizedChannels(c,s,a.patient_id,a.booking_channels)},s,event,now,"cancellation",silent);await repo.audit(c,actor.id,"appointment.cancelled",id);
   }
   return {appointment:await dto(c,(await repo.appointment(c,id))!,s,now)};
 }
