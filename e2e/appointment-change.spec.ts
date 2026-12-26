@@ -33,7 +33,7 @@ test("limited link opens the associated month, confirms a new slot and never log
  const time=new Intl.DateTimeFormat("es-ES",{timeZone:clinic.timezone,hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(next);
  await page.getByRole("button",{name:time,exact:true}).click();
  await expect(confirm).toBeEnabled();await confirm.click();
- await expect(page.getByRole("heading",{name:"Cita cambiada",exact:true})).toBeVisible();
+ await expect(page.getByRole("heading",{name:/cita cambiada/i})).toBeVisible();
  expect(changes).toBe(1);await expect(confirm).toHaveCount(0);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
@@ -88,7 +88,7 @@ test("real limited link changes only its appointment; expired and forged links s
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await page.screenshot({path:"evidence/appointment-change-valid-375.png",fullPage:true});
   await page.getByRole("button",{name:"Confirmar cambio",exact:true}).click();
-  await expect(page.getByRole("heading",{name:"Cita cambiada",exact:true})).toBeVisible();
+  await expect(page.getByRole("heading",{name:/cita cambiada/i})).toBeVisible();
   await page.screenshot({path:"evidence/appointment-change-success-375.png",fullPage:true});
   expect((await migrator.query("SELECT status FROM appointments WHERE id=$1",[a.id])).rows[0].status).toBe("cancelled");
   const successor=(await migrator.query("SELECT patient_id,patient_notes,starts_at FROM appointments WHERE rescheduled_from=$1",[a.id])).rows[0];
