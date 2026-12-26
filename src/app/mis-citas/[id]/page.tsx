@@ -18,7 +18,7 @@ export default async function AppointmentPage({params,searchParams}:{params:Prom
  const a=data.appointment;
  const when=cardDate(new Date(a.startsAt),a.patientTimezone),ready=await publicReadiness(db());
  const title=a.status==="cancelled"?"Cita cancelada":(await searchParams).confirmada?"Cita confirmada":null;
- return <section className="detail"><Link href="/mis-citas">← Volver a mis citas</Link><p className="eyebrow">Detalle de tu cita</p>{title&&<h1>{title}</h1>}
+ return <section className="detail">{title&&<h1>{title}</h1>}
  <p className="appointment-when">{a.status!=="cancelled"&&<span>Cita Reservada para:</span>}{when.day} - {when.time}<br/>{when.date}</p>
  {a.canReschedule&&ready.enabled&&<Reschedule key={a.id} id={a.id} startsAt={a.startsAt} timezone={ready.clinicTimezone}/>}
  <div className="actions"><Button asChild variant="secondary"><Link href="/mis-citas" className="text-foreground! no-underline!"><ArrowLeft size={16} aria-hidden="true"/>Volver</Link></Button>{a.canCancel&&<CancelButton id={a.id}/>}</div>
