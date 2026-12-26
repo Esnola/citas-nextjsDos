@@ -106,17 +106,17 @@ integration("Phase2 real HTTP + PostgreSQL transactions, no external transport",
   if(change!=="global-pause")expect(pref.enabled).toBe(false);
   if(change==="provider-optout")expect(pref.opted_out_at).toBeInstanceOf(Date);
  });
- it("reprogramming with no remaining authorized channel keeps original and outbox untouched",async()=>{
+ it("reprogramming with no remaining authorized channel moves the appointment without patient notices",async()=>{
   await enableBothChannels();
   const a=(await (await call("/appointments","POST",{...input(),channels:["email","whatsapp"]})).json()).appointment;
-  const before=(await migrator.query("SELECT id,status FROM notifications WHERE appointment_id=$1 ORDER BY id",[a.id])).rows;
   await migrator.query("UPDATE patient_contact_preferences SET enabled=false WHERE user_id=$1",[patient]);
   try{
    const r=await call(`/appointments/${a.id}/reschedule`,"POST",{startsAt:new Date(+new Date(start)+3600000).toISOString(),tz:"UTC"});
-   expect(r.status).toBe(422);expect((await r.json()).error.code).toBe("NO_USABLE_CHANNEL");
-   expect((await migrator.query("SELECT status FROM appointments WHERE id=$1",[a.id])).rows[0].status).toBe("confirmed");
-   expect((await migrator.query("SELECT id,status FROM notifications WHERE appointment_id=$1 ORDER BY id",[a.id])).rows).toEqual(before);
-   expect((await migrator.query("SELECT * FROM appointments WHERE rescheduled_from=$1",[a.id])).rowCount).toBe(0);
+   expect(r.status).toBe(201);
+   expect((await migrator.query("SELECT status FROM appointments WHERE id=$1",[a.id])).rows[0].status).toBe("cancelled");
+   const next=(await migrator.query("SELECT id,booking_channels,notification_exception_reason FROM appointments WHERE rescheduled_from=$1",[a.id])).rows[0];
+   expect(next.booking_channels).toEqual([]);expect(next.notification_exception_reason).toBe("patient_reschedule_no_channel");
+   expect((await migrator.query("SELECT * FROM notifications WHERE appointment_id=$1 AND patient_id=$2",[next.id,patient])).rowCount).toBe(0);
   }finally{await migrator.query("UPDATE patient_contact_preferences SET enabled=true,opted_out_at=NULL WHERE user_id=$1",[patient]);}
  });
  for(const count of [1,2,4])it(`${count} resources: ten simultaneous HTTP requests yield exactly ${count} creations`,async()=>{

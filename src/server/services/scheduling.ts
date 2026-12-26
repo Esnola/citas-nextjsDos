@@ -79,12 +79,12 @@ async function authorizedChannels(c:PoolClient,s:repo.Settings,patientId:number,
  const active=channels.filter(ch=>s[ch==="email"?"email_enabled":"whatsapp_enabled"]&&preferences.some(p=>p.channel===ch&&p.enabled&&!p.opted_out_at&&p.consent_record_id));
  return active;
 }
-async function usable(c:PoolClient,s:repo.Settings,actor:Actor,channels:("email"|"whatsapp")[]){
+async function usable(c:PoolClient,s:repo.Settings,actor:Actor,channels:("email"|"whatsapp")[],silentAllowed=false){
  const p=await repo.profile(c,actor.id);
  if(!(await c.query("SELECT active FROM users WHERE id=$1",[actor.id])).rows[0]?.active)fail("PATIENT_INACTIVE",422);
  if(!p.name?.trim()||!p.phone_e164||!p.emailVerified) fail("PROFILE_INCOMPLETE",422);
  const active=await authorizedChannels(c,s,actor.id,channels);
- if(!active.length||active.length!==channels.length) fail("NO_USABLE_CHANNEL",422);
+ if((!active.length&&!silentAllowed)||active.length!==channels.length) fail("NO_USABLE_CHANNEL",422);
  if(!s.booking_enabled||!(await clinicRecipients(s)).length) fail("BOOKING_CLOSED",503);
  return p;
 }
@@ -122,7 +122,7 @@ type Manual={resourceId?:string;adminNotes?:string;notificationExceptionReason?:
 type LinkedReschedule={appointment:repo.Appointment;adminNotes?:string;notificationExceptionReason?:string};
 async function create(c:PoolClient,actor:Actor,v:Booking,s:repo.Settings,now:Date,previous?:string,force=false,eventActor=actor.id,manual?:Manual,linked?:LinkedReschedule){
  // Only the validated signed-link path supplies an existing appointment snapshot.
- const profile=linked?{name:linked.appointment.patient_name,email:linked.appointment.email_snapshot,phone_e164:linked.appointment.phone_snapshot}:manual?await repo.profile(c,actor.id):await usable(c,s,actor,v.channels);
+ const profile=linked?{name:linked.appointment.patient_name,email:linked.appointment.email_snapshot,phone_e164:linked.appointment.phone_snapshot}:manual?await repo.profile(c,actor.id):await usable(c,s,actor,v.channels,!!previous);
  if(manual){
   if(!(await c.query("SELECT active FROM users WHERE id=$1",[actor.id])).rows[0]?.active)fail("PATIENT_INACTIVE",422);
   if(!profile.name?.trim()||!profile.phone_e164)fail("PROFILE_INCOMPLETE",422);
@@ -141,7 +141,7 @@ async function create(c:PoolClient,actor:Actor,v:Booking,s:repo.Settings,now:Dat
  const candidates=slot.resources.sort((a,b)=>Number(counts.find(x=>x.resource_id===a)?.count??0)-Number(counts.find(x=>x.resource_id===b)?.count??0)||a.localeCompare(b));
  const a=repo.appointmentSchema.parse((await c.query(`INSERT INTO appointments(patient_id,resource_id,starts_at,ends_at,duration_minutes,patient_timezone,patient_notes,is_first_visit,insurance_provider,booking_channels,patient_name,email_snapshot,phone_snapshot,rescheduled_from,admin_notes,notification_exception_reason)
  VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) RETURNING *`,
- [actor.id,candidates[0],start,slot.end,s.appointment_duration_minutes,linked?.appointment.patient_timezone??v.tz,v.notes??null,v.isFirstVisit??null,v.insuranceProvider??null,v.channels,profile.name,profile.email,profile.phone_e164,previous??null,linked?.adminNotes??manual?.adminNotes??null,linked?(v.channels.length?linked.notificationExceptionReason??null:"signed_link_no_usable_channel"):manual?.notificationExceptionReason??null])).rows[0]);
+ [actor.id,candidates[0],start,slot.end,s.appointment_duration_minutes,linked?.appointment.patient_timezone??v.tz,v.notes??null,v.isFirstVisit??null,v.insuranceProvider??null,v.channels,profile.name,profile.email,profile.phone_e164,previous??null,linked?.adminNotes??manual?.adminNotes??null,linked?(v.channels.length?linked.notificationExceptionReason??null:"signed_link_no_usable_channel"):manual?manual.notificationExceptionReason??null:v.channels.length?null:"patient_reschedule_no_channel"])).rows[0]);
  const eventId=await repo.event(c,a.id,previous?"rescheduled":"created",eventActor,previous?{previousAppointmentId:previous}:{});
  await enqueue(c,a,s,eventId,now,previous?"reschedule":"confirmation",manual?.silent);await repo.audit(c,eventActor,previous?"appointment.rescheduled":"appointment.created",a.id);
  return {appointment:await dto(c,a,s,now),notifications:await summaries(c,a.id,actor.id)};
@@ -199,14 +199,13 @@ async function rescheduleInTransaction(c:PoolClient,actor:Actor,id:string,v:z.in
   notPast(a,now);window(a,s,now,actor);
   if(+a.starts_at===+new Date(v.startsAt)){const result={appointment:await dto(c,a,s,now),previousAppointmentId:id,notifications:await summaries(c,id,actor.id)};return {result,id,status:201};}
   // Admin: se usa el consentimiento actual del paciente, no los canales con los que se creó la cita.
-  let channels=await authorizedChannels(c,s,a.patient_id,actor.role==="admin"&&!signedLink?[...new Set([...a.booking_channels,"whatsapp" as const])]:a.booking_channels);
+  let channels=await authorizedChannels(c,s,a.patient_id,actor.role==="admin"&&!signedLink?[...new Set([...a.booking_channels,"whatsapp" as const])]:a.booking_channels.length?a.booking_channels:["whatsapp"]);
   if(signedLink&&channels.length){
    // Keep the original snapshots, but never enqueue to a changed/removed contact.
    // Consent and enabled-channel filtering above still apply; none is also valid.
    const current=(await c.query<{email:string|null;phone_e164:string|null}>("SELECT email,phone_e164 FROM users WHERE id=$1",[a.patient_id])).rows[0];
    channels=channels.filter(ch=>ch==="email"?!!a.email_snapshot&&a.email_snapshot===current?.email:!!a.phone_snapshot&&a.phone_snapshot===current?.phone_e164);
   }
-  if(!channels.length&&actor.role!=="admin"&&!signedLink)fail("NO_USABLE_CHANNEL",422);
   await c.query("UPDATE appointments SET status='cancelled',cancelled_at=$2,cancelled_by=$3,version=version+1,updated_at=$2 WHERE id=$1",[id,now,actor.id]);await invalidate(c,id);
   await repo.event(c,id,"rescheduled",actor.id);
   // Retire the old slot without a cancellation notice. create() below enqueues
