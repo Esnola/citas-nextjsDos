@@ -75,8 +75,8 @@ dialog.modal{padding:0;border:0;background:var(--panel);color:var(--foreground);
 .calendar-hint{margin:.75rem .25rem 0}
 .calendar-hours{padding-top:1rem;border-top:1px solid var(--secondary)}
 .calendar-hours>p{margin:.75rem 0}
-.calendar-time-list{display:grid;gap:.5rem;max-height:24rem;overflow-y:auto;padding:.25rem}
-.calendar-time-list button{width:100%;font-variant-numeric:tabular-nums;justify-content:center}
+.calendar-time-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(4.5rem,calc((100% - 1rem)/3)),1fr));align-content:start;gap:.5rem;max-height:24rem;overflow-y:auto;padding:.25rem}
+.calendar-time-list button{width:100%;min-width:0;flex-direction:column;gap:0;padding-inline:.25rem;line-height:1.2;font-variant-numeric:tabular-nums;justify-content:center}
 .calendar-time-list small{color:inherit;font-weight:400}
 @container(min-width:480px){.calendar-layout{grid-template-columns:minmax(0,1.3fr) minmax(10rem,1fr)}.calendar-hours{padding:0 0 0 1.25rem;border-top:0;border-left:1px solid var(--secondary)}}
 
