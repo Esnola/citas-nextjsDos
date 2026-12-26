@@ -35,7 +35,7 @@ function NotificationCard({item}: {item: Item}) {
   </li>;
 }
 
-function NeedsAttention() {
+function NeedsAttention({children}: {children?: React.ReactNode}) {
   const [page, setPage] = useState<NotificationHistoryPage | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -45,17 +45,27 @@ function NeedsAttention() {
       .catch(() => { if (!controller.signal.aborted) setFailed(true); });
     return () => controller.abort();
   }, []);
-  if (failed) return <p role="alert" className="notice">No se pudo comprobar si hay avisos que requieran tu atención. Recarga la página.</p>;
-  if (!page) return <p role="status">Comprobando avisos pendientes de revisar…</p>;
-  if (!page.items.length) return <p className="notice">Ningún aviso requiere tu atención.</p>;
-  return <section aria-labelledby="attention-title" className="min-w-0">
-    <h2 id="attention-title">Requieren tu atención ({page.items.length}{page.nextCursor ? "+" : ""})</h2>
-    <p className="text-sm text-muted">Sin confirmar o fallidos, de citas que aún no han pasado.</p>
-    <ol className="mt-4 flex min-w-0 flex-col gap-4">{page.items.map(item => <NotificationCard key={item.id} item={item}/>)}</ol>
-  </section>;
+  const count = page ? `${page.items.length}${page.nextCursor ? "+" : ""}` : "";
+  const summary = failed ? "no se pudieron comprobar los avisos" : !page ? "comprobando avisos…"
+    : page.items.length ? `${count} requieren tu atención` : "nada requiere tu atención";
+  return <>
+    <details className="booking-panel">
+      <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-primary">Información · {summary}</summary>
+      <div className="flex min-w-0 flex-col gap-4">
+        {children}
+        {page && !page.items.length && <p className="notice">Ningún aviso requiere tu atención.</p>}
+      </div>
+    </details>
+    {failed && <p role="alert" className="notice">No se pudo comprobar si hay avisos que requieran tu atención. Recarga la página.</p>}
+    {page && page.items.length > 0 && <section aria-labelledby="attention-title" className="min-w-0">
+      <h2 id="attention-title">Requieren tu atención ({count})</h2>
+      <p className="text-sm text-muted">Sin confirmar o fallidos, de citas que aún no han pasado.</p>
+      <ol className="mt-4 flex min-w-0 flex-col gap-4">{page.items.map(item => <NotificationCard key={item.id} item={item}/>)}</ol>
+    </section>}
+  </>;
 }
 
-export function NotificationHistoryList() {
+export function NotificationHistoryList({children}: {children?: React.ReactNode}) {
   const [query, setQuery] = useState("");
   const [page, setPage] = useState<NotificationHistoryPage | null>(null);
   const [busy, setBusy] = useState(true);
@@ -95,7 +105,7 @@ export function NotificationHistoryList() {
     params.set("cursor", cursor); setQuery(params.toString());
   }
   return <div className="flex min-w-0 flex-col gap-6">
-    <NeedsAttention/>
+    <NeedsAttention>{children}</NeedsAttention>
     <h2>Todo el historial</h2>
     <form className="booking-panel" onSubmit={e => { e.preventDefault(); apply(e.currentTarget); }}>
       <h2>Filtrar historial</h2>
