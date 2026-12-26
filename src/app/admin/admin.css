@@ -206,3 +206,5 @@ body:has(.admin-shell) > a:focus-visible { position: fixed; top: .5rem; left: .5
 .admin-shell .detail-head > * { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 @media (min-width: 640px) { .admin-shell .detail-head { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .admin-shell dialog.modal.modal-wide { width: min(72rem, calc(100vw - 2rem)); }
+.admin-shell .detail-head > * { display: flex; align-items: center; justify-content: center; gap: .5rem; }
+.admin-shell .detail-head svg { flex-shrink: 0; color: #6ee7b7; }

@@ -2,7 +2,7 @@
 import { showEmail,showPhone,toE164 } from "@/lib/phone";
 import { cloneElement,isValidElement,useCallback,useEffect,useLayoutEffect,useId,useRef,useState,type FormEvent,type ReactNode,type ReactElement } from "react";
 import { Temporal } from "@js-temporal/polyfill";
-import { BellOff,CalendarCheck,CalendarClock,CalendarX,X,ChevronLeft,ChevronRight,MessageCircle,MessageSquareText,NotebookPen,Save,TriangleAlert,UserX,type LucideIcon } from "lucide-react";
+import { BellOff,CalendarCheck,CalendarClock,CalendarX,X,ChevronLeft,ChevronRight,MessageCircle,MessageSquareText,NotebookPen,Phone,UserRound,CalendarDays,Save,TriangleAlert,UserX,type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AppointmentStatusBadge } from "@/components/appointment-status-badge";
 import { AppointmentCalendar,type CalendarSlot } from "@/components/appointment-calendar";
@@ -230,7 +230,7 @@ export function AdminPanel({section="agenda"}:{section?:AdminSection}){
     {!booked&&!holiday&&<p>No hay citas en este día.</p>}
     {blocks.filter(b=>b!==holiday).map(b=><article key={b.id} className="notice"><strong>Bloqueo</strong><p>{fmt(b.startsAt)} — {fmt(b.endsAt)}</p><p>{b.reason}</p><Button variant="secondary" disabled={busy} onClick={()=>void run(async()=>{await request("time-off/"+b.id,"DELETE");await refresh();})}>Retirar bloqueo</Button></article>)}
    </section>;})}
-   {selected&&<Modal title="Detalle de cita" onClose={()=>{setSelected(null);setRescheduleSlot(null);setError("");}} wide><section ref={detailRef} className="booking-panel"><div className="detail-head"><h2>Cita de {selected.patientName}</h2><p>{fmt(selected.startsAt)}</p><p>{[showEmail(selected.email),showPhone(selected.phoneE164)].filter(Boolean).join(" · ")}</p></div>{selected.status==="confirmed"&&(selected.rescheduleRequestedAt?<p role="status">Cambio solicitado por WhatsApp el {fmt(selected.rescheduleRequestedAt)}. Revisa la cita con el paciente antes de reprogramar.</p>:selected.patientConfirmedAt?<p>Asistencia confirmada por WhatsApp el {fmt(selected.patientConfirmedAt)}.</p>:null)}
+   {selected&&<Modal title="Detalle de cita" onClose={()=>{setSelected(null);setRescheduleSlot(null);setError("");}} wide><section ref={detailRef} className="booking-panel"><div className="detail-head"><h2><UserRound aria-hidden="true" size={20}/>Cita de {selected.patientName}</h2><p><CalendarDays aria-hidden="true" size={18}/>{fmt(selected.startsAt)}</p><p><Phone aria-hidden="true" size={18}/>{[showEmail(selected.email),showPhone(selected.phoneE164)].filter(Boolean).join(" · ")}</p></div>{selected.status==="confirmed"&&(selected.rescheduleRequestedAt?<p role="status">Cambio solicitado por WhatsApp el {fmt(selected.rescheduleRequestedAt)}. Revisa la cita con el paciente antes de reprogramar.</p>:selected.patientConfirmedAt?<p>Asistencia confirmada por WhatsApp el {fmt(selected.patientConfirmedAt)}.</p>:null)}
     <details key={"acordeon-notas-"+selected.id} className="notes-accordion"><summary>Notas de la cita</summary><form id="notes-form" key={"notas-"+selected.id} onChange={()=>setNotesSaved("")} onSubmit={submit(async d=>{
      // Send only what was edited here, so an untouched field cannot overwrite the client's newer text.
      const adminNotes=text(d,"adminNotes").replace(/\r\n/g,"\n"),notes=text(d,"notes").replace(/\r\n/g,"\n");
