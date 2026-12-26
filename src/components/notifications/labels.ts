@@ -1,6 +1,7 @@
+// Opciones del filtro Estado: los mismos nombres que los iconos de cada mensaje.
 export const statusLabels: Record<string, string> = {
-  pending: "Pendiente", sending: "En proceso", accepted: "Enviada",
-  failed: "Fallida", unknown: "Resultado desconocido", cancelled: "Cancelada", skipped: "Omitida",
+  pending: "Pendiente", sending: "Enviando", accepted: "Enviado", delivered: "Entregado", read: "Leído",
+  failed: "Fallido", unknown: "Sin confirmar", cancelled: "Cancelado", skipped: "Omitido",
 };
 export const kindLabels: Record<string, string> = {
   calendar_mirror: "Espejo Google Calendar",

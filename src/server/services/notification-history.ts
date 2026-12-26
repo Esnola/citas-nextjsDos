@@ -9,7 +9,8 @@ const statuses = ["pending", "sending", "accepted", "failed", "unknown", "cancel
 const kinds = ["confirmation", "reminder", "cancellation", "reschedule", "clinic_notice", "daily_digest", "system_alert", "conversation_reply", "calendar_mirror"] as const;
 const reasonSchema = z.enum(["operator_review", "provider_recovered", "contact_corrected"]);
 const querySchema = z.object({
-  status: z.enum(statuses).optional(),
+  // "delivered" y "read" filtran por la entrega, como los iconos de la pantalla.
+  status: z.enum([...statuses, "delivered", "read"]).optional(),
   channel: z.enum(["email", "whatsapp", "calendar"]).optional(),
   kind: z.enum(kinds).optional(),
   appointmentId: z.uuid().optional(),
@@ -95,7 +96,10 @@ export async function listNotificationHistory(pool: Pool, actor: Actor, input: u
     args.push(value); clauses.push(`${column}${op}$${args.length}`);
   }
   if (q.attention) clauses.push(attentionClause);
-  if (q.status) where("status", "=", q.status);
+  if (q.status === "delivered" || q.status === "read") where("delivery_status", "=", q.status);
+  else if (q.status === "accepted") clauses.push("status='accepted' AND delivery_status NOT IN ('delivered','read','failed','bounced')");
+  else if (q.status === "failed") clauses.push("(status='failed' OR delivery_status IN ('failed','bounced'))");
+  else if (q.status) where("status", "=", q.status);
   if (q.channel) where("channel", "=", q.channel);
   if (q.kind) where("kind", "=", q.kind);
   if (q.appointmentId) where("appointment_id", "=", q.appointmentId);
