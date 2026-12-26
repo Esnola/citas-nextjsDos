@@ -325,14 +325,13 @@ export function AdminPanel({section="agenda"}:{section?:AdminSection}){
     <Field label="Nombre de clínica"><input name="clinicName" defaultValue={settings.clinicName} maxLength={100}/></Field>
     <Field label="Dirección"><input name="clinicAddress" defaultValue={settings.clinicAddress} maxLength={500}/></Field>
     <div className="timezone-control">
-     <!--
+        {/*
      <button type="button" role="switch" aria-checked={customTimezone} aria-controls={customTimezone?"clinic-custom-timezone":undefined} className="timezone-switch" onClick={()=>setCustomTimezone(value=>!value)}>
       <span className="timezone-switch-track" aria-hidden="true"><span className="timezone-switch-thumb"/></span>
       <span>Personalizar zona horaria (por defecto Europe/Madrid)</span>
      </button>
      {customTimezone&&<input id="clinic-custom-timezone" name="timezone" aria-label="Zona horaria personalizada" defaultValue={settings.timezone||"Europe/Madrid"} required/>}
-
-         -->
+        */}
     </div>
     <Field label="Duración global (minutos)" help="Minutos que ocupa cada nueva cita. Las citas ya guardadas conservan su duración."><input name="duration" type="number" min="5" max="480" defaultValue={settings.durationMinutes} required/></Field>
     <Field label="Antelación mínima (minutos)" help="Tiempo mínimo desde ahora hasta el inicio al reservar o reprogramar. El admin puede forzar la creación."><input name="notice" type="number" min="0" defaultValue={settings.minNoticeMinutes} required/></Field>
