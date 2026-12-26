@@ -25,6 +25,6 @@ export default async function AppointmentPage({params,searchParams}:{params:Prom
  <p className="appointment-when">{a.status!=="cancelled"&&<span>Cita Reservada para:</span>}{when.time} - {when.day} - {when.date.replace(/^(\d+) de (\p{L})(\p{L}*)/u,(_,d,first,rest)=>`${d} - ${first.toUpperCase()}${rest}`)}</p>
  {a.canReschedule&&ready.enabled?<Reschedule key={a.id} id={a.id} startsAt={a.startsAt} timezone={ready.clinicTimezone} back={back} cancel={cancel}/>:<div className="actions">{back}{cancel}</div>}
  {a.rescheduledTo&&<Link href={`/mis-citas/${a.rescheduledTo}`}>Ver la nueva cita</Link>}
- {a.status==="confirmed"&&new Date(a.startsAt)>new Date()?<Notes key={"notas-"+a.id} id={a.id} initial={a.patientNotes??""}/>:a.patientNotes&&<section><h2>Tus notas</h2><p className="whitespace-pre-wrap">{a.patientNotes}</p></section>}
+ {a.status==="confirmed"&&new Date(a.startsAt)>new Date()?<Notes key={"notas-"+a.id} id={a.id} initial={a.patientNotes??""}/>:a.patientNotes&&<section><h2>Indicaciones para la clínica</h2><p className="whitespace-pre-wrap">{a.patientNotes}</p></section>}
  </section>;
 }
