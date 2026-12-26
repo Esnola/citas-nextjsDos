@@ -4,6 +4,14 @@ import { useRouter } from "next/navigation";
 import { AppointmentCalendar,type CalendarSlot } from "@/components/appointment-calendar";
 import { Button } from "@/components/ui/button";
 
+// «10:15 - Lunes 1 de febrero 2027»
+function longLabel(iso:string,timeZone:string){
+ const parts=new Intl.DateTimeFormat("es-ES",{timeZone,weekday:"long",day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date(iso));
+ const get=(type:Intl.DateTimeFormatPartTypes)=>parts.find(p=>p.type===type)?.value??"";
+ const day=get("weekday");
+ return `${get("hour")}:${get("minute")} - ${day.charAt(0).toUpperCase()+day.slice(1)} ${get("day")} de ${get("month")} ${get("year")}`;
+}
+
 export default function Reschedule({id,startsAt,timezone}:{id:string;startsAt:string;timezone:string}){
  const router=useRouter(),key=useRef<string|null>(null);
  const [selected,setSelected]=useState<CalendarSlot|null>(null),[valid,setValid]=useState(false);
@@ -25,7 +33,7 @@ export default function Reschedule({id,startsAt,timezone}:{id:string;startsAt:st
  return <section className="booking-panel" aria-busy={pending}>
   <h2>Cambiar la cita</h2>
   <AppointmentCalendar hideHint timezone={timezone} initialDate={startsAt} ownStart={startsAt} value={selected} onChange={slot=>{setSelected(slot);key.current=null;}} onValidityChange={setValid} disabled={pending} refreshKey={revision}/>
-  {selected&&<p className="selection">Nueva hora: <strong>{selected.labelLocal}</strong></p>}
+  {selected&&<p className="selection">Nueva hora: <strong>{longLabel(selected.startUtc,timezone)}</strong></p>}
   <Button type="button" className="cursor-pointer" onClick={confirm} disabled={!selected||!valid||pending}>{pending?"Confirmando…":"Confirmar cambio"}</Button>
   <p role="status" aria-live="polite" className="form-message">{message}</p>
  </section>;
