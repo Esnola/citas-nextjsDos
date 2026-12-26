@@ -5,11 +5,14 @@ import { env } from "@/server/env";
 import { requirePatient } from "@/server/identity/guards";
 import { list } from "@/server/services/scheduling";
 import { cardDate } from "@/server/services/time";
+import { PastAppointments } from "./past-appointments";
 export const metadata={title:"Mis citas",description:"Mis citas"};
 export const dynamic="force-dynamic";
 export default async function Appointments({searchParams}:{searchParams:Promise<{cursor?:string}>}){
  const actor=await requirePatient();
  const query=await searchParams;
  const data=await list(db(),{id:Number(actor.id),role:actor.role},{upcoming:"true",status:"confirmed",...(query.cursor?{cursor:query.cursor}:{})},env().AUTH_SECRET);
- return <section><p className="eyebrow">Tu espacio</p><h1>Mis citas</h1><p className="intro">Tus próximas citas, la más cercana primero.</p>{data.items.length?<div className="appointment-list">{data.items.map(a=>{const when=cardDate(new Date(a.startsAt),a.patientTimezone);return <article key={a.id}><h2>{when.day} - {when.time}<br/>{when.date}</h2><Link href={`/mis-citas/${a.id}`}><CalendarCog size={16} aria-hidden="true"/>Gestionar</Link></article>;})}</div>:<p>No tienes citas próximas. <Link href="/reservar">Consultar horarios</Link></p>}{data.nextCursor&&<Link href={"/mis-citas?cursor="+encodeURIComponent(data.nextCursor)}>Más citas</Link>}</section>;
+ // Pasadas, la más reciente primero; las canceladas no salen.
+ const past=(await db().query<{id:string;starts_at:Date;patient_timezone:string}>("SELECT id,starts_at,patient_timezone FROM appointments WHERE patient_id=$1 AND starts_at<clock_timestamp() AND status<>'cancelled' ORDER BY starts_at DESC,id LIMIT 100",[Number(actor.id)])).rows.map(a=>({id:a.id,...cardDate(a.starts_at,a.patient_timezone)}));
+ return <section><p className="eyebrow">Tu espacio</p><h1>Mis citas</h1><p className="intro">Tus próximas citas, la más cercana primero.</p><PastAppointments items={past}/>{data.items.length?<div className="appointment-list">{data.items.map(a=>{const when=cardDate(new Date(a.startsAt),a.patientTimezone);return <article key={a.id}><h2>{when.day} - {when.time}<br/>{when.date}</h2><Link href={`/mis-citas/${a.id}`}><CalendarCog size={16} aria-hidden="true"/>Gestionar</Link></article>;})}</div>:<p>No tienes citas próximas. <Link href="/reservar">Consultar horarios</Link></p>}{data.nextCursor&&<Link href={"/mis-citas?cursor="+encodeURIComponent(data.nextCursor)}>Más citas</Link>}</section>;
 }
