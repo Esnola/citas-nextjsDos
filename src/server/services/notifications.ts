@@ -58,6 +58,7 @@ export async function enqueue(c:PoolClient,a:Appointment,s:Settings,eventId:stri
   }
  }
  for(const target of await clinicRecipients(s)){if(target.channel==="whatsapp")continue;jobs.push({channel:target.channel,recipient:target.recipient,patientId:null,contactId:null,kind:"clinic_notice",offset:null,at:now});}
+ const before=a.rescheduled_from?z.object({starts_at:z.date()}).parse((await c.query("SELECT starts_at FROM appointments WHERE id=$1",[a.rescheduled_from])).rows[0]).starts_at:null;
  for(const job of jobs){
   const hash=createHash("sha256").update(job.recipient).digest("hex");
   const key=`appointment:${a.id}:event:${eventId}:${job.kind}:${job.channel}:${hash}:${job.offset??"now"}`;
@@ -67,6 +68,7 @@ export async function enqueue(c:PoolClient,a:Appointment,s:Settings,eventId:stri
    appointmentId:a.id,
    patientName:a.patient_name,clinicName:s.clinic_name,clinicAddress:s.clinic_address,
    dateLabel:formatInTimeZone(a.starts_at,s.timezone,"date"),timeLabel:formatInTimeZone(a.starts_at,s.timezone,"time"),
+   ...(before?{previousDateLabel:formatInTimeZone(before,s.timezone,"date"),previousTimeLabel:formatInTimeZone(before,s.timezone,"time")}:{}),
    manageUrl:(u=>u.startsWith("https://")?u:"")(kind!=="cancellation"?rescheduleUrl(a,s.cancellation_window_hours):new URL("/mis-citas/"+a.id,env().AUTH_URL).href),
   },notificationId);}catch{renderFailed=true;}
   const inserted=await c.query(`INSERT INTO notifications(appointment_id,event_id,kind,channel,recipient,patient_id,clinic_contact_id,template,payload,scheduled_for,dedupe_key,rendered_content,template_version,id)

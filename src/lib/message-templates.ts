@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const templateKinds = ["confirmation", "reschedule", "cancellation", "reminder"] as const;
-export const templateVariables = ["patientName", "clinicName", "clinicAddress", "dateLabel", "timeLabel", "manageUrl"] as const;
+export const templateVariables = ["patientName", "clinicName", "clinicAddress", "dateLabel", "timeLabel", "previousDateLabel", "previousTimeLabel", "manageUrl"] as const;
 // Application limit shared by native lists and the numeric fallback.
 export const MAX_REPLY_OPTIONS = 3;
 const clinical = /\b(diagn[oó]stic\w*|tratamiento\w*|patolog[ií]\w*|medicaci[oó]n|historial cl[ií]nico|seguro m[eé]dico|endodoncia\w*|implante\w*)\b/iu;
@@ -46,6 +46,9 @@ export const messageTemplateInput = z.strictObject({
   buttons: z.array(option).max(MAX_REPLY_OPTIONS),
   version: z.number().int().positive(),
 }).superRefine((v, ctx) => {
+  // Solo una cita modificada tiene fecha y hora anteriores.
+  if (v.kind !== "reschedule" && /{{previous(Date|Time)Label}}/.test(v.subject + v.body + v.list.title))
+    ctx.addIssue({code: "custom", path: ["body"], message: "La fecha y la hora anteriores solo se pueden usar en «Modificar cita»."});
   if (v.channel === "email" && v.buttons.length) ctx.addIssue({code: "custom", path: ["buttons"], message: "Las opciones de respuesta solo son para WhatsApp."});
   if (v.channel === "email" && v.interactive) ctx.addIssue({code: "custom", path: ["interactive"], message: "La lista nativa solo es para WhatsApp."});
   if (v.buttons.some(b => b.rowId)) ctx.addIssue({code: "custom", path: ["buttons"], message: "Los identificadores se generan al encolar el mensaje."});

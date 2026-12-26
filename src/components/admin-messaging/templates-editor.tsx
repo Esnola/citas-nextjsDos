@@ -11,7 +11,7 @@ const kinds: {value:MessageTemplate["kind"];label:string}[] = [
   {value:"confirmation",label:"Crear cita"},{value:"reschedule",label:"Modificar cita"},
   {value:"cancellation",label:"Cancelar cita"},{value:"reminder",label:"Recordatorio"},
 ];
-const variables = ["patientName","clinicName","clinicAddress","dateLabel","timeLabel","manageUrl"];
+const variables = ["patientName","clinicName","clinicAddress","dateLabel","timeLabel","previousDateLabel","previousTimeLabel","manageUrl"];
 type Assignment = {kind:MessageTemplate["kind"];channel:MessageTemplate["channel"];template_id:string;version:number};
 type Preview = {subject:string;message:string;list?:MessageTemplate["list"] & {description:string}};
 const copy = (t:MessageTemplate):MessageTemplate => ({...t,list:{...t.list},buttons:t.buttons.map(b=>({...b}))});
@@ -103,7 +103,7 @@ export function TemplatesEditor(){
           <p className="muted">{textLength(draft)} caracteres antes de sustituir variables, incluido el menú de respaldo.</p>
           <div className={styles.help}>
             <p>Variables disponibles:</p>
-            <ul className={styles.variables}>{variables.map(v=><li key={v}><code>{`{{${v}}}`}</code></li>)}</ul>
+            <ul className={styles.variables}>{variables.filter(v=>draft.kind==="reschedule"||!v.startsWith("previous")).map(v=><li key={v}><code>{`{{${v}}}`}</code></li>)}</ul>
           </div>
           {draft.channel==="whatsapp"&&<>
             <h3 className={styles.sectionTitle}>Opciones de respuesta</h3>

@@ -71,7 +71,7 @@ export function previewTemplate(actor: Actor, input: unknown) {
   admin(actor);
   return renderMessage(messageTemplateInput.parse(input), {
     patientName: "Paciente de ejemplo", clinicName: "Clínica de ejemplo", clinicAddress: "Dirección de ejemplo",
-    dateLabel: "14/12/2026", timeLabel: "16:30", manageUrl: "https://ejemplo.invalid/mis-citas/ejemplo",
+    dateLabel: "14/12/2026", timeLabel: "16:30", previousDateLabel: "10/12/2026", previousTimeLabel: "11:00", manageUrl: "https://ejemplo.invalid/mis-citas/ejemplo",
     appointmentId:"00000000-0000-4000-8000-000000000001",
   },"00000000-0000-4000-8000-000000000002");
 }
