@@ -181,11 +181,10 @@ body:has(.admin-shell) > a:focus-visible { position: fixed; top: .5rem; left: .5
 .admin-shell .filter-panel details { margin-top: .25rem; }
 .admin-shell button.info { background: rgb(59 130 246 / .2); border: 1px solid rgb(96 165 250 / .5); color: #bfdbfe; }
 .admin-shell button.info:hover { background: rgb(59 130 246 / .32); border-color: #93c5fd; }
-.detail-footer { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 1rem; }
-.detail-footer > :last-child { margin-left: auto; }
+.detail-footer { display: flex; flex-wrap: wrap; justify-content: center; column-gap: clamp(75px, 15%, 10rem); row-gap: 1rem; margin-top: 1rem; }
 .notes-save { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .5rem 1rem; margin-block: .75rem; }
 .detail-side { margin-block: 1rem; }
-.detail-side form { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
+.detail-side form { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1.5rem; }
 .detail-side .check { margin-block: 0; }
 .calendar-action { display: flex; flex-direction: column; align-items: center; margin-top: 1rem; }
 .admin-shell .notes-accordion { margin-block: .75rem; border: 1px solid rgba(148,163,184,.25); border-radius: .75rem; padding-inline: .9rem; }
@@ -201,3 +200,8 @@ body:has(.admin-shell) > a:focus-visible { position: fixed; top: .5rem; left: .5
 .admin-shell .note-client .note-title { color: #38bdf8; }
 .admin-shell .note-admin textarea { border-color: rgb(251 191 36 / .4); }
 .admin-shell .note-client textarea { border-color: rgb(56 189 248 / .55); }
+
+/* Cabecera del detalle de cita: paciente · fecha · teléfono */
+.admin-shell .detail-head { display: grid; gap: .25rem 1rem; align-items: center; text-align: center; }
+.admin-shell .detail-head > * { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+@media (min-width: 640px) { .admin-shell .detail-head { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
