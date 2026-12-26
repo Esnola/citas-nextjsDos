@@ -1,5 +1,5 @@
 "use client";
-import { useRef,useState } from "react";
+import { useRef,useState,type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { AppointmentCalendar,type CalendarSlot } from "@/components/appointment-calendar";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,7 @@ function longLabel(iso:string,timeZone:string){
  return `${get("hour")}:${get("minute")} - ${day.charAt(0).toUpperCase()+day.slice(1)} ${get("day")} de ${get("month")} ${get("year")}`;
 }
 
-export default function Reschedule({id,startsAt,timezone}:{id:string;startsAt:string;timezone:string}){
+export default function Reschedule({id,startsAt,timezone,back,cancel}:{id:string;startsAt:string;timezone:string;back:ReactNode;cancel:ReactNode}){
  const router=useRouter(),key=useRef<string|null>(null);
  const [selected,setSelected]=useState<CalendarSlot|null>(null),[valid,setValid]=useState(false);
  const [pending,setPending]=useState(false),[message,setMessage]=useState(""),[revision,setRevision]=useState(0);
@@ -30,11 +30,10 @@ export default function Reschedule({id,startsAt,timezone}:{id:string;startsAt:st
    router.push("/mis-citas");
   }catch(e){setMessage((e as Error).message);}finally{setPending(false);}
  }
- return <section className="booking-panel" aria-busy={pending}>
-  <h2>Cambiar la cita</h2>
+ return <section className="booking-panel" aria-label="Cambiar la cita" aria-busy={pending}>
   <AppointmentCalendar hideHint timezone={timezone} initialDate={startsAt} ownStart={startsAt} value={selected} onChange={slot=>{setSelected(slot);key.current=null;}} onValidityChange={setValid} disabled={pending} refreshKey={revision}/>
   {selected&&<p className="selection">Nueva hora: <strong>{longLabel(selected.startUtc,timezone)}</strong></p>}
-  <Button type="button" className="cursor-pointer" onClick={confirm} disabled={!selected||!valid||pending}>{pending?"Confirmando…":"Confirmar cambio"}</Button>
   <p role="status" aria-live="polite" className="form-message">{message}</p>
+  <div className="detail-bar"><div>{back}</div><Button type="button" className="cursor-pointer" onClick={confirm} disabled={!selected||!valid||pending}>{pending?"Confirmando…":"Confirmar cambio"}</Button><div>{cancel}</div></div>
  </section>;
 }
