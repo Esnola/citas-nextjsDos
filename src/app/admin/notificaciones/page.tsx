@@ -9,8 +9,7 @@ export default async function Page() {
   await requireAdmin();
   return <section className="min-w-0">
     <Link className="subtle-link" href="/admin">← Administración</Link>
-    <p className="eyebrow">Operación de avisos</p>
-    <h1>Historial de notificaciones</h1>
+    <h2>Historial de notificaciones</h2>
     <NotificationHistoryList>
       <p className="intro">Revisa pendientes, enviados, fallidos e intentos. El correo se muestra enmascarado.</p>
       <aside className="notice"><strong>Estados de cada mensaje</strong>
