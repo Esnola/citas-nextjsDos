@@ -21,7 +21,7 @@ export default async function Page({params}: {params: Promise<{id: string}>}) {
   return <article className="flex min-w-0 flex-col gap-6">
     <Link href="/admin/notificaciones" className="subtle-link">← Volver al historial</Link>
     <header><p className="eyebrow">{kindLabels[item.kind]} · {item.channel === "email" ? "Correo" : "WhatsApp"}</p>
-      <h1>Detalle del aviso</h1><p className="break-all text-sm text-muted">{item.id}</p></header>
+      <h1>{item.patientName ?? "Detalle del aviso"}</h1>{item.appointmentStartsAt && <p>Cita: {dateLabel(item.appointmentStartsAt)}</p>}<p className="break-all text-sm text-muted">{item.id}</p></header>
     <section className="booking-panel" aria-labelledby="status-title">
       <h2 id="status-title">{statusLabels[item.status]}</h2>
       <p>{item.recipient} · {deliveryLabels[item.deliveryStatus] ?? "Estado de entrega no reconocido"}</p>

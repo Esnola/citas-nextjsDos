@@ -10,6 +10,50 @@ function madridMidnight(day: string) {
   return [`${day}T00:00:00+01:00`, `${day}T00:00:00+02:00`].find(v => hour.format(new Date(v)) === "00:00") ?? `${day}T00:00:00+01:00`;
 }
 
+type Item = NotificationHistoryPage["items"][number];
+function NotificationCard({item}: {item: Item}) {
+  const who = item.patientName ?? item.recipient;
+  return <li className="booking-panel">
+    <div className="grid min-w-0 gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="min-w-0"><h3 className="break-words text-lg font-semibold">{who}</h3>
+        <strong className="management-badge" data-status={item.status}>{statusLabels[item.status]}</strong>
+        <p>{kindLabels[item.kind]} · {item.channel === "calendar" ? "Google Calendar" : item.channel === "email" ? "Correo" : "WhatsApp"}</p>
+        {item.appointmentStartsAt && <p>Cita: {dateLabel(item.appointmentStartsAt)}</p>}
+        <p className="break-all text-sm text-muted">Enviado a: {item.recipient}</p>
+        {item.status === "unknown" && <p className="mt-2 font-semibold">Atención: pudo enviarse. Reintentar puede duplicarlo.</p>}
+      </div>
+      <dl><dt className="text-sm text-muted">Intentos / presupuesto</dt><dd className="tabular-nums">{item.attempts} / {item.maxAttempts}</dd>
+        <dt className="mt-2 text-sm text-muted">Último error</dt><dd className="break-all">{errorLabel(item.lastErrorCode)}</dd>
+      </dl>
+      <div className="min-w-0"><p className="text-sm text-muted">Creada: {dateLabel(item.createdAt)}</p>
+        <p className="text-sm text-muted">Programada: {dateLabel(item.scheduledFor)}</p>
+        <p className="text-sm text-muted">Próximo intento: {dateLabel(item.nextAttemptAt)}</p>
+        <Link className="mt-3 inline-flex min-h-11 items-center text-primary underline underline-offset-4" href={`/admin/notificaciones/${item.id}`} aria-label={`Ver detalle de ${kindLabels[item.kind]}, ${who}`}>Ver detalle e intentos →</Link>
+      </div>
+    </div>
+  </li>;
+}
+
+function NeedsAttention() {
+  const [page, setPage] = useState<NotificationHistoryPage | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/v1/admin/notifications?attention=true&limit=100", {cache: "no-store", signal: controller.signal})
+      .then(async response => { if (!response.ok) throw new Error(); setPage(await response.json()); })
+      .catch(() => { if (!controller.signal.aborted) setFailed(true); });
+    return () => controller.abort();
+  }, []);
+  if (failed) return <p role="alert" className="notice">No se pudo comprobar si hay avisos que requieran tu atención. Recarga la página.</p>;
+  if (!page) return <p role="status">Comprobando avisos pendientes de revisar…</p>;
+  if (!page.items.length) return <p className="notice">Ningún aviso requiere tu atención.</p>;
+  return <section aria-labelledby="attention-title" className="min-w-0">
+    <h2 id="attention-title">Requieren tu atención ({page.items.length}{page.nextCursor ? "+" : ""})</h2>
+    <p className="text-sm text-muted">Sin confirmar o fallidos, de citas que aún no han pasado.</p>
+    <ol className="mt-4 flex min-w-0 flex-col gap-4">{page.items.map(item => <NotificationCard key={item.id} item={item}/>)}</ol>
+  </section>;
+}
+
 export function NotificationHistoryList() {
   const [query, setQuery] = useState("");
   const [page, setPage] = useState<NotificationHistoryPage | null>(null);
@@ -50,6 +94,8 @@ export function NotificationHistoryList() {
     params.set("cursor", cursor); setQuery(params.toString());
   }
   return <div className="flex min-w-0 flex-col gap-6">
+    <NeedsAttention/>
+    <h2>Todo el historial</h2>
     <form className="booking-panel" onSubmit={e => { e.preventDefault(); apply(e.currentTarget); }}>
       <h2>Filtrar historial</h2>
       <div className="grid gap-4 md:grid-cols-3">
@@ -80,23 +126,7 @@ export function NotificationHistoryList() {
     {!busy && page && <section aria-label="Resultados" className="min-w-0">
       {!page.items.length ? <div className="booking-panel"><h2>No hay avisos con estos filtros</h2><p>Prueba otro estado o amplía el intervalo de creación.</p></div> :
         <ol className="flex min-w-0 flex-col gap-4">
-          {page.items.map(item => <li key={item.id} className="booking-panel">
-            <div className="grid min-w-0 gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
-              <div className="min-w-0"><strong className="management-badge" data-status={item.status}>{statusLabels[item.status]}</strong>
-                <p>{kindLabels[item.kind]} · {item.channel === "calendar" ? "Google Calendar" : item.channel === "email" ? "Correo" : "WhatsApp"}</p>
-                <p className="break-all">{item.recipient}</p>
-                {item.status === "unknown" && <p className="mt-2 font-semibold">Atención: pudo enviarse. Reintentar puede duplicarlo.</p>}
-              </div>
-              <dl><dt className="text-sm text-muted">Intentos / presupuesto</dt><dd className="tabular-nums">{item.attempts} / {item.maxAttempts}</dd>
-                <dt className="mt-2 text-sm text-muted">Último error</dt><dd className="break-all">{errorLabel(item.lastErrorCode)}</dd>
-              </dl>
-              <div className="min-w-0"><p className="text-sm text-muted">Creada: {dateLabel(item.createdAt)}</p>
-                <p className="text-sm text-muted">Programada: {dateLabel(item.scheduledFor)}</p>
-                <p className="text-sm text-muted">Próximo intento: {dateLabel(item.nextAttemptAt)}</p>
-                <Link className="mt-3 inline-flex min-h-11 items-center text-primary underline underline-offset-4" href={`/admin/notificaciones/${item.id}`} aria-label={`Ver detalle de ${kindLabels[item.kind]}, ${item.recipient}`}>Ver detalle e intentos →</Link>
-              </div>
-            </div>
-          </li>)}
+          {page.items.map(item => <NotificationCard key={item.id} item={item}/>)}
         </ol>}
       <nav aria-label="Paginación del historial" className="actions">
         {new URLSearchParams(query).has("cursor") && <Button variant="secondary" onClick={() => { const params = new URLSearchParams(query); params.delete("cursor"); setQuery(params.toString()); }}>Primera página</Button>}

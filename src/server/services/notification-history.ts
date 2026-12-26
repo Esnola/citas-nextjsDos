@@ -13,6 +13,7 @@ const querySchema = z.object({
   channel: z.enum(["email", "whatsapp", "calendar"]).optional(),
   kind: z.enum(kinds).optional(),
   appointmentId: z.uuid().optional(),
+  attention: z.literal("true").optional(),
   from: z.iso.datetime({offset: true}).optional(),
   to: z.iso.datetime({offset: true}).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(25),
@@ -34,10 +35,17 @@ const rowSchema = z.object({
   scheduled_for: z.date(), next_attempt_at: nullableDate, created_at: z.date(),
   terminal_at: nullableDate, cancel_requested_at: nullableDate, last_error_code: z.string().nullable(),
   cursor_at: z.string(),
+  patient_name: z.string().nullish(), appointment_starts_at: nullableDate.optional(),
 });
 const columns = `id,appointment_id,kind,channel,recipient,status,delivery_status,attempts,max_attempts,
   scheduled_for,next_attempt_at,created_at,terminal_at,cancel_requested_at,last_error_code,
-  to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_at`;
+  to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_at,
+  COALESCE((SELECT a.patient_name FROM appointments a WHERE a.id=notifications.appointment_id),
+    (SELECT u.name FROM users u WHERE u.id=notifications.patient_id)) AS patient_name,
+  (SELECT a.starts_at FROM appointments a WHERE a.id=notifications.appointment_id) AS appointment_starts_at`;
+// Lo que el administrador aún puede resolver: sin confirmar o fallido definitivo, con la cita todavía por llegar.
+const attentionClause = `(status='unknown' OR (status='failed' AND terminal_at IS NOT NULL))
+  AND (appointment_id IS NULL OR EXISTS(SELECT 1 FROM appointments a WHERE a.id=notifications.appointment_id AND a.starts_at>clock_timestamp()))`;
 function admin(actor: Actor) {
   if (actor.role !== "admin") fail("FORBIDDEN", 403);
 }
@@ -53,6 +61,7 @@ function mask(recipient: string, channel: string) {
 function summary(row: z.infer<typeof rowSchema>) {
   return {
     id: row.id, appointmentId: row.appointment_id, kind: row.kind, channel: row.channel,
+    patientName: row.patient_name ?? null, appointmentStartsAt: row.appointment_starts_at?.toISOString() ?? null,
     recipient: mask(row.recipient, row.channel), status: row.status, deliveryStatus: row.delivery_status,
     attempts: row.attempts, maxAttempts: row.max_attempts,
     scheduledFor: row.scheduled_for.toISOString(), nextAttemptAt: row.next_attempt_at?.toISOString() ?? null,
@@ -78,6 +87,7 @@ export async function listNotificationHistory(pool: Pool, actor: Actor, input: u
   function where(column: string, op: string, value: unknown) {
     args.push(value); clauses.push(`${column}${op}$${args.length}`);
   }
+  if (q.attention) clauses.push(attentionClause);
   if (q.status) where("status", "=", q.status);
   if (q.channel) where("channel", "=", q.channel);
   if (q.kind) where("kind", "=", q.kind);
