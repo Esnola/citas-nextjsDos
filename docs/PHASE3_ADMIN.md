@@ -40,7 +40,7 @@ el listado. Un cambio concurrente de estado puede cambiar la pertenencia al filt
 
 Respuesta `{items, nextCursor}`. Los DTO no incluyen destinatarios completos,
 lock tokens, cuerpos de proveedor, datos clínicos ni payload en el listado.
-Correo: primera letra + `•••@•••`; teléfono: solo los dos últimos dígitos.
+Correo: primera letra + `•••@•••`; teléfono: completo (solo lo ve el administrador).
 Listado y detalle incluyen `patientName` y la fecha de la cita para identificar cada aviso.
 `attention=true` devuelve sin confirmar o fallidos definitivos de citas aún no pasadas.
 Errores que no parezcan códigos técnicos normalizados se sustituyen por

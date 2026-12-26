@@ -36,7 +36,7 @@ describe("notification history authorization and projection", () => {
     expect(result.items[0]).toMatchObject({recipient: "p•••@•••", canRetry: false, attempts: 5});
     expect(JSON.stringify(result)).not.toMatch(/private|example.invalid|CLINICAL_SECRET|LOCK_SECRET/);
     const phone = poolWith([row({channel: "whatsapp", recipient: "+34612345678", last_error_code: "email private@example.invalid"})]);
-    expect((await listNotificationHistory(phone.pool, admin, {})).items[0]).toMatchObject({recipient: "••••••78", lastErrorCode: "REDACTED_CODE"});
+    expect((await listNotificationHistory(phone.pool, admin, {})).items[0]).toMatchObject({recipient: "+34612345678", lastErrorCode: "REDACTED_CODE"});
   });
   it("keeps normalized lower-snake engine errors visible instead of redacting all actual failures",async()=>{
     const p=poolWith([row({last_error_code:"ambiguous_provider_result"})]);

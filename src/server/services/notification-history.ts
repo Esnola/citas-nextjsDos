@@ -62,7 +62,7 @@ function mask(recipient: string, channel: string) {
   if (channel === "calendar") return "Calendario configurado";
   // Never disclose a full domain, phone prefix or a one-character email local part.
   if (channel === "email") return `${recipient.length > 3 ? recipient[0] : ""}•••@•••`;
-  return `••••••${recipient.replace(/\D/g, "").slice(-2)}`;
+  return recipient; // Teléfono completo: la pantalla es solo para administradores.
 }
 function summary(row: z.infer<typeof rowSchema>) {
   return {
