@@ -25,7 +25,7 @@ export default function RescheduleLink(){
  },[]);
  const format=(iso:string)=>new Intl.DateTimeFormat("es-ES",{timeZone:details?.clinic.timezone,dateStyle:"full",timeStyle:"short",hourCycle:"h23"}).format(new Date(iso));
  const heading=<h1>{details?.patientName?`${details.patientName}, puedes cambiar tu cita`:"Puedes cambiar tu cita"}</h1>;
- if(done)return <>{heading}<div role="status"><h2>Cita cambiada</h2><p>{details?.clinic.name} · {details&&format(details.startsAt)}</p><p>El enlace anterior ya no permite más cambios.</p></div></>;
+ if(done)return <><div role="status"><h1>{details?.patientName?`${details.patientName}, cita cambiada`:"Cita cambiada"}</h1><p>{details?.clinic.name} · {details&&format(details.startsAt)}</p><p>El enlace anterior ya no permite más cambios.</p></div></>;
  return <>{heading}<section className="booking-panel" aria-busy={pending}>
   {details&&<><h2>{details.clinic.name}</h2><p>{details.clinic.address}</p><p>Cita actual: <strong>{format(details.startsAt)}</strong></p><p>Se conservan los datos de tu cita. Solo eliges un nuevo día y hora.</p>
    {!blocked&&<form onSubmit={async e=>{
