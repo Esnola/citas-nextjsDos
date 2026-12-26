@@ -9,13 +9,13 @@ function Badge({tone = "grey", children}: {tone?: Tone; children: React.ReactNod
   return <span className="notification-badge" data-tone={tone}>{children}</span>;
 }
 type State = {label: string; tone: Tone; icon: LucideIcon};
-// Mismos iconos que WhatsApp: reloj, un check (enviado), doble check gris (entregado) y doble check azul (leído).
+// Mismos iconos que WhatsApp: reloj, un check (enviado), doble check gris (entregado) y doble check verde (leído).
 export const messageStates = {
   pending: {label: "Pendiente", tone: "amber", icon: Clock},
   sending: {label: "Enviando", tone: "grey", icon: Clock},
   sent: {label: "Enviado", tone: "grey", icon: Check},
   delivered: {label: "Entregado", tone: "grey", icon: CheckCheck},
-  read: {label: "Leído", tone: "blue", icon: CheckCheck},
+  read: {label: "Leído", tone: "green", icon: CheckCheck},
   failed: {label: "Fallido", tone: "red", icon: CircleAlert},
   unknown: {label: "Sin confirmar", tone: "orange", icon: CircleHelp},
   cancelled: {label: "Cancelado", tone: "red", icon: Ban},

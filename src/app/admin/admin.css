@@ -174,4 +174,3 @@ body:has(.admin-shell) > a:focus-visible { position: fixed; top: .5rem; left: .5
 .admin-shell .notification-badge[data-tone="orange"] { border-color: rgb(251 146 60 / .45); background: rgb(249 115 22 / .18); color: #fed7aa; }
 .admin-shell .notification-badge[data-tone="red"] { border-color: rgb(251 113 133 / .35); background: rgb(244 63 94 / .14); color: #fecdd3; }
 .admin-shell .notification-badge[data-tone="grey"] { border-color: rgb(148 163 184 / .3); background: rgb(148 163 184 / .1); color: #cbd5e1; }
-.admin-shell .notification-badge[data-tone="blue"] svg { color: #53bdeb; }
