@@ -4,7 +4,7 @@ import { Temporal } from "@js-temporal/polyfill";
 import { Button } from "@/components/ui/button";
 
 export type CalendarSlot={startUtc:string;endUtc:string;labelLocal:string;available:boolean};
-type Props={timezone:string;value:CalendarSlot|null;onChange:(slot:CalendarSlot|null)=>void;onValidityChange?:(valid:boolean)=>void;disabled?:boolean;refreshKey?:number;initialDate?:string;ownStart?:string};
+type Props={timezone:string;value:CalendarSlot|null;onChange:(slot:CalendarSlot|null)=>void;onValidityChange?:(valid:boolean)=>void;disabled?:boolean;refreshKey?:number;initialDate?:string;ownStart?:string;hideHint?:boolean};
 const weekdays=["lunes","martes","miércoles","jueves","viernes","sábado","domingo"];
 function dateOf(iso:string,zone:string){return Temporal.Instant.from(iso).toZonedDateTimeISO(zone).toPlainDate().toString();}
 function dateLabel(date:string,options:Intl.DateTimeFormatOptions){
@@ -12,7 +12,7 @@ function dateLabel(date:string,options:Intl.DateTimeFormatOptions){
 }
 
 /** Shared booking control. Only the existing availability endpoint decides which slots are selectable. */
-export function AppointmentCalendar({timezone,value,onChange,onValidityChange,disabled=false,refreshKey=0,initialDate,ownStart}:Props){
+export function AppointmentCalendar({timezone,value,onChange,onValidityChange,disabled=false,refreshKey=0,initialDate,ownStart,hideHint=false}:Props){
  const id=useId();
  const timeList=useRef<HTMLDivElement>(null);
  // La hora que ya tiene el paciente: se marca «Tu hora» y no se puede volver a elegir.
@@ -93,7 +93,7 @@ export function AppointmentCalendar({timezone,value,onChange,onValidityChange,di
       </Button>}
      </td>)}</tr>)}</tbody>
     </table>
-    <p className="muted calendar-hint">Los días atenuados (pasados, festivos o sin huecos) no se pueden seleccionar.</p>
+    {!hideHint&&<p className="muted calendar-hint">Los días atenuados (pasados, festivos o sin huecos) no se pueden seleccionar.</p>}
    </div>
    <div className="calendar-hours">
     <h3 id={id+"-day"}>{dayTitle}</h3>
