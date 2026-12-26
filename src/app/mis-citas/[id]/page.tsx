@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { notFound } from "next/navigation";
 import { db } from "@/server/db";
 import { requirePatient } from "@/server/identity/guards";
@@ -16,10 +18,10 @@ export default async function AppointmentPage({params,searchParams}:{params:Prom
  const a=data.appointment;
  const when=cardDate(new Date(a.startsAt),a.patientTimezone),ready=await publicReadiness(db());
  const title=a.status==="cancelled"?"Cita cancelada":(await searchParams).confirmada?"Cita confirmada":null;
- return <section className="detail"><Link href="/mis-citas">← Mis citas</Link><p className="eyebrow">Detalle de tu cita</p>{title&&<h1>{title}</h1>}
+ return <section className="detail"><Link href="/mis-citas">← Volver a mis citas</Link><p className="eyebrow">Detalle de tu cita</p>{title&&<h1>{title}</h1>}
  <p className="appointment-when">{a.status!=="cancelled"&&<span>Cita Reservada para:</span>}{when.day} - {when.time}<br/>{when.date}</p>
  {a.canReschedule&&ready.enabled&&<Reschedule key={a.id} id={a.id} startsAt={a.startsAt} timezone={ready.clinicTimezone}/>}
- {a.canCancel&&<div className="actions"><CancelButton id={a.id}/></div>}
+ <div className="actions"><Button asChild variant="secondary"><Link href="/mis-citas" className="text-foreground! no-underline!"><ArrowLeft size={16} aria-hidden="true"/>Volver</Link></Button>{a.canCancel&&<CancelButton id={a.id}/>}</div>
  {a.rescheduledTo&&<Link href={`/mis-citas/${a.rescheduledTo}`}>Ver la nueva cita</Link>}
  {a.patientNotes&&<section><h2>Tu información para la clínica</h2><p className="whitespace-pre-wrap">{a.patientNotes}</p></section>}
  </section>;
