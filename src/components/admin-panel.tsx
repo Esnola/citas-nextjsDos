@@ -2,7 +2,7 @@
 import { showEmail,showPhone,toE164 } from "@/lib/phone";
 import { cloneElement,isValidElement,useCallback,useEffect,useLayoutEffect,useId,useRef,useState,type FormEvent,type ReactNode,type ReactElement } from "react";
 import { Temporal } from "@js-temporal/polyfill";
-import { BellOff,CalendarCheck,ChevronLeft,ChevronRight,MessageCircle,TriangleAlert,UserX,type LucideIcon } from "lucide-react";
+import { BellOff,CalendarCheck,CalendarClock,CalendarX,X,ChevronLeft,ChevronRight,MessageCircle,TriangleAlert,UserX,type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AppointmentStatusBadge } from "@/components/appointment-status-badge";
 import { AppointmentCalendar,type CalendarSlot } from "@/components/appointment-calendar";
@@ -234,10 +234,10 @@ export function AdminPanel({section="agenda"}:{section?:AdminSection}){
     })}>
      <AppointmentCalendar key={selected.id+":"+zone} timezone={zone} value={rescheduleSlot} onChange={setRescheduleSlot} onValidityChange={setRescheduleValid} disabled={busy} refreshKey={calendarRevision}/>
      {rescheduleSlot&&<p className="selection">Nuevo horario: <strong>{rescheduleSlot.labelLocal}</strong></p>}
-     <Button disabled={busy||!rescheduleSlot||!rescheduleValid}>Reprogramar cita</Button></form>
-    <form onSubmit={submit(async data=>{const notify=data.has("notify");await request(`appointments/${selected.id}/cancel`,"POST",{notify});setSelected(null);await refresh();if(!notify){setToast({kind:"silent",text:"Cita cancelada sin enviar WhatsApp"});setMessage(" ");}})}><label className="check"><input name="notify" type="checkbox" defaultChecked/>Enviar WhatsApp de cancelación al cliente</label><label className="check"><input type="checkbox" required/>Confirmo cancelar esta cita</label><Button variant="secondary" disabled={busy}>Cancelar cita</Button></form></>}
+     <Button className="info" disabled={busy||!rescheduleSlot||!rescheduleValid}><CalendarClock aria-hidden="true" size={18}/>Reprogramar cita</Button></form>
+    <form id="cancel-appointment" onSubmit={submit(async data=>{const notify=data.has("notify");await request(`appointments/${selected.id}/cancel`,"POST",{notify});setSelected(null);await refresh();if(!notify){setToast({kind:"silent",text:"Cita cancelada sin enviar WhatsApp"});setMessage(" ");}})}><label className="check"><input name="notify" type="checkbox" defaultChecked/>Enviar WhatsApp de cancelación al cliente</label><label className="check"><input type="checkbox" required/>Confirmo cancelar esta cita</label></form></>}
     {error&&<p role="alert" className="form-message">{error}</p>}
-    <Button variant="secondary" onClick={()=>{setSelected(null);setRescheduleSlot(null);setError("");}}>Cerrar detalle</Button>
+    <div className="detail-footer">{selected.status==="confirmed"&&new Date(selected.startsAt)>new Date()&&<Button form="cancel-appointment" variant="secondary" className="danger" disabled={busy}><CalendarX aria-hidden="true" size={18}/>Cancelar cita</Button>}<Button type="button" variant="secondary" onClick={()=>{setSelected(null);setRescheduleSlot(null);setError("");}}><X aria-hidden="true" size={18}/>Cerrar detalle</Button></div>
    </section></Modal>}
   </section>}
   {manualOpen&&<Modal title="Cita manual" onClose={closeManual} wide>
