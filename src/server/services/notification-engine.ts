@@ -1,4 +1,5 @@
 import "server-only";
+import { REMINDER_EARLIEST_HOUR } from "./time";
 import { createHash,randomUUID } from "node:crypto";
 import type { Pool,PoolClient } from "pg";
 import { z } from "zod";
@@ -97,6 +98,7 @@ export async function claim(pool:Pool,enabled=true,testPhoneAllowlist:string[]=[
    AND n.attempts<n.max_attempts AND n.scheduled_for<=clock_timestamp() AND (n.next_attempt_at IS NULL OR n.next_attempt_at<=clock_timestamp())
    AND n.channel='whatsapp' AND s.whatsapp_enabled
    AND n.kind NOT IN ('daily_digest','system_alert')
+   AND (n.kind<>'reminder' OR (clock_timestamp() AT TIME ZONE s.timezone)::time>=make_time(${REMINDER_EARLIEST_HOUR},0,0))
    AND ((n.kind NOT IN ('confirmation','reschedule','cancellation') AND NOT(n.kind='reminder' AND n.rendered_content IS NOT NULL)) OR $1::boolean)
    AND (n.kind<>'conversation_reply' OR $2::boolean)
    AND ($3::boolean OR (n.channel='whatsapp' AND n.recipient=ANY($4::text[])))

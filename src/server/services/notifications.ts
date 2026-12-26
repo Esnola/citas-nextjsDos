@@ -3,7 +3,7 @@ import { createHash, randomUUID } from "node:crypto";
 import type { PoolClient } from "pg";
 import { z } from "zod";
 import type { Appointment,Settings } from "../repositories/scheduling";
-import { addMinutes } from "./time";
+import { addMinutes,notBeforeReminderHour } from "./time";
 import { getTemplate } from "./message-templates";
 import { renderMessage,renderedContentSchema,type RenderedContent } from "@/lib/message-templates";
 import { formatInTimeZone } from "./notification-time";
@@ -54,7 +54,10 @@ export async function enqueue(c:PoolClient,a:Appointment,s:Settings,eventId:stri
   if(!silent)jobs.push({channel,recipient:channel==="email"?a.email_snapshot:a.phone_snapshot,patientId:a.patient_id,contactId:null,kind,offset:null,at:now});
   if(kind!=="cancellation") for(const offset of canonicalOffsets(s.reminder_offsets_minutes)){
    const at=addMinutes(a.starts_at,-offset);
-   if(at>=now) jobs.push({channel,recipient:channel==="email"?a.email_snapshot:a.phone_snapshot,patientId:a.patient_id,contactId:null,kind:"reminder",offset,at});
+   if(at<now)continue;
+   // Si cae de madrugada se retrasa a las 08:00; si la cita es antes, no se envía. Uno solo por hora de envío.
+   const sendAt=notBeforeReminderHour(at,s.timezone);
+   if(sendAt<a.starts_at && !jobs.some(j=>j.kind==="reminder"&&j.channel===channel&&+j.at===+sendAt)) jobs.push({channel,recipient:channel==="email"?a.email_snapshot:a.phone_snapshot,patientId:a.patient_id,contactId:null,kind:"reminder",offset,at:sendAt});
   }
  }
  for(const target of await clinicRecipients(s)){if(target.channel==="whatsapp")continue;jobs.push({channel:target.channel,recipient:target.recipient,patientId:null,contactId:null,kind:"clinic_notice",offset:null,at:now});}

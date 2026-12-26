@@ -24,6 +24,12 @@ export function boundary(date:string,time:string,zone:string,closing=false){
  return new Date((transition??plain.toZonedDateTime(zone,{disambiguation:"later"})).epochMilliseconds);
 }
 export function dateInZone(now:Date,zone:string){return Temporal.Instant.from(now.toISOString()).toZonedDateTimeISO(zone).toPlainDate().toString();}
+// Ningún recordatorio sale antes de las 08:00 de la clínica.
+export const REMINDER_EARLIEST_HOUR=8;
+export function notBeforeReminderHour(at:Date,zone:string){
+ const local=Temporal.Instant.from(at.toISOString()).toZonedDateTimeISO(zone);
+ return local.hour>=REMINDER_EARLIEST_HOUR?at:new Date(local.with({hour:REMINDER_EARLIEST_HOUR,minute:0,second:0,millisecond:0}).epochMilliseconds);
+}
 export function nextDate(date:string){return Temporal.PlainDate.from(date).add({days:1}).toString();}
 export function dateSpan(from:string,to:string){return Temporal.PlainDate.from(from).until(Temporal.PlainDate.from(to)).days;}
 export function dayOfWeek(date:string){return Temporal.PlainDate.from(date).dayOfWeek%7;}
