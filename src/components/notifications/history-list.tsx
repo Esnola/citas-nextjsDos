@@ -111,9 +111,11 @@ export function NotificationHistoryList({children}: {children?: React.ReactNode}
     const params = new URLSearchParams();
     for (const [key, raw] of new FormData(form)) {
       const value = String(raw).trim();
-      if (value) params.set(key, key === "from" || key === "to" ? madridMidnight(String(value)) : value);
+      // Se filtra al cambiar: ignora fechas a medio escribir (año incompleto) e ID de cita incompleto.
+      if (!value || ((key === "from" || key === "to") && value < "2000") || (key === "appointmentId" && value.length !== 36)) continue;
+      params.set(key, key === "from" || key === "to" ? madridMidnight(value) : value);
     }
-    setQuery(params.toString()); setReload(v => v + 1);
+    setQuery(params.toString());
   }
   function next(cursor: string) {
     const params = new URLSearchParams(query);
@@ -121,8 +123,7 @@ export function NotificationHistoryList({children}: {children?: React.ReactNode}
   }
   return <div className="flex min-w-0 flex-col gap-6">
     <NeedsAttention>{children}</NeedsAttention>
-    <h2>Todo el historial</h2>
-    <form className="booking-panel" onSubmit={e => { e.preventDefault(); apply(e.currentTarget); }}>
+    <form className="booking-panel filter-panel" onChange={e => apply(e.currentTarget)} onSubmit={e => { e.preventDefault(); apply(e.currentTarget); }}>
       <h2>Filtrar historial</h2>
       <div className="grid gap-4 md:grid-cols-3">
         <label>Estado<select name="status" defaultValue="">
@@ -143,7 +144,6 @@ export function NotificationHistoryList({children}: {children?: React.ReactNode}
         </div>
       </details>
       <div className="actions">
-        <Button type="submit" disabled={busy}>Aplicar filtros</Button>
         <Button variant="secondary" type="reset" disabled={busy} onClick={() => {setQuery(""); setReload(v => v + 1);}}>Limpiar filtros</Button>
       </div>
     </form>

@@ -28,7 +28,6 @@ test("admin: history -> filter -> unknown acknowledgement -> audited retry; mobi
    await page.screenshot({path:`evidence/notifications-list-${width}.png`,fullPage:true});
   }
   await page.getByRole("combobox",{name:/^Estado/}).selectOption("unknown");
-  await page.getByRole("button",{name:"Aplicar filtros"}).click();
   await page.getByRole("link",{name:/Ver detalle de/}).first().click();
   await expect(page.getByRole("heading",{name:"Detalle del aviso"})).toBeVisible();
   expect(await page.locator("body").innerText()).not.toMatch(/PRIVATE_HEALTH|PRIVATE_INSURANCE|fixture@example.invalid/);
