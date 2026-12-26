@@ -9,6 +9,7 @@ import { BusinessError } from "@/server/services/errors";
 import { cardDate } from "@/server/services/time";
 import CancelButton from "./cancel";
 import Reschedule from "./reschedule";
+import Notes from "./notes";
 export const metadata={title:"Detalle de cita",description:"Detalle de cita"};
 export const dynamic="force-dynamic";
 export default async function AppointmentPage({params,searchParams}:{params:Promise<{id:string}>;searchParams:Promise<{confirmada?:string}>}){
@@ -23,6 +24,6 @@ export default async function AppointmentPage({params,searchParams}:{params:Prom
  {a.canReschedule&&ready.enabled&&<Reschedule key={a.id} id={a.id} startsAt={a.startsAt} timezone={ready.clinicTimezone}/>}
  <div className="actions"><Button asChild variant="secondary"><Link href="/mis-citas" className="text-foreground! no-underline!"><ArrowLeft size={16} aria-hidden="true"/>Volver</Link></Button>{a.canCancel&&<CancelButton id={a.id} when={`${when.day} - ${when.time}, ${when.date}`}/>}</div>
  {a.rescheduledTo&&<Link href={`/mis-citas/${a.rescheduledTo}`}>Ver la nueva cita</Link>}
- {a.patientNotes&&<section><h2>Tu información para la clínica</h2><p className="whitespace-pre-wrap">{a.patientNotes}</p></section>}
+ {a.status==="confirmed"&&new Date(a.startsAt)>new Date()?<Notes key={"notas-"+a.id} id={a.id} initial={a.patientNotes??""}/>:a.patientNotes&&<section><h2>Tus notas</h2><p className="whitespace-pre-wrap">{a.patientNotes}</p></section>}
  </section>;
 }

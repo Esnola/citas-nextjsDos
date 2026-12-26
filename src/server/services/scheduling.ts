@@ -218,6 +218,8 @@ async function rescheduleInTransaction(c:PoolClient,actor:Actor,id:string,v:z.in
   // The move goes ahead even if the patient has no usable channel.
   const preserved=metadata?{adminNotes:metadata.admin_notes??undefined,notificationExceptionReason:metadata.notification_exception_reason??(channels.length?undefined:"admin_reschedule_no_channel")}:undefined;
   const created=await create(c,owner,{...change,channels,notes:a.patient_notes??undefined,isFirstVisit:a.is_first_visit??undefined,insuranceProvider:a.insurance_provider??undefined},s,now,id,false,actor.id,actor.role==="admin"?{manual:true,silent:notify===false,...preserved}:undefined,signedLink?{appointment:a,...preserved}:undefined);
+  // Internal notes follow the appointment whoever moves it.
+  await c.query("UPDATE appointments SET admin_notes=(SELECT admin_notes FROM appointments WHERE id=$2) WHERE id=$1",[created.appointment.id,id]);
   const result={...created,previousAppointmentId:id};return {result,id:created.appointment.id,status:201};
 }
 /** A capability never becomes a session or a general patient Actor at the API boundary. */
@@ -232,14 +234,37 @@ export async function rescheduleWithLink(pool:Pool,token:unknown,input?:unknown)
   if(!patient?.active)fail("RESCHEDULE_LINK_INVALID",403);
   const s=await repo.settings(c),actor:Actor={id:a.patient_id,role:"patient"};
   window(a,s,now,actor);
-  // Only this small allowlisted view is ever returned; never notes, contacts or successor IDs.
-  const view=(startsAt:string,endsAt:string)=>({startsAt,endsAt,patientName:String(patient.name??"").trim(),clinic:{name:s.clinic_name,address:s.clinic_address,timezone:s.timezone}});
+  // Only this small allowlisted view is ever returned; never internal notes, contacts or successor IDs.
+  const view=(startsAt:string,endsAt:string,notes=a.patient_notes??"")=>({startsAt,endsAt,notes,patientName:String(patient.name??"").trim(),clinic:{name:s.clinic_name,address:s.clinic_address,timezone:s.timezone}});
   if(!v)return view(a.starts_at.toISOString(),a.ends_at.toISOString());
   if(+a.starts_at===+new Date(v.startsAt))fail("SLOT_UNCHANGED",422);
   // Validation and mutation share the scheduling lock and transaction. Success cancels
   // the original row (and increments its version); rollback leaves the link usable.
   const {result}=await rescheduleInTransaction(c,actor,a.id,v,true);
   return view(result.appointment.startsAt,result.appointment.endsAt);
+ },true);
+}
+const patientNotesInput=z.string().max(2000);
+// The version is left alone on purpose: signed links and codes depend on it.
+const writePatientNotes=(c:PoolClient,id:string,notes:string)=>c.query("UPDATE appointments SET patient_notes=$2,updated_at=clock_timestamp() WHERE id=$1",[id,notes]);
+export async function savePatientNotes(pool:Pool,actor:Actor,id:string,input:unknown){
+ z.uuid().parse(id);const {notes}=z.strictObject({notes:patientNotesInput}).parse(input);
+ return transaction(pool,async c=>{
+  const a=await repo.appointment(c,id);own(a,actor);
+  if(a.status!=="confirmed")fail("APPOINTMENT_STATE_CONFLICT");
+  notPast(a,await repo.clock(c));
+  await writePatientNotes(c,id,notes);await repo.audit(c,actor.id,"appointment.notes",id);return {id,notes};
+ });
+}
+export async function saveNotesWithLink(pool:Pool,token:unknown,input:unknown){
+ const capability=readRescheduleCapability(token,env().AUTH_SECRET),notes=patientNotesInput.parse(input);
+ return transaction(pool,async c=>{
+  const a=await repo.appointment(c,capability.id),now=await repo.clock(c);
+  if(!a)fail("RESCHEDULE_LINK_INVALID",403);
+  assertRescheduleCapability(capability,a,now);
+  if(!(await c.query("SELECT 1 FROM users WHERE id=$1 AND active",[a.patient_id])).rowCount)fail("RESCHEDULE_LINK_INVALID",403);
+  window(a,await repo.settings(c),now,{id:a.patient_id,role:"patient"});
+  await writePatientNotes(c,a.id,notes);await repo.audit(c,a.patient_id,"appointment.notes",a.id);return {notes};
  },true);
 }
 export async function detail(pool:Pool,actor:Actor,id:string){

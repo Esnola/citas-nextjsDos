@@ -170,7 +170,7 @@ export async function removePatient(pool:Pool,actor:Actor,id:number,expected:num
   await c.query("UPDATE patient_contact_preferences SET enabled=false,updated_at=clock_timestamp() WHERE user_id=$1",[id]);
   await c.query(`UPDATE notifications SET status='cancelled',cancel_requested_at=clock_timestamp(),terminal_at=clock_timestamp(),terminal_reason='patient_deleted',updated_at=clock_timestamp()
    WHERE patient_id=$1 AND status IN ('pending','failed')`,[id]);
-  await c.query("UPDATE appointments SET patient_name='Paciente eliminado',email_snapshot=$2,phone_snapshot='',patient_notes=NULL,updated_at=clock_timestamp() WHERE patient_id=$1",[id,email]);
+  await c.query("UPDATE appointments SET patient_name='Paciente eliminado',email_snapshot=$2,phone_snapshot='',patient_notes=NULL,admin_notes=NULL,updated_at=clock_timestamp() WHERE patient_id=$1",[id,email]);
   await c.query('UPDATE users SET name=\'Paciente eliminado\',email=$2,"emailVerified"=NULL,image=NULL,phone_e164=NULL,active=false,profile_version=profile_version+1 WHERE id=$1',[id,email]);
   await repo.audit(c,actor.id,"patient.deleted",String(id),"patient");
  });
@@ -249,12 +249,14 @@ export async function agenda(pool:Pool,actor:Actor,input:unknown){
  }catch(e){await c.query("ROLLBACK");throw e;}finally{c.release();}
 }
 export async function updateAppointment(pool:Pool,actor:Actor,id:string,input:unknown,expected:number){
- admin(actor);uuid.parse(id);const v=z.strictObject({adminNotes:z.string().max(4000).optional(),status:z.enum(["completed","no_show"]).optional()}).refine(v=>Object.keys(v).length>0).parse(input);
+ admin(actor);uuid.parse(id);const v=z.strictObject({adminNotes:z.string().max(4000).optional(),patientNotes:z.string().max(2000).optional(),status:z.enum(["completed","no_show"]).optional()}).refine(v=>Object.keys(v).length>0).parse(input);
  return transaction(pool,async c=>{
   const a=await repo.appointment(c,id);if(!a)fail("NOT_FOUND",404);match(a.version,expected);const now=await repo.clock(c);
   if(v.status&&(a.status!=="confirmed"||a.starts_at>now))fail("APPOINTMENT_STATE_CONFLICT");
-  await c.query("UPDATE appointments SET admin_notes=COALESCE($2,admin_notes),status=COALESCE($3,status),version=version+1,updated_at=clock_timestamp() WHERE id=$1",[id,v.adminNotes??null,v.status??null]);
+  // Notes never bump the version: the patient's WhatsApp link and code are tied to it.
+  const bump=v.status?1:0;
+  await c.query("UPDATE appointments SET admin_notes=COALESCE($2,admin_notes),patient_notes=COALESCE($3,patient_notes),status=COALESCE($4,status),version=version+$5,updated_at=clock_timestamp() WHERE id=$1",[id,v.adminNotes??null,v.patientNotes??null,v.status??null,bump]);
   if(v.status)await repo.event(c,id,v.status,actor.id);
-  await repo.audit(c,actor.id,"appointment.updated",id);return {id,version:a.version+1};
+  await repo.audit(c,actor.id,"appointment.updated",id);return {id,version:a.version+bump};
  });
 }

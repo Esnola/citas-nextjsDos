@@ -2,13 +2,18 @@
 import { useEffect,useRef,useState } from "react";
 import { AppointmentCalendar,type CalendarSlot } from "@/components/appointment-calendar";
 import { Button } from "@/components/ui/button";
-type Details={startsAt:string;endsAt:string;patientName:string;clinic:{name:string;address:string;timezone:string}};
+import { ClientNotes } from "@/components/client-notes";
+type Details={startsAt:string;endsAt:string;notes:string;patientName:string;clinic:{name:string;address:string;timezone:string}};
 async function request(token:string,selection?:CalendarSlot,timezone?:string):Promise<Details>{
  const response=await fetch("/api/v1/appointment-change",{method:"POST",cache:"no-store",credentials:"omit",
   headers:{"Content-Type":"application/json"},body:JSON.stringify({token,...(selection?{change:{startsAt:selection.startUtc,tz:timezone}}:{})})});
  const data=await response.json();
  if(!response.ok)throw Object.assign(new Error(data.error?.message??"No se puede abrir el enlace. Inténtalo de nuevo o contacta con la clínica."),{code:data.error?.code});
  return data;
+}
+async function saveNotes(token:string,notes:string){
+ const response=await fetch("/api/v1/appointment-change",{method:"POST",cache:"no-store",credentials:"omit",headers:{"Content-Type":"application/json"},body:JSON.stringify({token,notes})});
+ if(!response.ok)throw new Error((await response.json().catch(()=>null))?.error?.message??"No se han podido guardar las notas.");
 }
 export default function RescheduleLink(){
  const token=useRef(""),started=useRef(false);
@@ -28,6 +33,7 @@ export default function RescheduleLink(){
  if(done)return <><div role="status"><h1>{details?.patientName?`${details.patientName}, cita cambiada`:"Cita cambiada"}</h1><p>{details?.clinic.name} · {details&&format(details.startsAt)}</p><p>El enlace anterior ya no permite más cambios.</p></div></>;
  return <>{heading}<section className="booking-panel" aria-busy={pending}>
   {details&&<><h2>{details.clinic.name}</h2><p>{details.clinic.address}</p><p>Cita actual: <strong>{format(details.startsAt)}</strong></p><p>Se conservan los datos de tu cita. Solo eliges un nuevo día y hora.</p>
+   {!blocked&&<ClientNotes initial={details.notes} save={notes=>saveNotes(token.current,notes)}/>}
    {!blocked&&<form onSubmit={async e=>{
     e.preventDefault();if(!selected||!valid||pending)return;setPending(true);setMessage("");
     try{setDetails(await request(token.current,selected,details.clinic.timezone));token.current="";setDone(true);}

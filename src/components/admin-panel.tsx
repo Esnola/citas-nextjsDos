@@ -2,7 +2,7 @@
 import { showEmail,showPhone,toE164 } from "@/lib/phone";
 import { cloneElement,isValidElement,useCallback,useEffect,useLayoutEffect,useId,useRef,useState,type FormEvent,type ReactNode,type ReactElement } from "react";
 import { Temporal } from "@js-temporal/polyfill";
-import { BellOff,CalendarCheck,CalendarClock,CalendarX,X,ChevronLeft,ChevronRight,MessageCircle,TriangleAlert,UserX,type LucideIcon } from "lucide-react";
+import { BellOff,CalendarCheck,CalendarClock,CalendarX,X,ChevronLeft,ChevronRight,MessageCircle,Save,TriangleAlert,UserX,type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AppointmentStatusBadge } from "@/components/appointment-status-badge";
 import { AppointmentCalendar,type CalendarSlot } from "@/components/appointment-calendar";
@@ -30,6 +30,10 @@ function Field({label,help,children}:{label:string;help?:string;children:ReactNo
  return <label>{label}{isValidElement(children)?cloneElement(children as ReactElement<{"aria-label"?:string;"aria-describedby"?:string}>,{"aria-label":label,...(help?{"aria-describedby":helpId}:{})}):children}{help&&<small id={helpId} className="block font-normal">{help}</small>}</label>;
 }
 function text(data:FormData,key:string){return String(data.get(key)??"");}
+function NotesFields({admin="",client=""}:{admin?:string;client?:string}){
+ return <><Field label="Notas" help="Solo las ve la administración."><textarea name="adminNotes" rows={3} maxLength={2000} defaultValue={admin}/></Field><Field label="Notas Cliente" help="El cliente las ve y las puede editar."><textarea name="notes" rows={3} maxLength={2000} defaultValue={client}/></Field></>;
+}
+const newNotes=(d:FormData)=>({...(text(d,"adminNotes").trim()?{adminNotes:text(d,"adminNotes").trim()}:{}),...(text(d,"notes").trim()?{notes:text(d,"notes").trim()}:{})});
 function ManualPatientFields({initial}:{initial:Patient|null}){
  const [name,setName]=useState(initial?.name??""),[phone,setPhone]=useState(showPhone(initial?.phoneE164)),[id,setId]=useState<number|null>(initial?.id??null),[found,setFound]=useState<Patient[]>([]);
  function search(q:string){setId(null);if(q.replace(/\s/g,"").length<3){setFound([]);return;}request("patients?"+new URLSearchParams({q:q.trim(),limit:"6"})).then(r=>setFound(r.items)).catch(()=>setFound([]));}
@@ -75,6 +79,7 @@ export function AdminPanel({section="agenda"}:{section?:AdminSection}){
  const [rescheduleValid,setRescheduleValid]=useState(false),[manualValid,setManualValid]=useState(false);
  const [patients,setPatients]=useState<Patient[]>([]),[patient,setPatient]=useState<Patient|null>(null),[history,setHistory]=useState<Appointment[]>([]),[patientQ,setPatientQ]=useState(""),[patientCursor,setPatientCursor]=useState<string|null>(null),[historyCursor,setHistoryCursor]=useState<string|null>(null),[patientOpen,setPatientOpen]=useState(false),[patientPending,setPatientPending]=useState(0),[patientChannels,setPatientChannels]=useState<PatientChannels>(noChannels);
  const [patientLoading,setPatientLoading]=useState(false);
+ const [notesSaved,setNotesSaved]=useState("");
  const [toast,setToast]=useState<{kind:ToastKind;text:string}|null>(null);
  const [deactivation,setDeactivation]=useState<HTMLInputElement|null>(null);
  const [confirmDelete,setConfirmDelete]=useState(false);
@@ -221,11 +226,18 @@ export function AdminPanel({section="agenda"}:{section?:AdminSection}){
     if(view==="week"&&!opening&&!holiday&&!booked)return null;
     return <section key={day} className="agenda-day">
     {holiday?<div className="agenda-holiday"><h3>{dayTitle(day)}</h3><strong>Festivo</strong>{holiday.reason&&<span>{holiday.reason}</span>}</div>:<><h3>{dayTitle(day)}</h3><p className="muted">{opening||"Sin horario de apertura"}</p></>}
-    {(!holiday||booked)&&<AgendaGrid day={day} step={settings?.durationMinutes??30} hours={agenda.hours} appointments={agenda.appointments} blocks={agenda.blocks} local={iso=>local(iso,zone)} onSelect={a=>{setSelected(a);setRescheduleSlot(null);setError("");setMessage("");}} dragging={dragging} onDrag={setDragging} onMove={(appointment,target)=>setMove({appointment,target})} earliest={()=>local(new Date(Date.now()+(settings?.minNoticeMinutes??0)*60000).toISOString(),zone).replace(" ","T").slice(0,16)} onNew={target=>{setError("");setMessage("");setNewSlot(target);}} now={()=>local(new Date().toISOString(),zone).replace(" ","T").slice(0,16)}/>}
+    {(!holiday||booked)&&<AgendaGrid day={day} step={settings?.durationMinutes??30} hours={agenda.hours} appointments={agenda.appointments} blocks={agenda.blocks} local={iso=>local(iso,zone)} onSelect={a=>{setSelected(a);setNotesSaved("");setRescheduleSlot(null);setError("");setMessage("");}} dragging={dragging} onDrag={setDragging} onMove={(appointment,target)=>setMove({appointment,target})} earliest={()=>local(new Date(Date.now()+(settings?.minNoticeMinutes??0)*60000).toISOString(),zone).replace(" ","T").slice(0,16)} onNew={target=>{setError("");setMessage("");setNewSlot(target);}} now={()=>local(new Date().toISOString(),zone).replace(" ","T").slice(0,16)}/>}
     {!booked&&!holiday&&<p>No hay citas en este día.</p>}
     {blocks.filter(b=>b!==holiday).map(b=><article key={b.id} className="notice"><strong>Bloqueo</strong><p>{fmt(b.startsAt)} — {fmt(b.endsAt)}</p><p>{b.reason}</p><Button variant="secondary" disabled={busy} onClick={()=>void run(async()=>{await request("time-off/"+b.id,"DELETE");await refresh();})}>Retirar bloqueo</Button></article>)}
    </section>;})}
    {selected&&<Modal title="Detalle de cita" onClose={()=>{setSelected(null);setRescheduleSlot(null);setError("");}} wide><section ref={detailRef} className="booking-panel"><h2>Cita de {selected.patientName}</h2><p>{fmt(selected.startsAt)}</p><p>{[showEmail(selected.email),showPhone(selected.phoneE164)].filter(Boolean).join(" · ")}</p>{selected.status==="confirmed"&&(selected.rescheduleRequestedAt?<p role="status">Cambio solicitado por WhatsApp el {fmt(selected.rescheduleRequestedAt)}. Revisa la cita con el paciente antes de reprogramar.</p>:selected.patientConfirmedAt?<p>Asistencia confirmada por WhatsApp el {fmt(selected.patientConfirmedAt)}.</p>:null)}
+    <form key={"notas-"+selected.id} onChange={()=>setNotesSaved("")} onSubmit={submit(async d=>{
+     // Send only what was edited here, so an untouched field cannot overwrite the client's newer text.
+     const adminNotes=text(d,"adminNotes").replace(/\r\n/g,"\n"),notes=text(d,"notes").replace(/\r\n/g,"\n");
+     const changes={...(adminNotes!==(selected.adminNotes??"")?{adminNotes}:{}),...(notes!==(selected.patientNotes??"")?{patientNotes:notes}:{})};
+     if(Object.keys(changes).length){await request(`appointments/${selected.id}`,"PATCH",changes,selected.version);setSelected({...selected,...changes});await refresh();}
+     setNotesSaved(selected.id);
+    })}><NotesFields admin={selected.adminNotes??""} client={selected.patientNotes??""}/><Button variant="secondary" disabled={busy}><Save aria-hidden="true" size={18}/>Guardar notas</Button>{notesSaved===selected.id&&<p role="status">Notas guardadas.</p>}</form>
     {selected.status==="confirmed"&&new Date(selected.startsAt)<=new Date()&&<p role="status">Esta cita ya ha pasado: no se puede cambiar ni cancelar.</p>}
     {selected.status==="confirmed"&&new Date(selected.startsAt)>new Date()&&<><form onSubmit={submit(async()=>{
      if(!rescheduleSlot||!rescheduleValid)throw new Error("Elige un día y una hora disponibles.");
@@ -244,11 +256,12 @@ export function AdminPanel({section="agenda"}:{section?:AdminSection}){
    <form className="booking-panel" onSubmit={submit(async d=>{
     if(!manualSlot||!manualValid)throw new Error("Elige un día y una hora disponibles.");
     const channels=["whatsapp"];const phoneFull=toE164(text(d,"phone"));
-    try{await request("appointments","POST",{...(text(d,"patientId")?{patientId:Number(text(d,"patientId"))}:{patient:{name:text(d,"name"),email:phoneFull.slice(1)+"@telefono.local",phoneE164:phoneFull,timezone:zone}}),startsAt:manualSlot.startUtc,tz:zone,channels,force:false,authorizationSource:"Alta en administración"});setSelected(null);setManualSlot(null);setManualOpen(false);setCalendarRevision(n=>n+1);await refresh();setToast({kind:"created",text:`Cita registrada para ${text(d,"name")}`});setMessage(" ");}
+    try{await request("appointments","POST",{...(text(d,"patientId")?{patientId:Number(text(d,"patientId"))}:{patient:{name:text(d,"name"),email:phoneFull.slice(1)+"@telefono.local",phoneE164:phoneFull,timezone:zone}}),startsAt:manualSlot.startUtc,tz:zone,channels,force:false,authorizationSource:"Alta en administración",...newNotes(d)});setSelected(null);setManualSlot(null);setManualOpen(false);setCalendarRevision(n=>n+1);await refresh();setToast({kind:"created",text:`Cita registrada para ${text(d,"name")}`});setMessage(" ");}
     catch(e){setManualSlot(null);setCalendarRevision(n=>n+1);throw e;}
    })}>
     <h2>Crear cita manual</h2>
     <ManualPatientFields key={manualPrefill?.id??"x"} initial={manualPrefill}/>
+    <NotesFields/>
     <AppointmentCalendar key={zone} timezone={zone} value={manualSlot} onChange={setManualSlot} onValidityChange={setManualValid} disabled={busy} refreshKey={calendarRevision}/>
     {manualSlot&&<p className="selection">Horario elegido: <strong>{manualSlot.labelLocal}</strong></p>}
     {error&&<p role="alert" className="form-message">{error}</p>}
@@ -260,7 +273,7 @@ export function AdminPanel({section="agenda"}:{section?:AdminSection}){
     const phoneFull=toE164(text(d,"phone")),notify=d.get("notify")!=="no";
     let r;
     // force: desde recepción se admite un hueco cercano aunque no cumpla la antelación mínima de las reservas.
-    try{r=await request("appointments","POST",{...(text(d,"patientId")?{patientId:Number(text(d,"patientId"))}:{patient:{name:text(d,"name"),email:phoneFull.slice(1)+"@telefono.local",phoneE164:phoneFull,timezone:zone}}),startsAt:toInstant(newSlot,zone),tz:zone,channels:["whatsapp"],force:true,authorizationSource:"Alta en administración",notify});}
+    try{r=await request("appointments","POST",{...(text(d,"patientId")?{patientId:Number(text(d,"patientId"))}:{patient:{name:text(d,"name"),email:phoneFull.slice(1)+"@telefono.local",phoneE164:phoneFull,timezone:zone}}),startsAt:toInstant(newSlot,zone),tz:zone,channels:["whatsapp"],force:true,authorizationSource:"Alta en administración",notify,...newNotes(d)});}
     catch(e){
      if(e instanceof Error&&e.message.startsWith("PATIENT_INACTIVE"))throw new Error(`${text(d,"name")} está desactivado. En Pacientes, marca «Paciente activo», guarda y vuelve a darle la cita.`);
      throw e;
@@ -269,6 +282,7 @@ export function AdminPanel({section="agenda"}:{section?:AdminSection}){
     setToast(!notify?{kind:"silent",text:`Cita registrada para ${text(d,"name")} sin enviar WhatsApp`}:r.notifications?.some((n:{kind:string})=>n.kind==="confirmation")?{kind:"sent",text:`Cita registrada para ${text(d,"name")}. WhatsApp en camino`}:{kind:"warning",text:`Cita registrada para ${text(d,"name")}, pero no se le envía WhatsApp`});setMessage(" ");
    })}><h2>Nueva cita</h2><p>{fmt(toInstant(newSlot,zone))}</p>
     <ManualPatientFields initial={null}/>
+    <NotesFields/>
     {error&&<p role="alert" className="form-message">{error}</p>}
     <div className="actions"><Button disabled={busy}><MessageCircle aria-hidden="true" size={18}/>Cita y WhatsApp</Button><Button name="notify" value="no" variant="secondary" className="info" disabled={busy}><CalendarCheck aria-hidden="true" size={18}/>Solo cita</Button><Button type="button" variant="secondary" onClick={()=>{setNewSlot(null);setError("");}}><X aria-hidden="true" size={18}/>Cancelar</Button></div>
    </form>
