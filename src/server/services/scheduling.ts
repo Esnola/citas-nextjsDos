@@ -311,6 +311,7 @@ export async function adminBook(pool:Pool,actor:Actor,input:unknown,key?:string)
   resourceId:z.uuid().optional(),force:z.boolean().default(false),adminNotes:z.string().max(4000).optional(),
   notificationExceptionReason:z.string().trim().min(1).max(500).optional(),
   authorizationSource:z.string().trim().min(5).max(120).optional(),
+  notify:z.boolean().optional(),
  }).refine(v=>!!v.patientId!==!!v.patient).refine(v=>v.channels.length>0||!!v.notificationExceptionReason);
  const v=schema.parse(input);
  return transaction(pool,async c=>idempotent(c,actor,"admin-create",key,v,async()=>{
@@ -329,7 +330,7 @@ export async function adminBook(pool:Pool,actor:Actor,input:unknown,key?:string)
    await c.query("INSERT INTO patient_contact_preferences(user_id,channel,enabled,consent_record_id) VALUES($1,$2,true,$3) ON CONFLICT(user_id,channel) DO UPDATE SET enabled=true,consent_record_id=EXCLUDED.consent_record_id,updated_at=clock_timestamp()",[patientId,ch,consent]);
   }
   const s=await repo.settings(c),now=await repo.clock(c);
-  const result=await create(c,{id:patientId!,role:"patient"},v,s,now,undefined,v.force,actor.id,{manual:true,resourceId:v.resourceId,adminNotes:v.adminNotes,notificationExceptionReason:v.notificationExceptionReason});
+  const result=await create(c,{id:patientId!,role:"patient"},v,s,now,undefined,v.force,actor.id,{manual:true,resourceId:v.resourceId,adminNotes:v.adminNotes,notificationExceptionReason:v.notificationExceptionReason,silent:v.notify===false});
   await repo.audit(c,actor.id,v.force?"appointment.manual_force":"appointment.manual",result.appointment.id);
   return {result,id:result.appointment.id,status:201};
  }),true);

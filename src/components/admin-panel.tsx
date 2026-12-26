@@ -199,7 +199,7 @@ export function AdminPanel({section="agenda"}:{section?:AdminSection}){
  const holidayDates=(b:Block)=>{const start=local(b.startsAt,zone),end=local(b.endsAt,zone);if(!start.endsWith("00:00")||!end.endsWith("00:00"))return `${fmt(b.startsAt)} — ${fmt(b.endsAt)}`;const first=start.slice(0,10),last=Temporal.PlainDate.from(end.slice(0,10)).subtract({days:1}).toString();return first===last?dayTitle(first):`${dayTitle(first)} — ${dayTitle(last)}`;};
  const openManual=(initial:Patient|null)=>{setManualPrefill(initial);setManualSlot(null);setError("");setMessage("");setManualOpen(true);};
  const closeManual=()=>{setManualOpen(false);setError("");};
- const submit=(fn:(data:FormData)=>Promise<void>)=>(e:FormEvent<HTMLFormElement>)=>{e.preventDefault();const data=new FormData(e.currentTarget);void run(()=>fn(data));};
+ const submit=(fn:(data:FormData)=>Promise<void>)=>(e:FormEvent<HTMLFormElement>)=>{e.preventDefault();const data=new FormData(e.currentTarget,(e.nativeEvent as SubmitEvent).submitter);void run(()=>fn(data));};
  const savePatient=async(d:FormData)=>{await request("patients"+(patient?"/"+patient.id:""),patient?"PUT":"POST",{name:text(d,"name"),email:patient?.email??toE164(text(d,"phone")).replace(/\D/g,"")+"@telefono.local",phoneE164:text(d,"phone"),timezone:patient?.timezone??zone,active:d.has("active"),channels:!patientChannels.whatsapp.optedOut&&d.has("whatsapp")?["whatsapp"]:[]},patient?.version);await loadPatients();setPatientOpen(false);setMessage("Paciente guardado.");};
  const fmt=(iso:string)=>new Intl.DateTimeFormat("es-ES",{timeZone:zone,dateStyle:"medium",timeStyle:"short",hour12:false}).format(new Date(iso));
  const dayTitle=(d:string)=>new Intl.DateTimeFormat("es-ES",{timeZone:"UTC",weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(new Date(d+"T12:00:00Z"));
@@ -257,20 +257,20 @@ export function AdminPanel({section="agenda"}:{section?:AdminSection}){
   </Modal>}
   {newSlot&&<Modal title="Nueva cita" onClose={()=>{setNewSlot(null);setError("");}}>
    <form key={newSlot} className="booking-panel" onSubmit={submit(async d=>{
-    const phoneFull=toE164(text(d,"phone"));
+    const phoneFull=toE164(text(d,"phone")),notify=d.get("notify")!=="no";
     let r;
     // force: desde recepción se admite un hueco cercano aunque no cumpla la antelación mínima de las reservas.
-    try{r=await request("appointments","POST",{...(text(d,"patientId")?{patientId:Number(text(d,"patientId"))}:{patient:{name:text(d,"name"),email:phoneFull.slice(1)+"@telefono.local",phoneE164:phoneFull,timezone:zone}}),startsAt:toInstant(newSlot,zone),tz:zone,channels:["whatsapp"],force:true,authorizationSource:"Alta en administración"});}
+    try{r=await request("appointments","POST",{...(text(d,"patientId")?{patientId:Number(text(d,"patientId"))}:{patient:{name:text(d,"name"),email:phoneFull.slice(1)+"@telefono.local",phoneE164:phoneFull,timezone:zone}}),startsAt:toInstant(newSlot,zone),tz:zone,channels:["whatsapp"],force:true,authorizationSource:"Alta en administración",notify});}
     catch(e){
      if(e instanceof Error&&e.message.startsWith("PATIENT_INACTIVE"))throw new Error(`${text(d,"name")} está desactivado. En Pacientes, marca «Paciente activo», guarda y vuelve a darle la cita.`);
      throw e;
     }
     setNewSlot(null);setSelected(null);setCalendarRevision(n=>n+1);await refresh();
-    setToast(r.notifications?.some((n:{kind:string})=>n.kind==="confirmation")?{kind:"sent",text:`Cita registrada para ${text(d,"name")}. WhatsApp en camino`}:{kind:"warning",text:`Cita registrada para ${text(d,"name")}, pero no se le envía WhatsApp`});setMessage(" ");
+    setToast(!notify?{kind:"silent",text:`Cita registrada para ${text(d,"name")} sin enviar WhatsApp`}:r.notifications?.some((n:{kind:string})=>n.kind==="confirmation")?{kind:"sent",text:`Cita registrada para ${text(d,"name")}. WhatsApp en camino`}:{kind:"warning",text:`Cita registrada para ${text(d,"name")}, pero no se le envía WhatsApp`});setMessage(" ");
    })}><h2>Nueva cita</h2><p>{fmt(toInstant(newSlot,zone))}</p>
     <ManualPatientFields initial={null}/>
     {error&&<p role="alert" className="form-message">{error}</p>}
-    <div className="actions"><Button disabled={busy}>{busy?"Guardando…":"Dar cita y enviar WhatsApp"}</Button><Button type="button" variant="secondary" onClick={()=>{setNewSlot(null);setError("");}}>Cancelar</Button></div>
+    <div className="actions"><Button disabled={busy}><MessageCircle aria-hidden="true" size={18}/>Cita y WhatsApp</Button><Button name="notify" value="no" variant="secondary" className="info" disabled={busy}><CalendarCheck aria-hidden="true" size={18}/>Solo cita</Button><Button type="button" variant="secondary" onClick={()=>{setNewSlot(null);setError("");}}><X aria-hidden="true" size={18}/>Cancelar</Button></div>
    </form>
   </Modal>}
   {move&&<Modal title="Cambio de cita" onClose={()=>applyMove(false)}>
