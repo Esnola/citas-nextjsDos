@@ -325,16 +325,19 @@ export function AdminPanel({section="agenda"}:{section?:AdminSection}){
     <Field label="Nombre de clínica"><input name="clinicName" defaultValue={settings.clinicName} maxLength={100}/></Field>
     <Field label="Dirección"><input name="clinicAddress" defaultValue={settings.clinicAddress} maxLength={500}/></Field>
     <div className="timezone-control">
+     <!--
      <button type="button" role="switch" aria-checked={customTimezone} aria-controls={customTimezone?"clinic-custom-timezone":undefined} className="timezone-switch" onClick={()=>setCustomTimezone(value=>!value)}>
       <span className="timezone-switch-track" aria-hidden="true"><span className="timezone-switch-thumb"/></span>
       <span>Personalizar zona horaria (por defecto Europe/Madrid)</span>
      </button>
      {customTimezone&&<input id="clinic-custom-timezone" name="timezone" aria-label="Zona horaria personalizada" defaultValue={settings.timezone||"Europe/Madrid"} required/>}
+
+         -->
     </div>
     <Field label="Duración global (minutos)" help="Minutos que ocupa cada nueva cita. Las citas ya guardadas conservan su duración."><input name="duration" type="number" min="5" max="480" defaultValue={settings.durationMinutes} required/></Field>
-    <Field label="Antelación mínima (minutos)" help="Tiempo mínimo desde ahora hasta el inicio al reservar o reprogramar. La creación manual forzada puede omitirlo."><input name="notice" type="number" min="0" defaultValue={settings.minNoticeMinutes} required/></Field>
-    <Field label="Horizonte (días)" help="Máximo de días desde ahora para reservar o reprogramar, según la zona horaria de la clínica."><input name="horizon" type="number" min="1" max="365" defaultValue={settings.maxHorizonDays} required/></Field>
-    <Field label="Ventana de cancelación (horas)" help="Horas de antelación exigidas al paciente para cancelar o cambiar una cita. El administrador no está sujeto a este plazo."><input name="cancel" type="number" min="0" max="720" defaultValue={settings.cancellationWindowHours} required/></Field>
+    <Field label="Antelación mínima (minutos)" help="Tiempo mínimo desde ahora hasta el inicio al reservar o reprogramar. El admin puede forzar la creación."><input name="notice" type="number" min="0" defaultValue={settings.minNoticeMinutes} required/></Field>
+    <Field label="Horizonte (días)" help="Máximo de días desde ahora para reservar o reprogramar."><input name="horizon" type="number" min="1" max="365" defaultValue={settings.maxHorizonDays} required/></Field>
+    <Field label="Ventana de cancelación (horas)" help="Horas de antelación exigidas al paciente para cancelar o cambiar una cita."><input name="cancel" type="number" min="0" max="720" defaultValue={settings.cancellationWindowHours} required/></Field>
     <Field label="Recordatorio: horas antes (1 a 8)"><select name="reminderHours" defaultValue={settings.reminderHours}>{Array.from({length:8},(_,i)=>i+1).map(n=><option key={n} value={n}>{n} {n===1?"hora":"horas"}</option>)}</select></Field>
     <Field label="Recordatorio: días antes (1 a 7)"><select name="reminderDays" defaultValue={settings.reminderDays}>{Array.from({length:7},(_,i)=>i+1).map(n=><option key={n} value={n}>{n} {n===1?"día":"días"}</option>)}</select></Field>
    </div>
