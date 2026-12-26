@@ -21,7 +21,7 @@ export default async function AppointmentPage({params,searchParams}:{params:Prom
  return <section className="detail">{title&&<h1>{title}</h1>}
  <p className="appointment-when">{a.status!=="cancelled"&&<span>Cita Reservada para:</span>}{when.day} - {when.time}<br/>{when.date}</p>
  {a.canReschedule&&ready.enabled&&<Reschedule key={a.id} id={a.id} startsAt={a.startsAt} timezone={ready.clinicTimezone}/>}
- <div className="actions"><Button asChild variant="secondary"><Link href="/mis-citas" className="text-foreground! no-underline!"><ArrowLeft size={16} aria-hidden="true"/>Volver</Link></Button>{a.canCancel&&<CancelButton id={a.id}/>}</div>
+ <div className="actions"><Button asChild variant="secondary"><Link href="/mis-citas" className="text-foreground! no-underline!"><ArrowLeft size={16} aria-hidden="true"/>Volver</Link></Button>{a.canCancel&&<CancelButton id={a.id} when={`${when.day} - ${when.time}, ${when.date}`}/>}</div>
  {a.rescheduledTo&&<Link href={`/mis-citas/${a.rescheduledTo}`}>Ver la nueva cita</Link>}
  {a.patientNotes&&<section><h2>Tu información para la clínica</h2><p className="whitespace-pre-wrap">{a.patientNotes}</p></section>}
  </section>;
