@@ -16,9 +16,8 @@ export default async function AppointmentPage({params,searchParams}:{params:Prom
  const a=data.appointment;
  const when=cardDate(new Date(a.startsAt),a.patientTimezone),ready=await publicReadiness(db());
  const title=a.status==="cancelled"?"Cita cancelada":(await searchParams).confirmada?"Cita confirmada":null;
- return <section className="detail"><Link href="/mis-citas">← Mis citas</Link><p className="eyebrow">Detalle de tu visita</p>{title&&<h1>{title}</h1>}
- <p className="appointment-when">{when.day} - {when.time}<br/>{when.date}</p>
- <p className="notice">La cita está guardada. Recibirás los avisos por WhatsApp.</p>
+ return <section className="detail"><Link href="/mis-citas">← Mis citas</Link><p className="eyebrow">Detalle de tu cita</p>{title&&<h1>{title}</h1>}
+ <p className="appointment-when">{a.status!=="cancelled"&&<span>Cita Reservada para:</span>}{when.day} - {when.time}<br/>{when.date}</p>
  {a.canReschedule&&ready.enabled&&<Reschedule key={a.id} id={a.id} startsAt={a.startsAt} timezone={ready.clinicTimezone}/>}
  {a.canCancel&&<div className="actions"><CancelButton id={a.id}/></div>}
  {a.rescheduledTo&&<Link href={`/mis-citas/${a.rescheduledTo}`}>Ver la nueva cita</Link>}
