@@ -2,7 +2,7 @@
 import { showEmail,showPhone,toE164 } from "@/lib/phone";
 import { cloneElement,isValidElement,useCallback,useEffect,useLayoutEffect,useId,useRef,useState,type FormEvent,type ReactNode,type ReactElement } from "react";
 import { Temporal } from "@js-temporal/polyfill";
-import { BellOff,CalendarCheck,CalendarClock,CalendarX,X,ChevronLeft,ChevronRight,MessageCircle,Save,TriangleAlert,UserX,type LucideIcon } from "lucide-react";
+import { BellOff,CalendarCheck,CalendarClock,CalendarX,X,ChevronLeft,ChevronRight,MessageCircle,MessageSquareText,NotebookPen,Save,TriangleAlert,UserX,type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AppointmentStatusBadge } from "@/components/appointment-status-badge";
 import { AppointmentCalendar,type CalendarSlot } from "@/components/appointment-calendar";
@@ -25,13 +25,13 @@ async function request(path:string,method="GET",body?:unknown,version?:number,si
  return r.status===204?{}:await r.json();
 }
 const toInstant=(value:string,timeZone:string)=>Temporal.PlainDateTime.from(value).toZonedDateTime(timeZone).toInstant().toString({smallestUnit:"millisecond"});
-function Field({label,help,children}:{label:string;help?:string;children:ReactNode}){
+function Field({label,help,icon:Icon,children}:{label:string;help?:string;icon?:LucideIcon;children:ReactNode}){
  const helpId=useId();
- return <label>{label}{isValidElement(children)?cloneElement(children as ReactElement<{"aria-label"?:string;"aria-describedby"?:string}>,{"aria-label":label,...(help?{"aria-describedby":helpId}:{})}):children}{help&&<small id={helpId} className="block font-normal">{help}</small>}</label>;
+ return <label>{Icon?<span className="note-title"><Icon aria-hidden="true" size={16}/>{label}</span>:label}{isValidElement(children)?cloneElement(children as ReactElement<{"aria-label"?:string;"aria-describedby"?:string}>,{"aria-label":label,...(help?{"aria-describedby":helpId}:{})}):children}{help&&<small id={helpId} className="block font-normal">{help}</small>}</label>;
 }
 function text(data:FormData,key:string){return String(data.get(key)??"");}
 function NotesFields({admin="",client="",between}:{admin?:string;client?:string;between?:ReactNode}){
- return <><Field label="Notas" help="Solo las ve la administración."><textarea name="adminNotes" rows={3} maxLength={2000} defaultValue={admin}/></Field>{between}<Field label="Notas Cliente" help="El cliente las ve y las puede editar."><textarea name="notes" rows={3} maxLength={2000} defaultValue={client}/></Field></>;
+ return <><div className="note-box note-admin"><Field label="Notas" icon={NotebookPen} help="Solo las ve la administración."><textarea name="adminNotes" rows={3} maxLength={2000} defaultValue={admin}/></Field></div>{between}<div className="note-box note-client"><Field label="Notas Cliente" icon={MessageSquareText} help="El cliente las ve y las puede editar."><textarea name="notes" rows={3} maxLength={2000} defaultValue={client}/></Field></div></>;
 }
 const newNotes=(d:FormData)=>({...(text(d,"adminNotes").trim()?{adminNotes:text(d,"adminNotes").trim()}:{}),...(text(d,"notes").trim()?{notes:text(d,"notes").trim()}:{})});
 function ManualPatientFields({initial}:{initial:Patient|null}){
