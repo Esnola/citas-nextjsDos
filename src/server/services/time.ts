@@ -31,6 +31,12 @@ export function label(start:Date,zone:string){
  const d=new TZDate(start,zone);
  return new Intl.DateTimeFormat("es-ES",{timeZone:zone,weekday:"short",day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",hour12:false}).format(d);
 }
+export function cardDate(start:Date,zone:string){
+ const parts=new Intl.DateTimeFormat("es-ES",{timeZone:zone,weekday:"long",day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(start);
+ const get=(type:Intl.DateTimeFormatPartTypes)=>parts.find(p=>p.type===type)?.value??"";
+ const weekday=get("weekday");
+ return {day:weekday.charAt(0).toUpperCase()+weekday.slice(1),time:`${get("hour")}:${get("minute")}`,date:`${get("day")} de ${get("month")} ${get("year")}`};
+}
 export function expandRule(date:string,start:string,end:string,duration:number,zone:string){
  const open=boundary(date,start,zone),close=boundary(date,end,zone,true);
  const starts:Date[]=[];
