@@ -19,7 +19,7 @@ export default function Reschedule({id,startsAt,timezone}:{id:string;startsAt:st
     if(v.error?.code==="SLOT_TAKEN"){setSelected(null);setRevision(n=>n+1);key.current=null;}
     throw new Error(v.error?.message??"No se pudo cambiar la cita.");
    }
-   router.push(`/mis-citas/${v.appointment.id}?confirmada=1`);
+   router.push("/mis-citas");
   }catch(e){setMessage((e as Error).message);}finally{setPending(false);}
  }
  return <section className="booking-panel" aria-busy={pending}>
