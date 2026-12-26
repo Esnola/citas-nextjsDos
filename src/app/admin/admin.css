@@ -205,3 +205,4 @@ body:has(.admin-shell) > a:focus-visible { position: fixed; top: .5rem; left: .5
 .admin-shell .detail-head { display: grid; gap: .25rem 1rem; align-items: center; text-align: center; }
 .admin-shell .detail-head > * { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 @media (min-width: 640px) { .admin-shell .detail-head { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.admin-shell dialog.modal.modal-wide { width: min(72rem, calc(100vw - 2rem)); }
