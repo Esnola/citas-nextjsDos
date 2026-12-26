@@ -1,10 +1,10 @@
 "use client";
-import { useEffect,useId,useRef,useState } from "react";
+import { useEffect,useId,useRef,useState,type ReactNode } from "react";
 import { Temporal } from "@js-temporal/polyfill";
 import { Button } from "@/components/ui/button";
 
 export type CalendarSlot={startUtc:string;endUtc:string;labelLocal:string;available:boolean};
-type Props={timezone:string;value:CalendarSlot|null;onChange:(slot:CalendarSlot|null)=>void;onValidityChange?:(valid:boolean)=>void;disabled?:boolean;refreshKey?:number;initialDate?:string;ownStart?:string;hideHint?:boolean};
+type Props={timezone:string;value:CalendarSlot|null;onChange:(slot:CalendarSlot|null)=>void;onValidityChange?:(valid:boolean)=>void;disabled?:boolean;refreshKey?:number;initialDate?:string;ownStart?:string;hideHint?:boolean;action?:ReactNode};
 const weekdays=["lunes","martes","miércoles","jueves","viernes","sábado","domingo"];
 function dateOf(iso:string,zone:string){return Temporal.Instant.from(iso).toZonedDateTimeISO(zone).toPlainDate().toString();}
 function dateLabel(date:string,options:Intl.DateTimeFormatOptions){
@@ -12,7 +12,7 @@ function dateLabel(date:string,options:Intl.DateTimeFormatOptions){
 }
 
 /** Shared booking control. Only the existing availability endpoint decides which slots are selectable. */
-export function AppointmentCalendar({timezone,value,onChange,onValidityChange,disabled=false,refreshKey=0,initialDate,ownStart,hideHint=false}:Props){
+export function AppointmentCalendar({timezone,value,onChange,onValidityChange,disabled=false,refreshKey=0,initialDate,ownStart,hideHint=false,action}:Props){
  const id=useId();
  const timeList=useRef<HTMLDivElement>(null);
  // La hora que ya tiene el paciente: se marca «Tu hora» y no se puede volver a elegir.
@@ -105,6 +105,7 @@ export function AppointmentCalendar({timezone,value,onChange,onValidityChange,di
       aria-pressed={value?.startUtc===slot.startUtc} aria-label={`${time(slot.startUtc)}${own(slot.startUtc)?", tu hora":slot.available?"":", no disponible"}`}
       onClick={()=>onChange(slot)}>{time(slot.startUtc)}{own(slot.startUtc)?<small>Tu hora</small>:!slot.available&&<small>Ocupada</small>}</Button>)}</div>
     </>}
+    {action&&<div className="calendar-action">{action}</div>}
    </div>
   </div>
  </section>;
