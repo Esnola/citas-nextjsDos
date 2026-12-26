@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import type { NotificationHistoryPage } from "@/server/services/notification-history";
 import { DeliveryBadge, StatusBadge } from "./badges";
-import { dateLabel, errorLabel, kindLabels, statusLabels } from "./labels";
+import { dateLabel, errorLabel, kindLabels, offsetLabel, statusLabels } from "./labels";
 // Medianoche en hora de Madrid para una fecha AAAA-MM-DD, con el desfase de ese día (invierno +01:00, verano +02:00).
 function madridMidnight(day: string) {
   const hour = new Intl.DateTimeFormat("en-GB", {timeZone: "Europe/Madrid", hour: "2-digit", minute: "2-digit", hour12: false});
@@ -12,26 +12,41 @@ function madridMidnight(day: string) {
 }
 
 type Item = NotificationHistoryPage["items"][number];
-function NotificationCard({item}: {item: Item}) {
-  const who = item.patientName ?? item.recipient;
-  return <li className="booking-panel">
-    <div className="grid min-w-0 gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
-      <div className="min-w-0"><h3 className="break-words text-lg font-semibold">{who}</h3>
-        <div className="flex flex-wrap gap-2"><StatusBadge status={item.status}/><DeliveryBadge status={item.deliveryStatus}/></div>
-        <p>{kindLabels[item.kind]} · {item.channel === "calendar" ? "Google Calendar" : item.channel === "email" ? "Correo" : "WhatsApp"}</p>
-        {item.appointmentStartsAt && <p>Cita: {dateLabel(item.appointmentStartsAt)}</p>}
-        <p className="break-all text-sm text-muted">Enviado a: {item.recipient}</p>
-        {item.status === "unknown" && <p className="mt-2 font-semibold">Atención: pudo enviarse. Reintentar puede duplicarlo.</p>}
-      </div>
-      <dl><dt className="text-sm text-muted">Intentos / presupuesto</dt><dd className="tabular-nums">{item.attempts} / {item.maxAttempts}</dd>
-        <dt className="mt-2 text-sm text-muted">Último error</dt><dd className="break-all">{errorLabel(item.lastErrorCode)}</dd>
-      </dl>
-      <div className="min-w-0"><p className="text-sm text-muted">Creada: {dateLabel(item.createdAt)}</p>
-        <p className="text-sm text-muted">Programada: {dateLabel(item.scheduledFor)}</p>
-        <p className="text-sm text-muted">Próximo intento: {dateLabel(item.nextAttemptAt)}</p>
-        <Link className="mt-3 inline-flex min-h-11 items-center text-primary underline underline-offset-4" href={`/admin/notificaciones/${item.id}`} aria-label={`Ver detalle de ${kindLabels[item.kind]}, ${who}`}>Ver detalle e intentos →</Link>
-      </div>
+function groupByAppointment(items: Item[]) {
+  const groups = new Map<string, Item[]>();
+  for (const item of items) {
+    const key = item.appointmentId ?? item.id;
+    groups.set(key, [...(groups.get(key) ?? []), item]);
+  }
+  return [...groups].map(([key, list]) => ({
+    key, items: list.sort((a, b) => a.scheduledFor.localeCompare(b.scheduledFor)),
+  }));
+}
+
+function MessageRow({item, who}: {item: Item; who: string}) {
+  const title = item.kind === "reminder" && item.offsetMinutes
+    ? `${kindLabels.reminder} ${offsetLabel(item.offsetMinutes)}` : kindLabels[item.kind];
+  return <li className="flex min-w-0 flex-col gap-1 border-t border-white/10 py-3">
+    <div className="grid min-w-0 items-center gap-2 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1.6fr)_auto]">
+      <p className="font-semibold">{title}{item.channel !== "whatsapp" && ` · ${item.channel === "calendar" ? "Google Calendar" : "Correo"}`}</p>
+      <p className="text-sm text-muted">{item.status === "accepted" && item.terminalAt ? `Enviado: ${dateLabel(item.terminalAt)}` : `Programado: ${dateLabel(item.scheduledFor)}`}</p>
+      <div className="flex flex-wrap gap-2"><StatusBadge status={item.status}/><DeliveryBadge status={item.deliveryStatus}/></div>
+      <Link className="inline-flex min-h-11 items-center text-primary underline underline-offset-4" href={`/admin/notificaciones/${item.id}`} aria-label={`Ver detalle de ${title}, ${who}`}>Detalle →</Link>
     </div>
+    {item.lastErrorCode && <p className="break-words text-sm">{errorLabel(item.lastErrorCode)} · Intentos: {item.attempts} / {item.maxAttempts}</p>}
+    {item.nextAttemptAt && <p className="text-sm text-muted">Próximo intento: {dateLabel(item.nextAttemptAt)}</p>}
+    {item.status === "unknown" && <p className="font-semibold">Atención: pudo enviarse. Reintentar puede duplicarlo.</p>}
+  </li>;
+}
+
+function AppointmentCard({items}: {items: Item[]}) {
+  const [first] = items;
+  const who = first.patientName ?? first.recipient;
+  return <li className="booking-panel min-w-0">
+    <h3 className="break-words text-lg font-semibold">{who}</h3>
+    {first.appointmentStartsAt && <p>Cita: {dateLabel(first.appointmentStartsAt)}</p>}
+    <p className="mb-2 break-all text-sm text-muted">Enviado a: {first.recipient}</p>
+    <ul>{items.map(item => <MessageRow key={item.id} item={item} who={who}/>)}</ul>
   </li>;
 }
 
@@ -60,7 +75,7 @@ function NeedsAttention({children}: {children?: React.ReactNode}) {
     {page && page.items.length > 0 && <section aria-labelledby="attention-title" className="min-w-0">
       <h2 id="attention-title">Requieren tu atención ({count})</h2>
       <p className="text-sm text-muted">Sin confirmar o fallidos, de citas que aún no han pasado.</p>
-      <ol className="mt-4 flex min-w-0 flex-col gap-4">{page.items.map(item => <NotificationCard key={item.id} item={item}/>)}</ol>
+      <ol className="mt-4 flex min-w-0 flex-col gap-4">{groupByAppointment(page.items).map(group => <AppointmentCard key={group.key} items={group.items}/>)}</ol>
     </section>}
   </>;
 }
@@ -76,7 +91,7 @@ export function NotificationHistoryList({children}: {children?: React.ReactNode}
     async function load() {
       setBusy(true); setError("");
       try {
-        const response = await fetch(`/api/v1/admin/notifications?${query}`, {cache: "no-store", signal: controller.signal});
+        const response = await fetch(`/api/v1/admin/notifications?group=appointment&${query}`, {cache: "no-store", signal: controller.signal});
         if (!response.ok) {
           setPage(null);
           setError(response.status === 401 ? "Tu sesión ha caducado. Vuelve a iniciar sesión."
@@ -132,12 +147,12 @@ export function NotificationHistoryList({children}: {children?: React.ReactNode}
         <Button variant="secondary" type="reset" disabled={busy} onClick={() => {setQuery(""); setReload(v => v + 1);}}>Limpiar filtros</Button>
       </div>
     </form>
-    <div aria-live="polite" role="status">{busy ? "Cargando historial…" : page ? `${page.items.length} avisos en esta página. Orden: más recientes primero.` : ""}</div>
+    <div aria-live="polite" role="status">{busy ? "Cargando historial…" : page ? `${groupByAppointment(page.items).length} citas en esta página (${page.items.length} avisos). Orden: más recientes primero.` : ""}</div>
     {error && <div role="alert" className="notice"><p>{error}</p><Button variant="secondary" onClick={() => setReload(v => v + 1)}>Volver a cargar</Button></div>}
     {!busy && page && <section aria-label="Resultados" className="min-w-0">
       {!page.items.length ? <div className="booking-panel"><h2>No hay avisos con estos filtros</h2><p>Prueba otro estado o amplía el intervalo de creación.</p></div> :
         <ol className="flex min-w-0 flex-col gap-4">
-          {page.items.map(item => <NotificationCard key={item.id} item={item}/>)}
+          {groupByAppointment(page.items).map(group => <AppointmentCard key={group.key} items={group.items}/>)}
         </ol>}
       <nav aria-label="Paginación del historial" className="actions">
         {new URLSearchParams(query).has("cursor") && <Button variant="secondary" onClick={() => { const params = new URLSearchParams(query); params.delete("cursor"); setQuery(params.toString()); }}>Primera página</Button>}

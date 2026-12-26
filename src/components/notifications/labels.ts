@@ -25,6 +25,10 @@ const errorLabels: Record<string, string> = {
 export function errorLabel(value: string | null) {
   return value ? errorLabels[value] ?? value : "—";
 }
+export function offsetLabel(minutes: number) {
+  const [n, unit] = minutes % 1440 === 0 ? [minutes / 1440, "día"] : minutes % 60 === 0 ? [minutes / 60, "hora"] : [minutes, "minuto"];
+  return `${n} ${unit}${n === 1 ? "" : "s"} antes`;
+}
 export function dateLabel(value: string | null) {
   if (!value) return "—";
   return new Intl.DateTimeFormat("es-ES", {day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Europe/Madrid"}).format(new Date(value));

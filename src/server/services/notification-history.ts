@@ -14,6 +14,8 @@ const querySchema = z.object({
   kind: z.enum(kinds).optional(),
   appointmentId: z.uuid().optional(),
   attention: z.literal("true").optional(),
+  // Pagina por citas en vez de por avisos, para no partir una cita entre dos páginas.
+  group: z.literal("appointment").optional(),
   from: z.iso.datetime({offset: true}).optional(),
   to: z.iso.datetime({offset: true}).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(25),
@@ -36,13 +38,17 @@ const rowSchema = z.object({
   terminal_at: nullableDate, cancel_requested_at: nullableDate, last_error_code: z.string().nullable(),
   cursor_at: z.string(),
   patient_name: z.string().nullish(), appointment_starts_at: nullableDate.optional(),
+  offset_minutes: z.string().nullish(),
 });
 const columns = `id,appointment_id,kind,channel,recipient,status,delivery_status,attempts,max_attempts,
   scheduled_for,next_attempt_at,created_at,terminal_at,cancel_requested_at,last_error_code,
   to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_at,
   COALESCE((SELECT a.patient_name FROM appointments a WHERE a.id=notifications.appointment_id),
     (SELECT u.name FROM users u WHERE u.id=notifications.patient_id)) AS patient_name,
-  (SELECT a.starts_at FROM appointments a WHERE a.id=notifications.appointment_id) AS appointment_starts_at`;
+  (SELECT a.starts_at FROM appointments a WHERE a.id=notifications.appointment_id) AS appointment_starts_at,
+  payload->>'offsetMinutes' AS offset_minutes`;
+// Los avisos sin cita forman cada uno su propio grupo.
+const groupKey = "COALESCE(appointment_id,id)";
 // Lo que el administrador aún puede resolver: sin confirmar o fallido definitivo, con la cita todavía por llegar.
 const attentionClause = `(status='unknown' OR (status='failed' AND terminal_at IS NOT NULL))
   AND (appointment_id IS NULL OR EXISTS(SELECT 1 FROM appointments a WHERE a.id=notifications.appointment_id AND a.starts_at>clock_timestamp()))`;
@@ -62,6 +68,7 @@ function summary(row: z.infer<typeof rowSchema>) {
   return {
     id: row.id, appointmentId: row.appointment_id, kind: row.kind, channel: row.channel,
     patientName: row.patient_name ?? null, appointmentStartsAt: row.appointment_starts_at?.toISOString() ?? null,
+    offsetMinutes: row.offset_minutes ? Number(row.offset_minutes) : null,
     recipient: mask(row.recipient, row.channel), status: row.status, deliveryStatus: row.delivery_status,
     attempts: row.attempts, maxAttempts: row.max_attempts,
     scheduledFor: row.scheduled_for.toISOString(), nextAttemptAt: row.next_attempt_at?.toISOString() ?? null,
@@ -94,6 +101,7 @@ export async function listNotificationHistory(pool: Pool, actor: Actor, input: u
   if (q.appointmentId) where("appointment_id", "=", q.appointmentId);
   if (q.from) where("created_at", ">=", q.from);
   if (q.to) where("created_at", "<", q.to);
+  if (q.group) return listByAppointment(pool, clauses, args, q.limit, filter, after);
   if (after) {
     args.push(after.at, after.id);
     clauses.push(`(created_at,id)<($${args.length - 1}::timestamptz,$${args.length}::uuid)`);
@@ -108,6 +116,34 @@ export async function listNotificationHistory(pool: Pool, actor: Actor, input: u
     items: page.map(summary),
     nextCursor: rows.length > q.limit && last
       ? Buffer.from(JSON.stringify({at: last.cursor_at, id: last.id, filter})).toString("base64url") : null,
+  };
+}
+async function listByAppointment(
+  pool: Pool, clauses: string[], args: unknown[], limit: number, filter: string, after?: z.infer<typeof cursorSchema>,
+) {
+  const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
+  const groupArgs = [...args];
+  let having = "";
+  if (after) {
+    groupArgs.push(after.at, after.id);
+    having = `HAVING (max(created_at),${groupKey})<($${groupArgs.length - 1}::timestamptz,$${groupArgs.length}::uuid)`;
+  }
+  groupArgs.push(limit + 1);
+  const groups = z.array(z.object({group_id: z.uuid(), cursor_at: z.string()})).parse((await pool.query(
+    `SELECT ${groupKey} AS group_id,to_char(max(created_at) AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_at
+     FROM notifications ${where} GROUP BY ${groupKey} ${having}
+     ORDER BY max(created_at) DESC,${groupKey} DESC LIMIT $${groupArgs.length}`, groupArgs,
+  )).rows);
+  const page = groups.slice(0, limit), last = page.at(-1);
+  const ids = `$${args.length + 1}::uuid[]`;
+  const rows = z.array(rowSchema).parse((await pool.query(
+    `SELECT ${columns} FROM notifications WHERE ${[...clauses, `${groupKey}=ANY(${ids})`].join(" AND ")}
+     ORDER BY array_position(${ids},${groupKey}),scheduled_for,id`, [...args, page.map(g => g.group_id)],
+  )).rows);
+  return {
+    items: rows.map(summary),
+    nextCursor: groups.length > limit && last
+      ? Buffer.from(JSON.stringify({at: last.cursor_at, id: last.group_id, filter})).toString("base64url") : null,
   };
 }
 // Payload is an explicit operational allowlist, never raw JSON or clinical notes.
