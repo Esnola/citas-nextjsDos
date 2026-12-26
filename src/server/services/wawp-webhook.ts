@@ -45,7 +45,8 @@ export function normalizeWawp(value:unknown) {
     const match=/^true_([1-9]\d{7,14}@c\.us)_(.+)$/.exec(id);
     if(!match)fail("WAWP_ACK_ID_MISMATCH",422);
     if(m.fromMe!==undefined && m.fromMe!==true)fail("WAWP_ACK_ID_MISMATCH",422);
-    if(m.to!==undefined && m.to!==match[1])fail("WAWP_ACK_ID_MISMATCH",422);
+    // Con alias «@lid» Wawp manda `to` vacío (null): el identificador ya fija el chat.
+    if(typeof m.to==="string" && m.to!==match[1])fail("WAWP_ACK_ID_MISMATCH",422);
     if((at(m,"id.fromMe")!==undefined && at(m,"id.fromMe")!==true) ||
       (at(m,"id.remote")!==undefined && at(m,"id.remote")!==match[1]))fail("WAWP_ACK_ID_MISMATCH",422);
     return {kind:"ack" as const,id,chat:match[1],ack};
