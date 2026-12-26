@@ -1,13 +1,18 @@
+import { CalendarClock, CheckCheck, MessageSquareText, NotebookPen } from "lucide-react";
 import { AppointmentStatusBadge } from "@/components/appointment-status-badge";
 import { useCardDrag } from "@/components/use-card-drag";
 
 type Range={resourceId:string;startsAt:string;endsAt:string};
-type Entry=Range&{id:string;patientName:string;status:string;patientConfirmedAt:string|null;rescheduleRequestedAt:string|null};
+type Entry=Range&{id:string;patientName:string;status:string;adminNotes?:string|null;patientNotes?:string|null;patientConfirmedAt:string|null;rescheduleRequestedAt:string|null};
 
 const minutes=(value:string)=>Number(value.slice(11,13))*60+Number(value.slice(14,16));
 const clock=(total:number)=>`${String(Math.floor(total/60)).padStart(2,"0")}:${String(total%60).padStart(2,"0")}`;
 
 /** Horario de un día: horas en filas y cada cita como tarjeta en su hueco (la clínica es una sola agenda). */
+function CardIcon({label,className,icon:Icon}:{label:string;className:string;icon:typeof NotebookPen}){
+ return <span role="img" aria-label={label} title={label} className={"inline-flex shrink-0 "+className}><Icon aria-hidden="true" size={17}/></span>;
+}
+
 export function AgendaGrid<T extends Entry>({day,step,hours,appointments,blocks,local,onSelect,dragging,onDrag,onMove,earliest,onNew,now}:{
  day:string;step:number;hours:Range[];appointments:T[];blocks:Range[]; local:(iso:string)=>string;onSelect:(appointment:T)=>void;
  /** Cita que se está arrastrando (puede venir de otro día). */
@@ -56,13 +61,14 @@ export function AgendaGrid<T extends Entry>({day,step,hours,appointments,blocks,
    return <div key={start} className={index&&start>group[index-1]+step?"agenda-row agenda-row-gap":"agenda-row"}>
     <time className="agenda-time">{clock(start)}</time>
     <div className="agenda-cell" data-drop={fits(start)?`${day}T${clock(start)}`:undefined}>
-     {cards.map(a=><button key={a.id} type="button" className="agenda-card" data-status={a.status} aria-label={`Gestionar cita de ${a.patientName}`} data-movable={movable(a)||undefined}
+     {cards.map(a=><button key={a.id} type="button" className="agenda-card" data-status={a.status} title={`${clock(a.from)}–${clock(a.to%1440)}`} aria-label={`Gestionar cita de ${a.patientName}, ${clock(a.from)}`} data-movable={movable(a)||undefined}
       onPointerDown={movable(a)?drag.start(appointments.find(x=>x.id===a.id)!,`${clock(a.from)} ${a.patientName}`):undefined}
       onClick={()=>{if(!drag.wasDrag())onSelect(appointments.find(x=>x.id===a.id)!);}}>
-      <span className="agenda-card-time">{clock(a.from)}–{clock(a.to%1440)}</span>
       <strong>{a.patientName}</strong>
+      {!!a.adminNotes?.trim()&&<CardIcon label="Hay nota de la clínica" className="text-amber-400" icon={NotebookPen}/>}
+      {!!a.patientNotes?.trim()&&<CardIcon label="Hay nota del cliente" className="text-sky-400" icon={MessageSquareText}/>}
       {a.status!=="confirmed"&&<AppointmentStatusBadge status={a.status}/>}
-      {a.status==="confirmed"&&(a.rescheduleRequestedAt?<span>WhatsApp: cambio de cita solicitado</span>:a.patientConfirmedAt?<span>WhatsApp: asistencia confirmada</span>:null)}
+      {a.status==="confirmed"&&(a.rescheduleRequestedAt?<CardIcon label="WhatsApp: cambio de cita solicitado" className="text-rose-400" icon={CalendarClock}/>:a.patientConfirmedAt?<CardIcon label="WhatsApp: asistencia confirmada" className="text-emerald-400" icon={CheckCheck}/>:null)}
      </button>)}
      {!busy&&(blocked?<span className="agenda-free">Bloqueado</span>:!inHours?null:`${day}T${clock(start)}`>current
       ?<button type="button" className="agenda-free" aria-label={`Nueva cita a las ${clock(start)}`} onClick={()=>onNew(`${day}T${clock(start)}`)}>Libre</button>
