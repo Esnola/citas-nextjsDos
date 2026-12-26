@@ -166,3 +166,11 @@ body:has(.admin-shell) > a:focus-visible { position: fixed; top: .5rem; left: .5
 /* Día festivo: fecha y nombre del festivo en una sola fila. */
 .agenda-holiday{display:flex;flex-wrap:wrap;align-items:baseline;gap:.5rem 1rem}
 .agenda-holiday h3{margin:0}
+.admin-shell .notification-badge { display: inline-flex; align-items: center; border: 1px solid; border-radius: 999px; padding: .2rem .65rem; font-size: .75rem; font-weight: 600; line-height: 1.5; }
+.admin-shell .notification-badge[data-tone="green"] { border-color: rgb(52 211 153 / .35); background: rgb(16 185 129 / .14); color: #a7f3d0; }
+.admin-shell .notification-badge[data-tone="blue"] { border-color: rgb(56 189 248 / .35); background: rgb(14 165 233 / .14); color: #bae6fd; }
+.admin-shell .notification-badge[data-tone="violet"] { border-color: rgb(167 139 250 / .35); background: rgb(139 92 246 / .14); color: #ddd6fe; }
+.admin-shell .notification-badge[data-tone="amber"] { border-color: rgb(250 204 21 / .35); background: rgb(234 179 8 / .14); color: #fef08a; }
+.admin-shell .notification-badge[data-tone="orange"] { border-color: rgb(251 146 60 / .45); background: rgb(249 115 22 / .18); color: #fed7aa; }
+.admin-shell .notification-badge[data-tone="red"] { border-color: rgb(251 113 133 / .35); background: rgb(244 63 94 / .14); color: #fecdd3; }
+.admin-shell .notification-badge[data-tone="grey"] { border-color: rgb(148 163 184 / .3); background: rgb(148 163 184 / .1); color: #cbd5e1; }

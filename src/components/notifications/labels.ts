@@ -11,6 +11,10 @@ export const deliveryLabels: Record<string, string> = {
   untracked: "Sin seguimiento", pending: "Pendiente de confirmación", delivered: "Entrega confirmada",
   read: "Lectura confirmada", bounced: "Rebotada", failed: "Entrega fallida", unknown: "Entrega desconocida",
 };
+export const outcomeLabels: Record<string, string> = {
+  claimed: "Reservado para envío", authorized: "Enviando a Wawp", accepted: "Aceptado por proveedor",
+  rejected: "Rechazado", skipped: "Omitido", unknown: "Resultado desconocido",
+};
 export const reasonLabels: Record<string, string> = {
   operator_review: "Revisión del operador", provider_recovered: "Proveedor recuperado", contact_corrected: "Contacto corregido",
 };

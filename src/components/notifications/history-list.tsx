@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import type { NotificationHistoryPage } from "@/server/services/notification-history";
+import { DeliveryBadge, StatusBadge } from "./badges";
 import { dateLabel, errorLabel, kindLabels, statusLabels } from "./labels";
 // Medianoche en hora de Madrid para una fecha AAAA-MM-DD, con el desfase de ese día (invierno +01:00, verano +02:00).
 function madridMidnight(day: string) {
@@ -16,7 +17,7 @@ function NotificationCard({item}: {item: Item}) {
   return <li className="booking-panel">
     <div className="grid min-w-0 gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
       <div className="min-w-0"><h3 className="break-words text-lg font-semibold">{who}</h3>
-        <strong className="management-badge" data-status={item.status}>{statusLabels[item.status]}</strong>
+        <div className="flex flex-wrap gap-2"><StatusBadge status={item.status}/><DeliveryBadge status={item.deliveryStatus}/></div>
         <p>{kindLabels[item.kind]} · {item.channel === "calendar" ? "Google Calendar" : item.channel === "email" ? "Correo" : "WhatsApp"}</p>
         {item.appointmentStartsAt && <p>Cita: {dateLabel(item.appointmentStartsAt)}</p>}
         <p className="break-all text-sm text-muted">Enviado a: {item.recipient}</p>

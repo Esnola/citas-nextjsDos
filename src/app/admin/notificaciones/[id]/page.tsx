@@ -6,7 +6,8 @@ import { requireAdmin } from "@/server/identity/guards";
 import { BusinessError } from "@/server/services/errors";
 import { getNotificationHistory } from "@/server/services/notification-history";
 import { NotificationRetryForm } from "@/components/notifications/retry-form";
-import { dateLabel, deliveryLabels, errorLabel, kindLabels, reasonLabels, statusLabels } from "@/components/notifications/labels";
+import { DeliveryBadge, OutcomeBadge, StatusBadge } from "@/components/notifications/badges";
+import { dateLabel, errorLabel, kindLabels, reasonLabels } from "@/components/notifications/labels";
 export const metadata={title:"Notificación",description:"Notificación"};
 
 export const dynamic = "force-dynamic";
@@ -23,8 +24,8 @@ export default async function Page({params}: {params: Promise<{id: string}>}) {
     <header><p className="eyebrow">{kindLabels[item.kind]} · {item.channel === "email" ? "Correo" : "WhatsApp"}</p>
       <h1>{item.patientName ?? "Detalle del aviso"}</h1>{item.appointmentStartsAt && <p>Cita: {dateLabel(item.appointmentStartsAt)}</p>}<p className="break-all text-sm text-muted">{item.id}</p></header>
     <section className="booking-panel" aria-labelledby="status-title">
-      <h2 id="status-title">{statusLabels[item.status]}</h2>
-      <p>{item.recipient} · {deliveryLabels[item.deliveryStatus] ?? "Estado de entrega no reconocido"}</p>
+      <h2 id="status-title" className="flex flex-wrap gap-2"><StatusBadge status={item.status}/><DeliveryBadge status={item.deliveryStatus}/></h2>
+      <p>{item.recipient}</p>
       <p className="mt-4 font-semibold">{item.status === "unknown" ? "Atención: el aviso pudo enviarse. No reintentes sin revisar el riesgo de duplicado." : "La aceptación por el proveedor no acredita la entrega al destinatario."}</p>
       <dl className="mt-6 grid gap-4 sm:grid-cols-2">
         <div><dt className="text-sm text-muted">Intentos / presupuesto</dt><dd>{item.attemptCount} / {item.maxAttempts}</dd></div>
@@ -41,7 +42,7 @@ export default async function Page({params}: {params: Promise<{id: string}>}) {
       <p className="text-sm text-muted">Últimos {item.timelineLimit.attempts} intentos, de menor a mayor. Reclamar un aviso no implica contactar al proveedor.</p>
       {!item.attempts.length ? <p className="notice">Todavía no hay intentos registrados.</p> : <ol className="mt-4 flex flex-col gap-4">
         {item.attempts.map(attempt => <li key={attempt.id} className="booking-panel">
-          <h3 className="font-semibold">Intento {attempt.attemptNo} · {attempt.outcome}</h3>
+          <h3 className="flex flex-wrap items-center gap-2 font-semibold">Intento {attempt.attemptNo} <OutcomeBadge outcome={attempt.outcome}/></h3>
           <p>Intento de proveedor: {attempt.providerAttemptNo ?? "No autorizado"}</p>
           <dl className="mt-4 grid gap-3 sm:grid-cols-2">
             <div><dt className="text-sm text-muted">Inicio</dt><dd>{dateLabel(attempt.startedAt)}</dd></div>
