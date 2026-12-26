@@ -2,7 +2,7 @@ import { deliveryLabels, outcomeLabels, statusLabels } from "./labels";
 
 type Tone = "green" | "blue" | "violet" | "amber" | "orange" | "red" | "grey";
 const statusTones: Record<string, Tone> = {
-  pending: "amber", sending: "violet", accepted: "green", failed: "red", unknown: "orange", cancelled: "grey", skipped: "grey",
+  pending: "amber", sending: "violet", accepted: "green", failed: "red", unknown: "orange", cancelled: "red", skipped: "grey",
 };
 const deliveryTones: Record<string, Tone> = {
   untracked: "grey", pending: "amber", delivered: "green", read: "blue", bounced: "red", failed: "red", unknown: "orange",
