@@ -54,7 +54,7 @@ function ManualPatientFields({initial}:{initial:Patient|null}){
    <FloatField label="Nombre" icon={UserRound}><input name="name" value={name} placeholder=" " maxLength={100} autoComplete="off" required onChange={e=>{setName(e.target.value);search(e.target.value);}}/></FloatField>
    <FloatField label="Teléfono" icon={Phone}><input name="phone" type="tel" value={phone} placeholder=" " autoComplete="off" required onChange={e=>{setPhone(e.target.value);search(e.target.value);}}/></FloatField>
   </div>
-  {found.length>0&&<div className="notice">{found.map(p=><Button key={p.id} type="button" variant="secondary" onClick={()=>{setId(p.id);setName(p.name);setPhone(showPhone(p.phoneE164));setFound([]);}}>{p.name} · {showPhone(p.phoneE164)}</Button>)}</div>}
+  {found.length>0&&<div className="notice patient-matches">{found.map(p=><Button key={p.id} type="button" variant="secondary" onClick={()=>{setId(p.id);setName(p.name);setPhone(showPhone(p.phoneE164));setFound([]);}}>{p.name} · {showPhone(p.phoneE164)}</Button>)}</div>}
  </>;
 }
 // Envío a mano: abre el WhatsApp de recepción con el mensaje escrito; no pasa por Wawp.
