@@ -29,6 +29,10 @@ function Field({label,help,icon:Icon,children}:{label:string;help?:string;icon?:
  const helpId=useId();
  return <label>{Icon?<span className="note-title"><Icon aria-hidden="true" size={16}/>{label}</span>:label}{isValidElement(children)?cloneElement(children as ReactElement<{"aria-label"?:string;"aria-describedby"?:string}>,{"aria-label":label,...(help?{"aria-describedby":helpId}:{})}):children}{help&&<small id={helpId} className="block font-normal">{help}</small>}</label>;
 }
+/** Etiqueta con icono que hace de placeholder y sube al enfocar o tener datos. El input necesita placeholder=" " (admin.css usa :placeholder-shown). */
+function FloatField({label,icon:Icon,children}:{label:string;icon:LucideIcon;children:ReactNode}){
+ return <label className="float-field">{children}<span className="float-label"><Icon aria-hidden="true" size={18}/>{label}</span></label>;
+}
 function text(data:FormData,key:string){return String(data.get(key)??"");}
 /** Desplegable con casillas. */
 function MultiSelect({label,name,max,unit,initial}:{label:string;name:string;max:number;unit:[string,string];initial:number[]}){
@@ -46,8 +50,10 @@ function ManualPatientFields({initial}:{initial:Patient|null}){
  function search(q:string){setId(null);if(q.replace(/\s/g,"").length<3){setFound([]);return;}request("patients?"+new URLSearchParams({q:q.trim(),limit:"6"})).then(r=>setFound(r.items)).catch(()=>setFound([]));}
  return <>
   <input type="hidden" name="patientId" value={id??""}/>
-  <Field label="Nombre"><input name="name" value={name} maxLength={100} autoComplete="off" required onChange={e=>{setName(e.target.value);search(e.target.value);}}/></Field>
-  <Field label="Teléfono"><input name="phone" type="tel" value={phone} autoComplete="off" required onChange={e=>{setPhone(e.target.value);search(e.target.value);}}/></Field>
+  <div className="patient-fields">
+   <FloatField label="Nombre" icon={UserRound}><input name="name" value={name} placeholder=" " maxLength={100} autoComplete="off" required onChange={e=>{setName(e.target.value);search(e.target.value);}}/></FloatField>
+   <FloatField label="Teléfono" icon={Phone}><input name="phone" type="tel" value={phone} placeholder=" " autoComplete="off" required onChange={e=>{setPhone(e.target.value);search(e.target.value);}}/></FloatField>
+  </div>
   {found.length>0&&<div className="notice">{found.map(p=><Button key={p.id} type="button" variant="secondary" onClick={()=>{setId(p.id);setName(p.name);setPhone(showPhone(p.phoneE164));setFound([]);}}>{p.name} · {showPhone(p.phoneE164)}</Button>)}</div>}
  </>;
 }
@@ -61,7 +67,7 @@ function Toast({kind,text}:{kind:ToastKind;text:string}){
  const Icon=toastIcons[kind];
  return <p className={"toast toast-"+kind}><Icon aria-hidden="true" size={22}/><span>{text}</span></p>;
 }
-function Modal({title,onClose,children,wide=false}:{title:string;onClose:()=>void;children:ReactNode;wide?:boolean}){
+function Modal({title,onClose,children,wide=false,medium=false}:{title:string;onClose:()=>void;children:ReactNode;wide?:boolean;medium?:boolean}){
  const ref=useRef<HTMLDialogElement>(null);
  useEffect(()=>{const d=ref.current;if(d&&!d.open)d.showModal();},[]);
  // Salida animada: el modal se puede cerrar desde muchos sitios, así que al desmontarlo se anima una copia que sube.
@@ -75,7 +81,7 @@ function Modal({title,onClose,children,wide=false}:{title:string;onClose:()=>voi
    setTimeout(()=>copy.remove(),220);
   });
  };},[]);
- return <dialog ref={ref} className={wide?"modal modal-wide":"modal"} aria-label={title} onClose={onClose} onCancel={e=>{e.preventDefault();onClose();}} onClick={e=>{if(e.target===ref.current)onClose();}}><div className="modal-body">{children}</div></dialog>;
+ return <dialog ref={ref} className={wide?"modal modal-wide":medium?"modal modal-medium":"modal"} aria-label={title} onClose={onClose} onCancel={e=>{e.preventDefault();onClose();}} onClick={e=>{if(e.target===ref.current)onClose();}}><div className="modal-body">{children}</div></dialog>;
 }
 export type AdminSection="agenda"|"patients"|"holidays"|"settings";
 export function AdminPanel({section="agenda"}:{section?:AdminSection}){
@@ -276,7 +282,7 @@ export function AdminPanel({section="agenda"}:{section?:AdminSection}){
     <div className="actions"><Button disabled={busy||!manualSlot||!manualValid}>{busy?"Guardando…":"Crear cita manual"}</Button><Button type="button" variant="secondary" onClick={closeManual}>Cancelar</Button></div>
    </form>
   </Modal>}
-  {newSlot&&<Modal title="Nueva cita" onClose={()=>{setNewSlot(null);setError("");}}>
+  {newSlot&&<Modal title="Nueva cita" onClose={()=>{setNewSlot(null);setError("");}} medium>
    <form key={newSlot} className="booking-panel" onSubmit={submit(async d=>{
     const phoneFull=toE164(text(d,"phone")),notify=d.get("notify")!=="no";
     let r;

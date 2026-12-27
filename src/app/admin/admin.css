@@ -209,3 +209,24 @@ body:has(.admin-shell) > a:focus-visible { position: fixed; top: .5rem; left: .5
 .admin-shell .detail-head > * { display: flex; align-items: center; justify-content: center; gap: .5rem; }
 .admin-shell .detail-head svg { flex-shrink: 0; color: #6ee7b7; }
 .admin-shell .multi-select summary { border: 1px solid rgb(255 255 255 / .14); border-radius: 1rem; background: rgb(2 6 23 / .5); color: #f8fafc; padding: .75rem 1rem; box-shadow: inset 0 2px 4px rgb(2 6 23 / .2); }
+
+/* Alta y edición de citas: 900px o más en pantallas grandes, casi todo el ancho en las menores */
+.admin-shell dialog.modal.modal-medium { width: min(900px, calc(100vw - 2rem)); }
+.admin-shell .patient-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-block: 1.25rem 25px; }
+.admin-shell .note-box + .note-box { margin-top: 25px; }
+
+/* Etiqueta flotante: hace de placeholder y sube al enfocar el campo o tener datos */
+.admin-shell .booking-panel .patient-fields .float-field { position: relative; min-width: 0; margin: 0; }
+.admin-shell .booking-panel .patient-fields .float-field input { height: 3.5rem; margin-top: 0; padding: 1.5rem 1rem .4rem; }
+.admin-shell .float-label { position: absolute; top: 1.125rem; left: 1rem; display: flex; align-items: center; gap: .5rem; font-size: .875rem; line-height: 1.25rem; font-weight: 500; color: #94a3b8; pointer-events: none; transform-origin: left top; transition: transform .16s ease-out, color .16s ease-out; }
+.admin-shell .float-label svg { flex-shrink: 0; }
+.admin-shell .float-field input:is(:focus, :not(:placeholder-shown), :autofill) + .float-label { transform: translateY(-.7rem) scale(.8); color: #6ee7b7; }
+@media (prefers-reduced-motion: reduce) { .admin-shell .float-label { transition: none; } }
+
+@media (max-width: 640px) {
+  .admin-shell dialog.modal.modal-medium, .admin-shell dialog.modal.modal-wide { width: calc(100vw - 1rem); max-height: calc(100dvh - 1rem); }
+  .admin-shell .patient-fields { grid-template-columns: minmax(0, 1fr); }
+  /* 16px evita que el iPhone amplíe la página al enfocar */
+  .admin-shell .booking-panel .patient-fields .float-field input, .admin-shell dialog.modal .note-box textarea { font-size: 1rem; }
+  .admin-shell dialog.modal:is(.modal-medium, .modal-wide) :is(.actions, .detail-footer) { flex-direction: column; align-items: stretch; gap: .75rem; }
+}
