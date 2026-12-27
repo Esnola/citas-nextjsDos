@@ -56,7 +56,6 @@ export default function BookingWizard({enabled,channels,rescheduleId,clinicTimez
    {selected&&<p className="new-slot"><CalendarCheck size={28} aria-hidden="true"/>Tu cita<strong>{newSlotLabel(selected.startUtc,tz)}</strong></p>}
    {!rescheduleId&&<><input name="name" aria-label="Nombre y apellidos" placeholder="Nombre y apellidos" readOnly={!!profile?.name} defaultValue={profile?.name??""} autoComplete="name" minLength={2} maxLength={255} required/>
     <label>Teléfono<input name="phone" type="tel" defaultValue={showPhone(profile?.phoneE164)} readOnly={!!profile?.phoneE164} required maxLength={30}/></label>
-    <label className="check"><input type="checkbox" required/>He leído el aviso de privacidad.</label>
    </>}
    <p className="muted">Al confirmar se guardará la cita y se programarán los avisos configurados.</p>
    <div className="actions"><Button type="button" variant="secondary" onClick={()=>setStep(1)}>Volver</Button><Button type="submit" disabled={pending||!enabled}>{pending?"Confirmando…":rescheduleId?"Confirmar cambio":"Confirmar cita"}</Button></div>
