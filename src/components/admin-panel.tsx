@@ -363,7 +363,6 @@ export function AdminPanel({section="agenda"}:{section?:AdminSection}){
     <MultiSelect label="Recordatorios: días antes" name="reminderDays" max={7} unit={["día","días"]} initial={settings.reminderDays}/>
    </div>
    <p className="muted">Se envía el recordatorio por horas y los de los días que marques. Los cambios se aplican a nuevos avisos; las citas ya creadas conservan su programación.</p>
-   <p className="muted">El WhatsApp del centro se obtiene de la instancia Wawp conectada. Si no se puede resolver, el servidor puede definir CLINIC_NOTICE_WHATSAPP. Los permisos de envío se mantienen.</p>
    <div className="settings-fields">{(["whatsappEnabled","bookingEnabled"] as const).map((k,i)=><label className="check" key={k}><input name={k} type="checkbox" defaultChecked={settings[k]} />{["Canal WhatsApp disponible","Reservas públicas habilitadas (solo tras validar operación real)"][i]}</label>)}</div>
    
    <div className="actions"><Button disabled={busy}>Guardar configuración</Button></div>
