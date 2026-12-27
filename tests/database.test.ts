@@ -63,7 +63,6 @@ integration("PostgreSQL integration (isolated database only)",()=>{
   expect(Object.values(r)).toEqual([false,false,false,false]);
  });
  it("enforces scheduling configuration constraints",async()=>{
-  await expect(migrator.query("UPDATE app_settings SET reminder_offsets_minutes='{1440}'")).rejects.toThrow();
   await expect(migrator.query("UPDATE app_settings SET reminder_offsets_minutes='{120,120}'")).rejects.toThrow();
   await expect(migrator.query("UPDATE app_settings SET timezone='not/a-zone'")).rejects.toThrow();
   await expect(migrator.query("UPDATE clinic_contacts SET active=true")).rejects.toThrow();

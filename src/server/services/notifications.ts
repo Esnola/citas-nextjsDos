@@ -11,7 +11,7 @@ import { env } from "../env";
 import { trackOutgoing } from "./conversations";
 import { clinicRecipients } from "./clinic-recipients";
 import { issueRescheduleCapability } from "./reschedule-capability";
-export function canonicalOffsets(values:number[]){return [...new Set([120,...values])].sort((a,b)=>a-b);}
+export function canonicalOffsets(values:number[]){return [...new Set(values)].sort((a,b)=>a-b);}
 export function rescheduleUrl(a:Pick<Appointment,"id"|"version"|"starts_at">,windowHours:number,appUrl=env().AUTH_URL){
  const expires=Math.floor((a.starts_at.getTime()-windowHours*3600_000)/1000);
  const token=issueRescheduleCapability({id:a.id,version:a.version,expires},env().AUTH_SECRET);
@@ -80,7 +80,7 @@ export async function enqueue(c:PoolClient,a:Appointment,s:Settings,eventId:stri
   if(inserted.rows[0] && renderFailed) await c.query("UPDATE notifications SET status='failed',terminal_at=clock_timestamp(),terminal_reason='template_render_invalid',last_error_code='template_render_invalid' WHERE id=$1",[inserted.rows[0].id]);
   if(inserted.rows[0] && rendered && job.channel==="whatsapp") await trackOutgoing(c,inserted.rows[0].id,job.recipient,rendered,now);
  }
- if(kind!=="cancellation" && addMinutes(a.starts_at,-120)<now) await c.query("UPDATE appointments SET notification_exception_reason='two_hour_reminder_unavailable' WHERE id=$1",[a.id]);
+ if(kind!=="cancellation" && addMinutes(a.starts_at,-Math.min(...s.reminder_offsets_minutes))<now) await c.query("UPDATE appointments SET notification_exception_reason='two_hour_reminder_unavailable' WHERE id=$1",[a.id]);
 }
 export async function summaries(c:PoolClient,id:string,actor:number){
  const rows=z.array(z.object({id:z.uuid(),channel:z.string(),kind:z.string(),scheduled_for:z.date(),status:z.string()})).parse((await c.query("SELECT id,channel,kind,scheduled_for,status FROM notifications WHERE appointment_id=$1 AND patient_id=$2 ORDER BY scheduled_for,id",[id,actor])).rows);

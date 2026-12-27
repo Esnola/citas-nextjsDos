@@ -25,7 +25,7 @@ it("anchors grid at interval start, preserves exact closing and global snapshots
  expect(expandRule("2028-02-29","09:00","13:00",45,"UTC").map(d=>d.toISOString().slice(11,16))).toEqual(["09:00","09:45","10:30","11:15","12:00"]);
  expect(expandRule("2028-02-29","09:00","12:00",90,"UTC")).toHaveLength(2);
  expect(expandRule("2028-02-29","09:00","10:00",30,"UTC")).toHaveLength(2);
- expect(canonicalOffsets([1440,1440,10080])).toEqual([120,1440,10080]);
+ expect(canonicalOffsets([1440,1440,10080])).toEqual([1440,10080]);
 });
 
 it("nonexistent interval boundary resolves to first valid instant, not gap-preserving shift",async()=>{
