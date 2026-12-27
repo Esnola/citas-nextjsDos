@@ -17,7 +17,7 @@ export function AgendaGrid<T extends Entry>({day,step,hours,appointments,blocks,
  day:string;step:number;hours:Range[];appointments:T[];blocks:Range[]; local:(iso:string)=>string;onSelect:(appointment:T)=>void;
  /** Cita que se está arrastrando (puede venir de otro día). */
  dragging:T|null;onDrag:(appointment:T|null)=>void;onMove:(appointment:T,target:string)=>void;
- /** Cita soltada fuera del calendario. */
+ /** Cita soltada donde no hay horarios. */
  onDropOutside:(appointment:T)=>void;
  /** Primer momento admitido, en hora local de la clínica (AAAA-MM-DDTHH:MM). */
  earliest:()=>string;

@@ -1,12 +1,12 @@
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from "react";
 
-/** Fuera del rectángulo que ocupan todos los días a la vista; el espacio entre dos días cuenta como dentro. */
-const outsideAgenda=(x:number,y:number)=>{
- const days=[...document.querySelectorAll(".agenda-day")].map(day=>day.getBoundingClientRect());
- return days.length>0&&(x<Math.min(...days.map(r=>r.left))||x>Math.max(...days.map(r=>r.right))||y<Math.min(...days.map(r=>r.top))||y>Math.max(...days.map(r=>r.bottom)));
+/** Donde no hay horarios: fuera de todas las columnas de horas (.agenda-grid). */
+const outsideHours=(x:number,y:number)=>{
+ const grids=[...document.querySelectorAll(".agenda-grid")].map(grid=>grid.getBoundingClientRect());
+ return grids.length>0&&!grids.some(r=>x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom);
 };
 
-/** Arrastre de tarjetas con ratón o dedo (en táctil, tras mantener pulsado). Suelta sobre [data-drop] o fuera de los días de la agenda. */
+/** Arrastre de tarjetas con ratón o dedo (en táctil, tras mantener pulsado). Suelta sobre [data-drop] o fuera de los horarios. */
 export function useCardDrag<T>({onStart,onDrop,onDropOutside,onEnd}:{onStart:(item:T)=>void;onDrop:(item:T,target:string)=>void;onDropOutside:(item:T)=>void;onEnd:()=>void}){
  const stop=useRef<()=>void>(()=>{}),dragged=useRef(false);
  useEffect(()=>()=>stop.current(),[]);
@@ -25,7 +25,7 @@ export function useCardDrag<T>({onStart,onDrop,onDropOutside,onEnd}:{onStart:(it
   const place=(x:number,y:number)=>{
    if(!ghost)return;
    ghost.style.left=`${x+12}px`;ghost.style.top=`${y+12}px`;
-   const outside=outsideAgenda(x,y);
+   const outside=outsideHours(x,y);
    ghost.toggleAttribute("data-outside",outside);ghost.textContent=outside?`Cancelar cita: ${label}`:label;
    const next=document.elementFromPoint(x,y)?.closest<HTMLElement>("[data-drop]")??null;
    if(next!==over){over?.removeAttribute("data-over");next?.setAttribute("data-over","");over=next;}
@@ -41,7 +41,7 @@ export function useCardDrag<T>({onStart,onDrop,onDropOutside,onEnd}:{onStart:(it
    place(e.clientX,e.clientY);
    if(e.clientY<70)window.scrollBy(0,-14);else if(e.clientY>window.innerHeight-70)window.scrollBy(0,14);
   };
-  const up=(e:PointerEvent)=>{const target=over?.dataset.drop,outside=!!ghost&&outsideAgenda(e.clientX,e.clientY);finish();if(outside)onDropOutside(item);else if(target)onDrop(item,target);};
+  const up=(e:PointerEvent)=>{const target=over?.dataset.drop,outside=!!ghost&&outsideHours(e.clientX,e.clientY);finish();if(outside)onDropOutside(item);else if(target)onDrop(item,target);};
   const noScroll=(e:TouchEvent)=>{if(ghost)e.preventDefault();};
   const noMenu=(e:Event)=>e.preventDefault();
   const key=(e:KeyboardEvent)=>{if(e.key==="Escape")finish();};
