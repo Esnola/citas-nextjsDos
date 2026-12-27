@@ -30,13 +30,13 @@ export async function wawpOwnPhone(c:Pick<WawpConfig,"instanceId"|"accessToken">
   }catch{return null;} // No provider errors, tokens or identity in logs.
 }
 // El aviso sale de su plantilla y solo se cambia la frase del enlace (Wawp limita los mensajes con
-// enlace): el paciente elige en el menú o, si su WhatsApp no lo muestra, responde 1.
+// enlace): el paciente elige en el menú o, si su WhatsApp no lo muestra, responde «Cambiar».
 const askKinds=["confirmation","reschedule","reminder"];
 function askReply(kind:string,r:RenderedContent){
   if(!askKinds.includes(kind))return null;
   const header=/^\*([^\n]+)\*\n\n/.exec(r.message);
   const menu=r.menu??{title:header?.[1]??"",footer:"Selecciona una opción",button:"Responder",section:"Tu cita"};
-  const hint=`Si necesitas cambiarla, toca «${menu.button}» o responde 1.`;
+  const hint=`Si necesitas cambiarla, toca «${menu.button}» o responde «Cambiar».`;
   let text=(header?r.message.slice(header[0].length):r.message).replace(numericOptions(r.buttons),"");
   // Se sustituye la frase que lleva el enlace; el resto queda como en la plantilla.
   const link=/(^|\n|[.!?][ \t]+)[^.!?\n]*https:\/\/\S+/;

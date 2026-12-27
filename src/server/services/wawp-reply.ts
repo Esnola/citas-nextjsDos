@@ -8,12 +8,12 @@ import { rescheduleUrl } from "./notifications";
 function at(value:unknown,path:string):unknown {
   return path.split(".").reduce<unknown>((v,k)=>v && typeof v==="object" ? (v as Record<string,unknown>)[k] : undefined,value);
 }
-// Solo un «1», un «2» o la fila «Cambiar cita» del menú, escritos por otra persona en un chat individual.
+// Solo «Cambiar», la fila «Cambiar cita» del menú o un «1»/«2», escritos por otra persona en un chat individual.
 export function readReply(value:unknown){
   const m=at(value,"payload")??at(value,"data");
   const body=at(m,"body"),from=at(m,"from");
-  // La fila del menú llega como texto con su título. «2» se acepta por los avisos ya enviados.
-  const change=typeof body==="string" && /^\s*([12]\s*[.)]?|cambiar cita)\s*$/i.test(body);
+  // La fila del menú llega como texto con su título. «1» y «2» se aceptan por los avisos ya enviados.
+  const change=typeof body==="string" && /^\s*([12]\s*[.)]?|«?\s*cambiar(\s+cita)?\s*»?\s*[.!]?)\s*$/i.test(body);
   const phone=typeof from==="string"?/^([1-9]\d{7,14})@c\.us$/.exec(from)?.[1]:undefined;
   if(at(m,"fromMe")!==true)console.log("wawp entrante",typeof body,change?"pide-cambio":"otro-texto",
     typeof from==="string"?from.split("@")[1]??"sin-arroba":typeof from,typeof at(m,"fromMe"),
@@ -65,6 +65,6 @@ export async function receiveReply(pool:Pool,value:unknown){
   if(!current){await say(`${hello}\nesa cita ya ha cambiado o ha pasado. Si necesitas algo, contacta con ${n.clinic}.`);return {processed:true};}
   const sent=await say(`${hello}\naquí puedes cambiar tu cita en ${n.clinic}: ${rescheduleUrl({id:n.appointment,version:n.version,starts_at:n.starts_at},n.hours)}`);
   // Si el enlace no sale (tope diario de enlaces), va el código con los pasos, sin enlace.
-  if(sent.outcome!=="accepted")await say(`${hello}\npara cambiar tu cita en ${n.clinic}:\n1. Entra en la web de ${n.clinic} y abre «Cambiar cita con un código».\n2. Escribe este código: ${appointmentCode({id:n.appointment,version:n.version})}\n3. Elige el nuevo día y hora.\n\nCódigo válido durante ${CODE_MINUTES} minutos. Si caduca, responde 1 y te enviamos otro.`);
+  if(sent.outcome!=="accepted")await say(`${hello}\npara cambiar tu cita en ${n.clinic}:\n1. Entra en la web de ${n.clinic} y abre «Cambiar cita con un código».\n2. Escribe este código: ${appointmentCode({id:n.appointment,version:n.version})}\n3. Elige el nuevo día y hora.\n\nCódigo válido durante ${CODE_MINUTES} minutos. Si caduca, responde «Cambiar» y te enviamos otro.`);
   return {processed:true};
 }
