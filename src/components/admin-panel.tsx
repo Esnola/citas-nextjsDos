@@ -100,6 +100,8 @@ export function AdminPanel({section="agenda"}:{section?:AdminSection}){
  const detailRef=useRef<HTMLElement>(null);
  const [dragging,setDragging]=useState<Appointment|null>(null);
  const [move,setMove]=useState<{appointment:Appointment;target:string}|null>(null);
+ // Cita soltada fuera del calendario: se cancela solo si se confirma.
+ const [cancelDrop,setCancelDrop]=useState<Appointment|null>(null);
  // Hueco libre pulsado en la agenda para dar una cita nueva.
  const [newSlot,setNewSlot]=useState<string|null>(null);
  // Al pulsar una tarjeta, el detalle queda a la vista aunque el horario sea largo.
@@ -210,6 +212,15 @@ export function AdminPanel({section="agenda"}:{section?:AdminSection}){
    setToast(!notify?{kind:"silent",text:"Cita cambiada sin enviar WhatsApp"}:r.notifications?.some((n:{kind:string})=>n.kind==="reschedule")?{kind:"sent",text:`Cita cambiada. WhatsApp en camino a ${appointment.patientName}`}:{kind:"warning",text:`Cita cambiada. ${appointment.patientName} no tiene WhatsApp activado: no se le avisa`});setMessage(" ");
   });
  };
+ const applyCancel=(notify:boolean)=>{
+  if(!cancelDrop)return;
+  const appointment=cancelDrop;setCancelDrop(null);
+  void run(async()=>{
+   await request(`appointments/${appointment.id}/cancel`,"POST",{notify});
+   setSelected(null);setCalendarRevision(n=>n+1);await refresh();
+   setToast({kind:notify?"created":"silent",text:notify?`Cita de ${appointment.patientName} cancelada`:"Cita cancelada sin enviar WhatsApp"});setMessage(" ");
+  });
+ };
  // Festivos ya marcados: una línea por fecha aunque haya varios sillones.
  const [holidays,setHolidays]=useState<Block[]>([]);
  const loadHolidays=useCallback(async()=>{setHolidays((await request("time-off")).items);},[]);
@@ -240,7 +251,7 @@ export function AdminPanel({section="agenda"}:{section?:AdminSection}){
     if(view==="week"&&!opening&&!holiday&&!booked)return null;
     return <section key={day} className="agenda-day">
     {holiday?<div className="agenda-holiday"><h3>{dayTitle(day)}</h3><strong>Festivo</strong>{holiday.reason&&<span>{holiday.reason}</span>}</div>:<><h3>{dayTitle(day)}</h3><p className="muted">{opening||"Sin horario de apertura"}</p></>}
-    {(!holiday||booked)&&<AgendaGrid day={day} step={settings?.durationMinutes??30} hours={agenda.hours} appointments={agenda.appointments} blocks={agenda.blocks} local={iso=>local(iso,zone)} onSelect={a=>{setSelected(a);setCancelOk("");setNotesSaved("");setRescheduleSlot(null);setError("");setMessage("");}} dragging={dragging} onDrag={setDragging} onMove={(appointment,target)=>setMove({appointment,target})} earliest={()=>local(new Date(Date.now()+(settings?.minNoticeMinutes??0)*60000).toISOString(),zone).replace(" ","T").slice(0,16)} onNew={target=>{setError("");setMessage("");setNewSlot(target);}} now={()=>local(new Date().toISOString(),zone).replace(" ","T").slice(0,16)}/>}
+    {(!holiday||booked)&&<AgendaGrid day={day} step={settings?.durationMinutes??30} hours={agenda.hours} appointments={agenda.appointments} blocks={agenda.blocks} local={iso=>local(iso,zone)} onSelect={a=>{setSelected(a);setCancelOk("");setNotesSaved("");setRescheduleSlot(null);setError("");setMessage("");}} dragging={dragging} onDrag={setDragging} onMove={(appointment,target)=>setMove({appointment,target})} onDropOutside={appointment=>{setError("");setMessage("");setCancelDrop(appointment);}} earliest={()=>local(new Date(Date.now()+(settings?.minNoticeMinutes??0)*60000).toISOString(),zone).replace(" ","T").slice(0,16)} onNew={target=>{setError("");setMessage("");setNewSlot(target);}} now={()=>local(new Date().toISOString(),zone).replace(" ","T").slice(0,16)}/>}
     {!booked&&!holiday&&<p>No hay citas en este día.</p>}
     {blocks.filter(b=>b!==holiday).map(b=><article key={b.id} className="notice"><strong>Bloqueo</strong><p>{fmt(b.startsAt)} — {fmt(b.endsAt)}</p><p>{b.reason}</p><Button variant="secondary" disabled={busy} onClick={()=>void run(async()=>{await request("time-off/"+b.id,"DELETE");await refresh();})}>Retirar bloqueo</Button></article>)}
    </section>;})}
@@ -305,6 +316,12 @@ export function AdminPanel({section="agenda"}:{section?:AdminSection}){
    <div className="booking-panel"><h2>¿Enviar WhatsApp a {move.appointment.patientName}?</h2>
     <p>La cita pasa de {fmt(move.appointment.startsAt)} a {fmt(toInstant(move.target,zone))}.</p>
     <div className="actions"><Button type="button" disabled={busy} onClick={()=>applyMove(true)}>Enviar WhatsApp</Button><Button type="button" variant="secondary" autoFocus disabled={busy} onClick={()=>applyMove(false)}>No enviar</Button></div>
+   </div>
+  </Modal>}
+  {cancelDrop&&<Modal title="Cancelar cita" onClose={()=>setCancelDrop(null)} medium>
+   <div className="booking-panel"><h2>¿Cancelar la cita de {cancelDrop.patientName}?</h2>
+    <p>{fmt(cancelDrop.startsAt)}</p>
+    <div className="actions"><Button type="button" className="danger" disabled={busy} onClick={()=>applyCancel(true)}>Cancelar y enviar WhatsApp</Button><Button type="button" variant="secondary" className="danger" disabled={busy} onClick={()=>applyCancel(false)}>Cancelar sin WhatsApp</Button><Button type="button" variant="secondary" autoFocus onClick={()=>setCancelDrop(null)}>Mantener cita</Button></div>
    </div>
   </Modal>}
   {section==="holidays"&&<section className="booking-panel"><h2>Añadir festivo</h2><form onSubmit={submit(async d=>{await request("time-off","POST",{resourceIds:resources.map(r=>r.id),startsAt:dayStart(text(d,"startsAt"),zone),endsAt:dayStart(Temporal.PlainDate.from(text(d,"endsAt")||text(d,"startsAt")).add({days:1}).toString(),zone),reason:text(d,"reason")});await Promise.all([refresh(),loadHolidays()]);})}>

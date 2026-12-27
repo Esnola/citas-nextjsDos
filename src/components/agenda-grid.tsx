@@ -13,16 +13,18 @@ function CardIcon({label,className,icon:Icon}:{label:string;className:string;ico
  return <span role="img" aria-label={label} title={label} className={"inline-flex shrink-0 "+className}><Icon aria-hidden="true" size={17}/></span>;
 }
 
-export function AgendaGrid<T extends Entry>({day,step,hours,appointments,blocks,local,onSelect,dragging,onDrag,onMove,earliest,onNew,now}:{
+export function AgendaGrid<T extends Entry>({day,step,hours,appointments,blocks,local,onSelect,dragging,onDrag,onMove,onDropOutside,earliest,onNew,now}:{
  day:string;step:number;hours:Range[];appointments:T[];blocks:Range[]; local:(iso:string)=>string;onSelect:(appointment:T)=>void;
  /** Cita que se está arrastrando (puede venir de otro día). */
  dragging:T|null;onDrag:(appointment:T|null)=>void;onMove:(appointment:T,target:string)=>void;
+ /** Cita soltada fuera del calendario. */
+ onDropOutside:(appointment:T)=>void;
  /** Primer momento admitido, en hora local de la clínica (AAAA-MM-DDTHH:MM). */
  earliest:()=>string;
  /** Pulsar un hueco libre futuro (AAAA-MM-DDTHH:MM) y la hora actual, ambos en hora local de la clínica. */
  onNew:(target:string)=>void;now:()=>string;
 }){
- const drag=useCardDrag<T>({onStart:onDrag,onDrop:onMove,onEnd:()=>onDrag(null)});
+ const drag=useCardDrag<T>({onStart:onDrag,onDrop:onMove,onDropOutside,onEnd:()=>onDrag(null)});
  const onDay=(r:{startsAt:string})=>local(r.startsAt).startsWith(day);
  const open=hours.filter(onDay).map(h=>({resourceId:h.resourceId,from:minutes(local(h.startsAt)),to:local(h.endsAt).startsWith(day)?minutes(local(h.endsAt)):1440}));
  const ofDay=appointments.filter(onDay).map(a=>({...a,from:minutes(local(a.startsAt)),to:local(a.endsAt).startsWith(day)?minutes(local(a.endsAt)):1440}));
