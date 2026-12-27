@@ -149,3 +149,22 @@ dialog.modal.modal-leaving[open]::backdrop{animation:modal-fade .22s ease-in rev
 .client-notes textarea{border:1px solid #8aa79c;border-radius:var(--radius);background:var(--panel)}.client-notes>button{margin-top:1.25rem}
 .new-slot{margin:1rem auto 0;max-width:24rem;padding:1rem;text-align:center;border:1px solid var(--primary);border-radius:var(--radius);background:var(--panel)}.new-slot strong{display:block;margin-top:.35rem;font-size:1.1rem}
 .multi-select{margin:1rem 0;min-width:0;font-size:.875rem;font-weight:600}.multi-select summary{display:flex;align-items:center;justify-content:space-between;gap:.5rem;min-height:48px;margin-top:.4rem;padding:.65rem .75rem;background:var(--background);border-bottom:2px solid #8aa79c;cursor:pointer;list-style:none;font-weight:400}.multi-select summary::-webkit-details-marker{display:none}.multi-select summary::after{content:"▾"}.multi-select details[open] summary::after{content:"▴"}.multi-select [role=group]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 1rem;padding:.25rem .75rem;font-weight:400}
+
+/* Aviso a pantalla completa: citas online deshabilitadas. */
+.booking-closed{max-width:36rem;margin:2rem auto;padding:3.5rem 1.5rem 3rem;text-align:center;background:var(--panel);border-top:6px solid var(--primary);border-radius:calc(var(--radius)*2);box-shadow:0 18px 50px color-mix(in srgb,var(--foreground) 14%,transparent);animation:closed-in .6s cubic-bezier(.2,.8,.2,1) both;transition:transform .3s ease,box-shadow .3s ease}
+.booking-closed:hover{transform:translateY(-4px);box-shadow:0 26px 60px color-mix(in srgb,var(--foreground) 18%,transparent)}
+.booking-closed-icon{position:relative;display:grid;place-items:center;width:7rem;height:7rem;margin:0 auto 1.75rem;border-radius:50%;background:var(--primary);color:var(--primary-foreground);animation:closed-pop .7s .15s cubic-bezier(.3,1.6,.5,1) both}
+.booking-closed-icon::before,.booking-closed-icon::after{content:"";position:absolute;inset:0;border-radius:50%;border:3px solid var(--primary);opacity:0;animation:closed-ring 2.4s ease-out infinite}
+.booking-closed-icon::after{animation-delay:1.2s}
+.booking-closed-icon svg{animation:closed-swing 3.6s 1s ease-in-out infinite}
+.booking-closed h1{margin:0 0 .75rem;font-size:clamp(1.6rem,5vw,2.125rem);text-wrap:balance}
+.booking-closed p{margin:0;color:var(--muted);font-size:1.125rem}
+.booking-closed .booking-closed-badge{display:inline-flex;align-items:center;gap:.5rem;margin-top:1.75rem;padding:.75rem 1.25rem;background:var(--secondary);color:var(--foreground);font-size:.9375rem;font-weight:600;border-radius:999px;text-align:left}
+.booking-closed-badge svg{flex:none}
+.booking-closed h1,.booking-closed p{animation:closed-in .6s ease-out both}
+.booking-closed h1{animation-delay:.25s}.booking-closed p{animation-delay:.38s}.booking-closed .booking-closed-badge{animation-delay:.52s}
+@keyframes closed-in{from{opacity:0;transform:translateY(1.25rem)}}
+@keyframes closed-pop{from{opacity:0;transform:scale(.4)}}
+@keyframes closed-ring{0%{opacity:.6;transform:scale(1)}80%,100%{opacity:0;transform:scale(1.5)}}
+@keyframes closed-swing{0%,70%,100%{transform:rotate(0)}76%{transform:rotate(-12deg)}84%{transform:rotate(9deg)}92%{transform:rotate(-4deg)}}
+@media (prefers-reduced-motion:reduce){.booking-closed,.booking-closed *,.booking-closed *::before,.booking-closed *::after{animation:none!important;transition:none!important}}
