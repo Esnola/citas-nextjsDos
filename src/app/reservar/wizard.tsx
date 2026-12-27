@@ -2,7 +2,7 @@
 import { showPhone } from "@/lib/phone";
 import { useEffect,useRef,useState } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarCheck } from "lucide-react";
+import { ArrowLeft,ArrowRight,CalendarCheck,Check,X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AppointmentCalendar,newSlotLabel,type CalendarSlot } from "@/components/appointment-calendar";
 type Profile={name:string|null;email:string;phoneE164:string|null;timezone:string};
@@ -10,7 +10,7 @@ async function request(url:string,method="GET",data?:unknown,key?:string){
  const r=await fetch(url,{method,headers:{"Content-Type":"application/json",...(key?{"Idempotency-Key":key}:{})},...(data?{body:JSON.stringify(data)}:{})});
  const v=await r.json();if(!r.ok)throw Object.assign(new Error(v.error?.message??"No se pudo completar la solicitud."),{code:v.error?.code});return v;
 }
-export default function BookingWizard({enabled,channels,rescheduleId,clinicTimezone="Europe/Madrid"}:{enabled:boolean;channels:("email"|"whatsapp")[];rescheduleId?:string;clinicTimezone?:string}){
+export default function BookingWizard({enabled,channels,rescheduleId,clinicTimezone="Europe/Madrid",onCancel}:{enabled:boolean;channels:("email"|"whatsapp")[];rescheduleId?:string;clinicTimezone?:string;onCancel?:()=>void}){
  const router=useRouter();
  const tz=clinicTimezone;
  const [selected,setSelected]=useState<CalendarSlot|null>(null),[calendarReady,setCalendarReady]=useState(false),[calendarRevision,setCalendarRevision]=useState(0);
@@ -34,13 +34,14 @@ export default function BookingWizard({enabled,channels,rescheduleId,clinicTimez
    setProfile(v);setStep(2);
   }catch(e){setMessage((e as Error).message);}finally{setPending(false);}
  }
+ const cancel=onCancel&&<Button type="button" variant="secondary" disabled={pending} onClick={()=>{try{sessionStorage.removeItem("bookingSelection");}catch{}onCancel();}}><X size={16} aria-hidden="true"/>Cancelar</Button>;
  return <section className="booking-panel" aria-busy={pending}>
   {!enabled&&<div className="notice" role="status"><strong>Reservas aún no habilitadas</strong><p>Puedes consultar horarios. Antes de abrir las reservas, la clínica debe completar su configuración. No se están enviando avisos.</p></div>}
   <h2 ref={heading} tabIndex={-1}>{step===1?"1. Día y hora":"2. Revisa y confirma"}</h2>
   {step===1?<>
    {calendarReady?<AppointmentCalendar key={tz} timezone={tz} value={selected} disabled={pending} refreshKey={calendarRevision} onValidityChange={setSelectionValid} onChange={slot=>{setSelected(slot);attemptKey.current=null;}}/>:<p role="status">Preparando calendario…</p>}
    {selected&&<p className="new-slot" role="status"><CalendarCheck size={28} aria-hidden="true"/>Tu elección<strong>{newSlotLabel(selected.startUtc,tz)}</strong></p>}
-   <div className="new-slot-action"><Button onClick={next} disabled={!enabled||!selected||!selectionValid||pending}>Continuar</Button></div>
+   <div className="new-slot-action">{cancel}<Button onClick={next} disabled={!enabled||!selected||!selectionValid||pending}>Continuar<ArrowRight size={16} aria-hidden="true"/></Button></div>
   </>:<form className="new-confirm" onSubmit={async e=>{
    e.preventDefault();if(!selected)return;const data=new FormData(e.currentTarget);setPending(true);setMessage("");
    try{
@@ -59,7 +60,7 @@ export default function BookingWizard({enabled,channels,rescheduleId,clinicTimez
     <label>Notas (opcional)<textarea name="notes" rows={3} maxLength={2000}/></label>
    </>}
    <p className="muted">Al confirmar se guardará la cita y se programarán los avisos configurados.</p>
-   <div className="actions"><Button type="button" variant="secondary" onClick={()=>setStep(1)}>Volver</Button><Button type="submit" disabled={pending||!enabled}>{pending?"Confirmando…":rescheduleId?"Confirmar cambio":"Confirmar cita"}</Button></div>
+   <div className="actions">{cancel}<Button type="button" variant="secondary" onClick={()=>setStep(1)}><ArrowLeft size={16} aria-hidden="true"/>Volver</Button><Button type="submit" disabled={pending||!enabled}><Check size={16} aria-hidden="true"/>{pending?"Confirmando…":rescheduleId?"Confirmar cambio":"Confirmar cita"}</Button></div>
   </form>}
   <p role="status" aria-live="polite" className="form-message">{message}</p>
  </section>;

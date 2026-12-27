@@ -16,7 +16,7 @@ export function NewAppointment({defaultOpen=false,...wizard}:ComponentProps<type
     <h2 id="new-title">Pedir nueva cita</h2>
     <button type="button" className="cursor-pointer p-2" aria-label="Cerrar" onClick={()=>ref.current?.close()}><X size={20} aria-hidden="true"/></button>
    </div>
-   {open&&<BookingWizard {...wizard}/>}
+   {open&&<BookingWizard {...wizard} onCancel={()=>ref.current?.close()}/>}
   </dialog>
  </>;
 }
