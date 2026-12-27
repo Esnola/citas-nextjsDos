@@ -13,7 +13,7 @@ type Resource={id:string;name:string;active:boolean;version:number};
 type Appointment={id:string;patientId:number;patientName:string;email:string;phoneE164:string;resourceId:string;resourceName:string;startsAt:string;endsAt:string;status:string;version:number;patientNotes:string|null;adminNotes:string|null;patientConfirmedAt:string|null;rescheduleRequestedAt:string|null};
 type Block={id:string;resourceId:string;startsAt:string;endsAt:string;reason:string|null};
 type Patient={id:number;name:string;email:string;phoneE164:string;timezone:string;active:boolean;version:number};
-type Settings={version:number;clinicName:string;clinicAddress:string;timezone:string;durationMinutes:number;minNoticeMinutes:number;maxHorizonDays:number;cancellationWindowHours:number;reminderHours:number;reminderDays:number;emailEnabled:boolean;whatsappEnabled:boolean;bookingEnabled:boolean;calendarMirrorEnabled:boolean;googleCalendarId:string};
+type Settings={version:number;clinicName:string;clinicAddress:string;timezone:string;durationMinutes:number;minNoticeMinutes:number;maxHorizonDays:number;cancellationWindowHours:number;reminderHours:number[];reminderDays:number[];emailEnabled:boolean;whatsappEnabled:boolean;bookingEnabled:boolean;calendarMirrorEnabled:boolean;googleCalendarId:string};
 type Agenda={timezone:string;appointments:Appointment[];blocks:Block[];hours:{resourceId:string;startsAt:string;endsAt:string}[];truncated:boolean};
 type PatientChannels=Record<"email"|"whatsapp",{enabled:boolean;optedOut:boolean}>;
 const patientOrderKey="citas:admin:patient-order";
@@ -30,6 +30,13 @@ function Field({label,help,icon:Icon,children}:{label:string;help?:string;icon?:
  return <label>{Icon?<span className="note-title"><Icon aria-hidden="true" size={16}/>{label}</span>:label}{isValidElement(children)?cloneElement(children as ReactElement<{"aria-label"?:string;"aria-describedby"?:string}>,{"aria-label":label,...(help?{"aria-describedby":helpId}:{})}):children}{help&&<small id={helpId} className="block font-normal">{help}</small>}</label>;
 }
 function text(data:FormData,key:string){return String(data.get(key)??"");}
+/** Desplegable con casillas. `fixed` va siempre marcada y el servidor la añade aunque no se envíe. */
+function MultiSelect({label,name,max,unit,initial,fixed}:{label:string;name:string;max:number;unit:[string,string];initial:number[];fixed?:number}){
+ const [selected,setSelected]=useState(initial);
+ const say=(n:number)=>`${n} ${unit[n===1?0:1]}`;
+ const chosen=Array.from({length:max},(_,i)=>i+1).filter(n=>n===fixed||selected.includes(n));
+ return <div className="multi-select"><span>{label}</span><details><summary>{chosen.map(say).join(", ")||"Ninguno"}</summary><div role="group" aria-label={label}>{Array.from({length:max},(_,i)=>i+1).map(n=><label className="check" key={n}><input type="checkbox" name={name} value={n} checked={chosen.includes(n)} disabled={n===fixed} onChange={e=>setSelected(list=>e.target.checked?[...list,n]:list.filter(x=>x!==n))}/>{say(n)}{n===fixed?" (obligatorio)":""}</label>)}</div></details></div>;
+}
 function NotesFields({admin="",client="",between}:{admin?:string;client?:string;between?:ReactNode}){
  return <><div className="note-box note-admin"><Field label="Notas" icon={NotebookPen} help="Solo las ve la administración."><textarea name="adminNotes" rows={3} maxLength={2000} defaultValue={admin}/></Field></div>{between}<div className="note-box note-client"><Field label="Notas Cliente" icon={MessageSquareText} help="El cliente las ve y las puede editar."><textarea name="notes" rows={3} maxLength={2000} defaultValue={client}/></Field></div></>;
 }
@@ -333,7 +340,7 @@ export function AdminPanel({section="agenda"}:{section?:AdminSection}){
    </Modal>}
   </section>}
   {section==="settings"&&settings&&<section className="booking-panel"><h2>Configuración de la clínica</h2><form onSubmit={submit(async d=>{
-   const payload={...settings,clinicName:text(d,"clinicName"),clinicAddress:text(d,"clinicAddress"),customTimezone,timezone:customTimezone?text(d,"timezone"):"Europe/Madrid",durationMinutes:Number(text(d,"duration")),minNoticeMinutes:Number(text(d,"notice")),maxHorizonDays:Number(text(d,"horizon")),cancellationWindowHours:Number(text(d,"cancel")),reminderHours:Number(text(d,"reminderHours")),reminderDays:Number(text(d,"reminderDays")),emailEnabled:d.has("emailEnabled"),whatsappEnabled:d.has("whatsappEnabled"),bookingEnabled:d.has("bookingEnabled")};
+   const payload={...settings,clinicName:text(d,"clinicName"),clinicAddress:text(d,"clinicAddress"),customTimezone,timezone:customTimezone?text(d,"timezone"):"Europe/Madrid",durationMinutes:Number(text(d,"duration")),minNoticeMinutes:Math.round(Number(text(d,"notice"))*60),maxHorizonDays:Number(text(d,"horizon")),cancellationWindowHours:Number(text(d,"cancel")),reminderHours:d.getAll("reminderHours").map(Number),reminderDays:d.getAll("reminderDays").map(Number),emailEnabled:d.has("emailEnabled"),whatsappEnabled:d.has("whatsappEnabled"),bookingEnabled:d.has("bookingEnabled")};
    const {version,...input}=payload;const out=await request("settings","PUT",{...input,calendarMirrorEnabled:false,googleCalendarId:settings.googleCalendarId},version);setSettings(await request("settings"));await refresh();setMessage(`Configuración guardada; recordatorio obligatorio de 2 horas conservado. ${out.affectedAppointments} citas futuras conservadas. ${out.warnings.join(" ")}`);
   })}>
    <div className="settings-fields">
@@ -349,13 +356,13 @@ export function AdminPanel({section="agenda"}:{section?:AdminSection}){
         */}
     </div>
     <Field label="Duración global (minutos)" help="Minutos que ocupa cada nueva cita. Las citas ya guardadas conservan su duración."><input name="duration" type="number" min="5" max="480" defaultValue={settings.durationMinutes} required/></Field>
-    <Field label="Antelación mínima (minutos)" help="Tiempo mínimo desde ahora hasta el inicio al reservar o reprogramar. El admin puede forzar la creación."><input name="notice" type="number" min="0" defaultValue={settings.minNoticeMinutes} required/></Field>
+    <Field label="Antelación mínima (horas)" help="Tiempo mínimo desde ahora hasta el inicio al reservar o reprogramar. El admin puede forzar la creación."><input name="notice" type="number" min="0" step="any" defaultValue={Math.round(settings.minNoticeMinutes/60*100)/100} required/></Field>
     <Field label="Horizonte (días)" help="Máximo de días desde ahora para reservar o reprogramar."><input name="horizon" type="number" min="1" max="365" defaultValue={settings.maxHorizonDays} required/></Field>
     <Field label="Ventana de cancelación (horas)" help="Horas de antelación exigidas al paciente para cancelar o cambiar una cita."><input name="cancel" type="number" min="0" max="720" defaultValue={settings.cancellationWindowHours} required/></Field>
-    <Field label="Recordatorio: horas antes (1 a 8)"><select name="reminderHours" defaultValue={settings.reminderHours}>{Array.from({length:8},(_,i)=>i+1).map(n=><option key={n} value={n}>{n} {n===1?"hora":"horas"}</option>)}</select></Field>
-    <Field label="Recordatorio: días antes (1 a 7)"><select name="reminderDays" defaultValue={settings.reminderDays}>{Array.from({length:7},(_,i)=>i+1).map(n=><option key={n} value={n}>{n} {n===1?"día":"días"}</option>)}</select></Field>
+    <MultiSelect label="Recordatorios: horas antes" name="reminderHours" max={8} unit={["hora","horas"]} initial={settings.reminderHours} fixed={2}/>
+    <MultiSelect label="Recordatorios: días antes" name="reminderDays" max={7} unit={["día","días"]} initial={settings.reminderDays}/>
    </div>
-   <p className="muted">Siempre se conserva el recordatorio obligatorio de 2 horas, además de las horas y días seleccionados. Los cambios se aplican a nuevos avisos; las citas ya creadas conservan su programación.</p>
+   <p className="muted">Siempre se conserva el recordatorio obligatorio de 2 horas, además de las horas y días que marques. Los cambios se aplican a nuevos avisos; las citas ya creadas conservan su programación.</p>
    <p className="muted">El WhatsApp del centro se obtiene de la instancia Wawp conectada. Si no se puede resolver, el servidor puede definir CLINIC_NOTICE_WHATSAPP. Los permisos de envío se mantienen.</p>
    <div className="settings-fields">{(["whatsappEnabled","bookingEnabled"] as const).map((k,i)=><label className="check" key={k}><input name={k} type="checkbox" defaultChecked={settings[k]} />{["Canal WhatsApp disponible","Reservas públicas habilitadas (solo tras validar operación real)"][i]}</label>)}</div>
    
