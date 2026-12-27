@@ -214,7 +214,7 @@ export function AdminPanel({section="agenda"}:{section?:AdminSection}){
  const closeManual=()=>{setManualOpen(false);setError("");};
  const submit=(fn:(data:FormData)=>Promise<void>)=>(e:FormEvent<HTMLFormElement>)=>{e.preventDefault();const data=new FormData(e.currentTarget,(e.nativeEvent as SubmitEvent).submitter);void run(()=>fn(data));};
  const savePatient=async(d:FormData)=>{await request("patients"+(patient?"/"+patient.id:""),patient?"PUT":"POST",{name:text(d,"name"),email:patient?.email??toE164(text(d,"phone")).replace(/\D/g,"")+"@telefono.local",phoneE164:text(d,"phone"),timezone:patient?.timezone??zone,active:d.has("active"),channels:!patientChannels.whatsapp.optedOut&&d.has("whatsapp")?["whatsapp"]:[]},patient?.version);await loadPatients();setPatientOpen(false);setMessage("Paciente guardado.");};
- const fmt=(iso:string)=>new Intl.DateTimeFormat("es-ES",{timeZone:zone,dateStyle:"medium",timeStyle:"short",hour12:false}).format(new Date(iso));
+ const fmt=(iso:string)=>new Intl.DateTimeFormat("es-ES",{timeZone:zone,dateStyle:"full",timeStyle:"short",hour12:false}).format(new Date(iso));
  const dayTitle=(d:string)=>new Intl.DateTimeFormat("es-ES",{timeZone:"UTC",weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(new Date(d+"T12:00:00Z"));
  return <div className="admin-workspace">
   <header><p className="eyebrow">RECEPCIÓN</p><div className="admin-title"><h1>{section==="agenda"?"Agenda":"Administración"}</h1>{section==="agenda"&&<><Button onClick={()=>openManual(null)}>Cita manual</Button><p className="muted" role="status">{realtime?"En directo · SSE conectado":"Actualización reducida · consulta cada 15 segundos"}</p></>}</div></header>

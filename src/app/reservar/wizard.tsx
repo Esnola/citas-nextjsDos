@@ -2,8 +2,9 @@
 import { showPhone } from "@/lib/phone";
 import { useEffect,useRef,useState } from "react";
 import { useRouter } from "next/navigation";
+import { CalendarCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { AppointmentCalendar,type CalendarSlot } from "@/components/appointment-calendar";
+import { AppointmentCalendar,newSlotLabel,type CalendarSlot } from "@/components/appointment-calendar";
 type Profile={name:string|null;email:string;phoneE164:string|null;timezone:string};
 async function request(url:string,method="GET",data?:unknown,key?:string){
  const r=await fetch(url,{method,headers:{"Content-Type":"application/json",...(key?{"Idempotency-Key":key}:{})},...(data?{body:JSON.stringify(data)}:{})});
@@ -38,8 +39,8 @@ export default function BookingWizard({enabled,channels,rescheduleId,clinicTimez
   <h2 ref={heading} tabIndex={-1}>{step===1?"1. Día y hora":"2. Revisa y confirma"}</h2>
   {step===1?<>
    {calendarReady?<AppointmentCalendar key={tz} timezone={tz} value={selected} disabled={pending} refreshKey={calendarRevision} onValidityChange={setSelectionValid} onChange={slot=>{setSelected(slot);attemptKey.current=null;}}/>:<p role="status">Preparando calendario…</p>}
-   {selected&&<p className="selection">Tu elección: <strong>{selected.labelLocal}</strong></p>}
-   <Button onClick={next} disabled={!enabled||!selected||!selectionValid||pending}>Continuar</Button>
+   {selected&&<p className="new-slot" role="status"><CalendarCheck size={28} aria-hidden="true"/>Tu elección<strong>{newSlotLabel(selected.startUtc,tz)}</strong></p>}
+   <div className="new-slot-action"><Button onClick={next} disabled={!enabled||!selected||!selectionValid||pending}>Continuar</Button></div>
   </>:<form onSubmit={async e=>{
    e.preventDefault();if(!selected)return;const data=new FormData(e.currentTarget);setPending(true);setMessage("");
    try{
@@ -52,7 +53,7 @@ export default function BookingWizard({enabled,channels,rescheduleId,clinicTimez
     if((err as {code?:string}).code==="SLOT_TAKEN"){setSelected(null);setStep(1);setCalendarRevision(n=>n+1);attemptKey.current=null;}
    }finally{setPending(false);}
   }}>
-   <p className="selection">{selected?.labelLocal}</p>
+   {selected&&<p className="new-slot"><CalendarCheck size={28} aria-hidden="true"/>Tu cita<strong>{newSlotLabel(selected.startUtc,tz)}</strong></p>}
    {!rescheduleId&&<><label>Nombre y apellidos<input name="name" defaultValue={profile?.name??""} autoComplete="name" minLength={2} maxLength={255} required/></label>
     <label>Teléfono<input name="phone" type="tel" defaultValue={showPhone(profile?.phoneE164)} readOnly={!!profile?.phoneE164} required maxLength={30}/></label>
     <label className="check"><input type="checkbox" required/>He leído el aviso de privacidad.</label>
