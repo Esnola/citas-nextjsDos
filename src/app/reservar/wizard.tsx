@@ -41,7 +41,7 @@ export default function BookingWizard({enabled,channels,rescheduleId,clinicTimez
    {calendarReady?<AppointmentCalendar key={tz} timezone={tz} value={selected} disabled={pending} refreshKey={calendarRevision} onValidityChange={setSelectionValid} onChange={slot=>{setSelected(slot);attemptKey.current=null;}}/>:<p role="status">Preparando calendario…</p>}
    {selected&&<p className="new-slot" role="status"><CalendarCheck size={28} aria-hidden="true"/>Tu elección<strong>{newSlotLabel(selected.startUtc,tz)}</strong></p>}
    <div className="new-slot-action"><Button onClick={next} disabled={!enabled||!selected||!selectionValid||pending}>Continuar</Button></div>
-  </>:<form onSubmit={async e=>{
+  </>:<form className="new-confirm" onSubmit={async e=>{
    e.preventDefault();if(!selected)return;const data=new FormData(e.currentTarget);setPending(true);setMessage("");
    try{
     if(!rescheduleId)await request("/api/v1/me/profile","PATCH",{name:String(data.get("name")),phoneE164:String(data.get("phone")),timezone:tz,notificationPreferences:channels.map(channel=>({channel,enabled:true})),privacyAcknowledgement:"booking-v1"});
