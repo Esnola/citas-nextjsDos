@@ -286,7 +286,7 @@ export function AdminPanel({section="agenda"}:{section?:AdminSection}){
      catch(e){setRescheduleSlot(null);setCalendarRevision(n=>n+1);throw e;}
     })}>
      <AppointmentCalendar key={selected.id+":"+zone} timezone={zone} value={rescheduleSlot} onChange={setRescheduleSlot} onValidityChange={setRescheduleValid} disabled={busy} refreshKey={calendarRevision} action={<>
-     {rescheduleSlot&&<p className="selection">Nuevo horario: <strong>{rescheduleSlot.labelLocal}</strong></p>}
+     {rescheduleSlot&&<p className="selection" role="status"><CalendarCheck aria-hidden="true" size={22}/><span>Nuevo horario: <strong>{rescheduleSlot.labelLocal}</strong></span></p>}
      <Button className="info" disabled={busy||!rescheduleSlot||!rescheduleValid}><CalendarClock aria-hidden="true" size={18}/>Reprogramar cita</Button></>}/></form>}
     {error&&<p role="alert" className="form-message">{error}</p>}
    </section></Modal>}
@@ -302,7 +302,7 @@ export function AdminPanel({section="agenda"}:{section?:AdminSection}){
     <ManualPatientFields key={manualPrefill?.id??"x"} initial={manualPrefill}/>
     <NotesFields adminOnly/>
     <AppointmentCalendar key={zone} timezone={zone} value={manualSlot} onChange={setManualSlot} onValidityChange={setManualValid} disabled={busy} refreshKey={calendarRevision}/>
-    {manualSlot&&<p className="selection">Horario elegido: <strong>{manualSlot.labelLocal}</strong></p>}
+    {manualSlot&&<p className="selection" role="status"><CalendarCheck aria-hidden="true" size={22}/><span>Horario elegido: <strong>{manualSlot.labelLocal}</strong></span></p>}
     {error&&<p role="alert" className="form-message">{error}</p>}
     <div className="actions"><Button disabled={busy||!manualSlot||!manualValid}><MessageCircle aria-hidden="true" size={18}/>Cita y WhatsApp</Button><Button name="notify" value="no" variant="secondary" className="info" disabled={busy||!manualSlot||!manualValid}><CalendarCheck aria-hidden="true" size={18}/>Solo cita</Button><Button type="button" variant="secondary" onClick={closeManual}><X aria-hidden="true" size={18}/>Cancelar</Button></div>
    </form>
@@ -319,7 +319,7 @@ export function AdminPanel({section="agenda"}:{section?:AdminSection}){
     }
     setNewSlot(null);setSelected(null);setCalendarRevision(n=>n+1);await refresh();
     setToast(!notify?{kind:"silent",text:`Cita registrada para ${text(d,"name")} sin enviar WhatsApp`}:r.notifications?.some((n:{kind:string})=>n.kind==="confirmation")?{kind:"sent",text:`Cita registrada para ${text(d,"name")}. WhatsApp en camino`}:{kind:"warning",text:`Cita registrada para ${text(d,"name")}, pero no se le envía WhatsApp`});setMessage(" ");
-   })}><h2>Nueva cita</h2><p>{fmt(toInstant(newSlot,zone))}</p>
+   })}><h2>Nueva cita</h2><p className="selection"><CalendarCheck aria-hidden="true" size={22}/><span>Horario elegido: <strong>{fmt(toInstant(newSlot,zone))}</strong></span></p>
     <ManualPatientFields initial={null}/>
     <NotesFields adminOnly/>
     {error&&<p role="alert" className="form-message">{error}</p>}

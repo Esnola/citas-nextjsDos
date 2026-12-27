@@ -243,3 +243,8 @@ body:has(.admin-shell) > a:focus-visible { position: fixed; top: .5rem; left: .5
   .admin-shell .agenda-toolbar { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr); }
   .admin-shell .agenda-stats { grid-column: auto; }
 }
+
+/* Horario elegido en los diálogos de cita: bien visible. */
+.admin-shell dialog.modal .selection { display: flex; align-items: center; justify-content: center; gap: .75rem; margin: 1.25rem 0; padding: 1rem 1.25rem; border: 2px solid #6ee7b7; border-radius: 1rem; background: rgb(16 185 129 / .18); color: #f1f5f9; font-size: 1.15rem; text-align: center; }
+.admin-shell dialog.modal .selection svg { flex: none; color: #6ee7b7; }
+.admin-shell dialog.modal .selection strong { color: #a7f3d0; }
