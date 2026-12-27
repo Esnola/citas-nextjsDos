@@ -4,6 +4,7 @@ import { db } from "@/server/db";
 import { authId } from "./policy";
 import { z } from "zod";
 import { redirect } from "next/navigation";
+import { bookingOpen } from "@/server/services/booking-open";
 import { errorResponse } from "@/server/http";
 export async function currentIdentity() {
   const session = await auth();
@@ -16,6 +17,8 @@ export async function currentIdentity() {
 }
 export async function requirePatient() {
   const identity = await currentIdentity();
+  // Citas deshabilitadas: las pantallas de paciente llevan al aviso.
+  if (identity?.role !== "admin" && !(await bookingOpen())) redirect("/");
   if (!identity) redirect("/login");
   return identity;
 }
