@@ -280,17 +280,17 @@ export function AdminPanel({section="agenda"}:{section?:AdminSection}){
   {manualOpen&&<Modal title="Cita manual" onClose={closeManual} wide>
    <form className="booking-panel" onSubmit={submit(async d=>{
     if(!manualSlot||!manualValid)throw new Error("Elige un día y una hora disponibles.");
-    const channels=["whatsapp"];const phoneFull=toE164(text(d,"phone"));
-    try{await request("appointments","POST",{...(text(d,"patientId")?{patientId:Number(text(d,"patientId"))}:{patient:{name:text(d,"name"),email:phoneFull.slice(1)+"@telefono.local",phoneE164:phoneFull,timezone:zone}}),startsAt:manualSlot.startUtc,tz:zone,channels,force:false,authorizationSource:"Alta en administración",...newNotes(d)});setSelected(null);setManualSlot(null);setManualOpen(false);setCalendarRevision(n=>n+1);await refresh();setToast({kind:"created",text:`Cita registrada para ${text(d,"name")}`});setMessage(" ");}
+    const channels=["whatsapp"];const phoneFull=toE164(text(d,"phone")),notify=d.get("notify")!=="no";
+    try{const r=await request("appointments","POST",{...(text(d,"patientId")?{patientId:Number(text(d,"patientId"))}:{patient:{name:text(d,"name"),email:phoneFull.slice(1)+"@telefono.local",phoneE164:phoneFull,timezone:zone}}),startsAt:manualSlot.startUtc,tz:zone,channels,force:false,authorizationSource:"Alta en administración",notify,...newNotes(d)});setSelected(null);setManualSlot(null);setManualOpen(false);setCalendarRevision(n=>n+1);await refresh();setToast(!notify?{kind:"silent",text:`Cita registrada para ${text(d,"name")} sin enviar WhatsApp`}:r.notifications?.some((n:{kind:string})=>n.kind==="confirmation")?{kind:"sent",text:`Cita registrada para ${text(d,"name")}. WhatsApp en camino`}:{kind:"warning",text:`Cita registrada para ${text(d,"name")}, pero no se le envía WhatsApp`});setMessage(" ");}
     catch(e){setManualSlot(null);setCalendarRevision(n=>n+1);throw e;}
    })}>
     <h2>Crear cita manual</h2>
     <ManualPatientFields key={manualPrefill?.id??"x"} initial={manualPrefill}/>
-    <NotesFields/>
+    <NotesFields adminOnly/>
     <AppointmentCalendar key={zone} timezone={zone} value={manualSlot} onChange={setManualSlot} onValidityChange={setManualValid} disabled={busy} refreshKey={calendarRevision}/>
     {manualSlot&&<p className="selection">Horario elegido: <strong>{manualSlot.labelLocal}</strong></p>}
     {error&&<p role="alert" className="form-message">{error}</p>}
-    <div className="actions"><Button disabled={busy||!manualSlot||!manualValid}>{busy?"Guardando…":"Crear cita manual"}</Button><Button type="button" variant="secondary" onClick={closeManual}>Cancelar</Button></div>
+    <div className="actions"><Button disabled={busy||!manualSlot||!manualValid}><MessageCircle aria-hidden="true" size={18}/>Cita y WhatsApp</Button><Button name="notify" value="no" variant="secondary" className="info" disabled={busy||!manualSlot||!manualValid}><CalendarCheck aria-hidden="true" size={18}/>Solo cita</Button><Button type="button" variant="secondary" onClick={closeManual}><X aria-hidden="true" size={18}/>Cancelar</Button></div>
    </form>
   </Modal>}
   {newSlot&&<Modal title="Nueva cita" onClose={()=>{setNewSlot(null);setError("");}} medium>
