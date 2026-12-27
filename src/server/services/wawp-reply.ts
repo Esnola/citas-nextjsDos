@@ -4,6 +4,7 @@ import { env } from "../env";
 import { sendWawp,type wawpRequest } from "../integrations/wawp";
 import { appointmentCode,CODE_MINUTES } from "./appointment-code";
 import { rescheduleUrl } from "./notifications";
+import { CHANGE_REPLY } from "./wawp-read";
 
 function at(value:unknown,path:string):unknown {
   return path.split(".").reduce<unknown>((v,k)=>v && typeof v==="object" ? (v as Record<string,unknown>)[k] : undefined,value);
@@ -13,7 +14,7 @@ export function readReply(value:unknown){
   const m=at(value,"payload")??at(value,"data");
   const body=at(m,"body"),from=at(m,"from");
   // La fila del menú llega como texto con su título. «1» y «2» se aceptan por los avisos ya enviados.
-  const change=typeof body==="string" && /^\s*([12]\s*[.)]?|«?\s*cambiar(\s+cita)?\s*»?\s*[.!]?)\s*$/i.test(body);
+  const change=typeof body==="string" && CHANGE_REPLY.test(body);
   const phone=typeof from==="string"?/^([1-9]\d{7,14})@c\.us$/.exec(from)?.[1]:undefined;
   if(at(m,"fromMe")!==true)console.log("wawp entrante",typeof body,change?"pide-cambio":"otro-texto",
     typeof from==="string"?from.split("@")[1]??"sin-arroba":typeof from,typeof at(m,"fromMe"),
