@@ -359,7 +359,7 @@ export function AdminPanel({section="agenda"}:{section?:AdminSection}){
     <Field label="Antelación mínima (horas)" help="Tiempo mínimo desde ahora hasta el inicio al reservar o reprogramar. El admin puede forzar la creación."><input name="notice" type="number" min="0" step="any" defaultValue={Math.round(settings.minNoticeMinutes/60*100)/100} required/></Field>
     <Field label="Horizonte (días)" help="Máximo de días desde ahora para reservar o reprogramar."><input name="horizon" type="number" min="1" max="365" defaultValue={settings.maxHorizonDays} required/></Field>
     <Field label="Ventana de cancelación (horas)" help="Horas de antelación exigidas al paciente para cancelar o cambiar una cita."><input name="cancel" type="number" min="0" max="720" defaultValue={settings.cancellationWindowHours} required/></Field>
-    <Field label="Recordatorio: horas antes (1 a 8)"><input name="reminderHours" type="number" min="1" max="8" step="1" defaultValue={settings.reminderHours} required/></Field>
+    <Field label="Último recordatorio (horas antes de la cita)"><input name="reminderHours" type="number" min="1" max="8" step="1" defaultValue={settings.reminderHours} required/></Field>
     <MultiSelect label="Recordatorios: días antes" name="reminderDays" max={7} unit={["día","días"]} initial={settings.reminderDays}/>
    </div>
    <p className="muted">Se envía el recordatorio por horas y los de los días que marques. Los cambios se aplican a nuevos avisos; las citas ya creadas conservan su programación.</p>
