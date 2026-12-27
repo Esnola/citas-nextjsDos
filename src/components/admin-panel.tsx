@@ -155,14 +155,23 @@ export function AdminPanel({section="agenda"}:{section?:AdminSection}){
   const from=Temporal.PlainDate.from(date).toZonedDateTime({timeZone:zone,plainTime:"00:00"});
   return new URLSearchParams({from:from.toInstant().toString({smallestUnit:"millisecond"}),to:from.add({days:view==="week"?7:1}).toInstant().toString({smallestUnit:"millisecond"})});
  },[date,view,zone]);
+ // Citas desde hoy hasta fin del mes en curso, para los contadores (no depende de la fecha elegida).
+ const [monthAppointments,setMonthAppointments]=useState<Appointment[]|null>(null);
+ const monthRange=useCallback(()=>{
+  const today=Temporal.Now.plainDateISO(zone),from=today.toZonedDateTime(zone).toInstant();
+  const end=today.with({day:1}).add({months:1}).toZonedDateTime(zone).toInstant(),limit=from.add({hours:31*24});
+  // La API admite 31 días como máximo (octubre tiene una hora más).
+  const to=Temporal.Instant.compare(end,limit)>0?limit:end;
+  return new URLSearchParams({from:from.toString({smallestUnit:"millisecond"}),to:to.toString({smallestUnit:"millisecond"})});
+ },[zone]);
  const agendaRequest=useRef(0);
  const refresh=useCallback(async()=>{
   const sequence=++agendaRequest.current;
-  const [a,r]=await Promise.all([request("agenda?"+range()),request("resources")]);
+  const [a,r,m]=await Promise.all([request("agenda?"+range()),request("resources"),request("agenda?"+monthRange())]);
   // Al pasar días deprisa, una respuesta atrasada no pisa a la del día elegido.
   if(sequence!==agendaRequest.current)return;
-  setAgenda(a);setResources(r.items);
- },[range]);
+  setAgenda(a);setResources(r.items);setMonthAppointments(m.appointments);
+ },[range,monthRange]);
  const shiftDate=(days:number)=>{setSelected(null);setRescheduleSlot(null);setDate(current=>Temporal.PlainDate.from(current||Temporal.Now.plainDateISO("Europe/Madrid")).add({days}).toString());};
  const run=async(fn:()=>Promise<void>)=>{setBusy(true);setError("");setMessage("");try{await fn();setMessage(previous=>previous||"Guardado. La agenda está actualizada.");}catch(e){setError(e instanceof Error?e.message:"No se puede completar la operación.");}finally{setBusy(false);}};
  useEffect(()=>{let active=true;void Promise.all([request("settings"),request("resources")]).then(([s,r])=>{if(active){setSettings(s);setCustomTimezone(s.timezone!=="Europe/Madrid");setResources(r.items);}}).catch(e=>{if(active)setError(e.message);});return()=>{active=false;};},[]);
@@ -233,12 +242,17 @@ export function AdminPanel({section="agenda"}:{section?:AdminSection}){
  const savePatient=async(d:FormData)=>{await request("patients"+(patient?"/"+patient.id:""),patient?"PUT":"POST",{name:text(d,"name"),email:patient?.email??toE164(text(d,"phone")).replace(/\D/g,"")+"@telefono.local",phoneE164:text(d,"phone"),timezone:patient?.timezone??zone,active:d.has("active"),channels:!patientChannels.whatsapp.optedOut&&d.has("whatsapp")?["whatsapp"]:[]},patient?.version);await loadPatients();setPatientOpen(false);setMessage("Paciente guardado.");};
  const fmt=(iso:string)=>new Intl.DateTimeFormat("es-ES",{timeZone:zone,dateStyle:"full",timeStyle:"short",hour12:false}).format(new Date(iso));
  const dayTitle=(d:string)=>new Intl.DateTimeFormat("es-ES",{timeZone:"UTC",weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(new Date(d+"T12:00:00Z"));
+ // Contadores de la barra de la agenda; las canceladas no cuentan.
+ const today=Temporal.Now.plainDateISO(zone).toString(),viewEnd=Temporal.PlainDate.from(date||today).add({days:view==="week"?7:1}).toString();
+ const todayCount=monthAppointments?.filter(a=>a.status!=="cancelled"&&local(a.startsAt,zone).startsWith(today)).length;
+ const viewCount=agenda.appointments.filter(a=>{const day=local(a.startsAt,zone).slice(0,10);return a.status!=="cancelled"&&day>=date&&day<viewEnd;}).length;
+ const futureCount=monthAppointments?.filter(a=>a.status==="confirmed"&&new Date(a.startsAt)>new Date()).length;
  return <div className="admin-workspace">
   <header><p className="eyebrow">RECEPCIÓN</p><div className="admin-title"><h1>{section==="agenda"?"Agenda":"Administración"}</h1>{section==="agenda"&&<><Button onClick={()=>openManual(null)}>Cita manual</Button><p className="muted" role="status">{realtime?"En directo · SSE conectado":"Actualización reducida · consulta cada 15 segundos"}</p></>}</div></header>
   <div role="status" aria-live="polite">{busy?"Guardando…":message}</div><p role="alert" className="form-message">{error}</p>
   <div className="toast-region" role="status" aria-live="polite">{toast&&<Toast {...toast}/>}</div>
   {section==="agenda"&&<section aria-label="Agenda">
-   <div className="booking-panel"><div className="field-row"><div className="date-stepper"><Button type="button" variant="secondary" aria-label="Día anterior" title="Día anterior" onClick={()=>shiftDate(-1)}><ChevronLeft aria-hidden="true" size={20}/></Button><Field label="Fecha"><input type="date" value={date} onChange={e=>setDate(e.target.value)}/></Field><Button type="button" variant="secondary" aria-label="Día siguiente" title="Día siguiente" onClick={()=>shiftDate(1)}><ChevronRight aria-hidden="true" size={20}/></Button></div><Field label="Vista"><select value={view} onChange={e=>setView(e.target.value)}><option value="day">Día</option><option value="week">Semana desde la fecha</option></select></Field></div></div>
+   <div className="booking-panel"><div className="field-row agenda-toolbar"><div className="date-stepper"><Button type="button" variant="secondary" aria-label="Día anterior" title="Día anterior" onClick={()=>shiftDate(-1)}><ChevronLeft aria-hidden="true" size={20}/></Button><Field label="Fecha"><input type="date" value={date} onChange={e=>setDate(e.target.value)}/></Field><Button type="button" variant="secondary" aria-label="Día siguiente" title="Día siguiente" onClick={()=>shiftDate(1)}><ChevronRight aria-hidden="true" size={20}/></Button></div><Field label="Vista"><select value={view} onChange={e=>setView(e.target.value)}><option value="day">Día</option><option value="week">Semana desde la fecha</option></select></Field><dl className="agenda-stats"><div><dt>Hoy</dt><dd>{todayCount??"–"}</dd></div><div><dt>{view==="week"?"Semana elegida":"Día elegido"}</dt><dd>{viewCount}</dd></div><div><dt>Pendientes este mes</dt><dd>{futureCount??"–"}</dd></div></dl></div></div>
    {agenda.truncated&&<p role="alert">El rango supera el límite operativo. Filtra por día; esta vista no está completa.</p>}
    {Array.from({length:view==="week"?7:1},(_,i)=>Temporal.PlainDate.from(date).add({days:i}).toString()).map(day=>{
     const next=Temporal.PlainDate.from(day).add({days:1}).toString();

@@ -233,3 +233,13 @@ body:has(.admin-shell) > a:focus-visible { position: fixed; top: .5rem; left: .5
   .admin-shell .booking-panel .patient-fields .float-field input, .admin-shell dialog.modal .note-box textarea { font-size: 1rem; }
   .admin-shell dialog.modal:is(.modal-medium, .modal-wide) :is(.actions, .detail-footer) { flex-direction: column; align-items: stretch; gap: .75rem; }
 }
+
+/* Barra de la agenda: fecha, vista y contadores de citas. */
+.admin-shell .agenda-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin: .5rem 0 1rem; grid-column: 1 / -1; }
+.admin-shell .agenda-stats > div { display: flex; flex-direction: column; justify-content: space-between; gap: .25rem; padding: .6rem .75rem; border: 1px solid var(--admin-border); border-radius: .85rem; text-align: center; }
+.admin-shell .agenda-stats dt { color: var(--muted); font-size: .75rem; font-weight: 600; }
+.admin-shell .agenda-stats dd { margin: 0; font-size: 1.5rem; font-weight: 750; font-variant-numeric: tabular-nums; }
+@media (min-width: 1100px) {
+  .admin-shell .agenda-toolbar { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr); }
+  .admin-shell .agenda-stats { grid-column: auto; }
+}
