@@ -41,8 +41,8 @@ function MultiSelect({label,name,max,unit,initial}:{label:string;name:string;max
  const chosen=Array.from({length:max},(_,i)=>i+1).filter(n=>selected.includes(n));
  return <div className="multi-select"><span>{label}</span><details><summary>{chosen.map(say).join(", ")||"Ninguno"}</summary><div role="group" aria-label={label}>{Array.from({length:max},(_,i)=>i+1).map(n=><label className="check" key={n}><input type="checkbox" name={name} value={n} checked={chosen.includes(n)} onChange={e=>setSelected(list=>e.target.checked?[...list,n]:list.filter(x=>x!==n))}/>{say(n)}</label>)}</div></details></div>;
 }
-function NotesFields({admin="",client="",between}:{admin?:string;client?:string;between?:ReactNode}){
- return <><div className="note-box note-admin"><Field label="Notas" icon={NotebookPen} help="Solo las ve la administración."><textarea name="adminNotes" rows={3} maxLength={2000} defaultValue={admin}/></Field></div>{between}<div className="note-box note-client"><Field label="Notas Cliente" icon={MessageSquareText} help="El cliente las ve y las puede editar."><textarea name="notes" rows={3} maxLength={2000} defaultValue={client}/></Field></div></>;
+function NotesFields({admin="",client="",between,adminOnly=false}:{admin?:string;client?:string;between?:ReactNode;adminOnly?:boolean}){
+ return <><div className="note-box note-admin"><Field label="Notas" icon={NotebookPen} help="Solo las ve la administración."><textarea name="adminNotes" rows={3} maxLength={2000} defaultValue={admin}/></Field></div>{between}{!adminOnly&&<div className="note-box note-client"><Field label="Notas Cliente" icon={MessageSquareText} help="El cliente las ve y las puede editar."><textarea name="notes" rows={3} maxLength={2000} defaultValue={client}/></Field></div>}</>;
 }
 const newNotes=(d:FormData)=>({...(text(d,"adminNotes").trim()?{adminNotes:text(d,"adminNotes").trim()}:{}),...(text(d,"notes").trim()?{notes:text(d,"notes").trim()}:{})});
 function ManualPatientFields({initial}:{initial:Patient|null}){
@@ -296,7 +296,7 @@ export function AdminPanel({section="agenda"}:{section?:AdminSection}){
     setToast(!notify?{kind:"silent",text:`Cita registrada para ${text(d,"name")} sin enviar WhatsApp`}:r.notifications?.some((n:{kind:string})=>n.kind==="confirmation")?{kind:"sent",text:`Cita registrada para ${text(d,"name")}. WhatsApp en camino`}:{kind:"warning",text:`Cita registrada para ${text(d,"name")}, pero no se le envía WhatsApp`});setMessage(" ");
    })}><h2>Nueva cita</h2><p>{fmt(toInstant(newSlot,zone))}</p>
     <ManualPatientFields initial={null}/>
-    <NotesFields/>
+    <NotesFields adminOnly/>
     {error&&<p role="alert" className="form-message">{error}</p>}
     <div className="actions"><Button disabled={busy}><MessageCircle aria-hidden="true" size={18}/>Cita y WhatsApp</Button><Button name="notify" value="no" variant="secondary" className="info" disabled={busy}><CalendarCheck aria-hidden="true" size={18}/>Solo cita</Button><Button type="button" variant="secondary" onClick={()=>{setNewSlot(null);setError("");}}><X aria-hidden="true" size={18}/>Cancelar</Button></div>
    </form>
