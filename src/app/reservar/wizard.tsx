@@ -57,7 +57,7 @@ export default function BookingWizard({enabled,channels,rescheduleId,clinicTimez
     <label>Teléfono<input name="phone" type="tel" defaultValue={showPhone(profile?.phoneE164)} readOnly={!!profile?.phoneE164} required maxLength={30}/></label>
     <label className="check"><input type="checkbox" required/>He leído el aviso de privacidad.</label>
    </>}
-   <p className="muted">Al confirmar se guardará la cita y se programarán los avisos configurados. Los cambios dependen del plazo establecido por la clínica.</p>
+   <p className="muted">Al confirmar se guardará la cita y se programarán los avisos configurados.</p>
    <div className="actions"><Button type="button" variant="secondary" onClick={()=>setStep(1)}>Volver</Button><Button type="submit" disabled={pending||!enabled}>{pending?"Confirmando…":rescheduleId?"Confirmar cambio":"Confirmar cita"}</Button></div>
   </form>}
   <p role="status" aria-live="polite" className="form-message">{message}</p>

@@ -12,8 +12,8 @@ import { trackOutgoing } from "./conversations";
 import { clinicRecipients } from "./clinic-recipients";
 import { issueRescheduleCapability } from "./reschedule-capability";
 export function canonicalOffsets(values:number[]){return [...new Set(values)].sort((a,b)=>a-b);}
-export function rescheduleUrl(a:Pick<Appointment,"id"|"version"|"starts_at">,windowHours:number,appUrl=env().AUTH_URL){
- const expires=Math.floor((a.starts_at.getTime()-windowHours*3600_000)/1000);
+export function rescheduleUrl(a:Pick<Appointment,"id"|"version"|"starts_at">,appUrl=env().AUTH_URL){
+ const expires=Math.floor(a.starts_at.getTime()/1000);
  const token=issueRescheduleCapability({id:a.id,version:a.version,expires},env().AUTH_SECRET);
  return new URL(`/c/${token}`,appUrl).href;
 }
@@ -72,7 +72,7 @@ export async function enqueue(c:PoolClient,a:Appointment,s:Settings,eventId:stri
    patientName:a.patient_name,clinicName:s.clinic_name,clinicAddress:s.clinic_address,
    dateLabel:formatInTimeZone(a.starts_at,s.timezone,"date"),timeLabel:formatInTimeZone(a.starts_at,s.timezone,"time"),
    ...(before?{previousDateLabel:formatInTimeZone(before,s.timezone,"date"),previousTimeLabel:formatInTimeZone(before,s.timezone,"time")}:{}),
-   manageUrl:(u=>u.startsWith("https://")?u:"")(kind!=="cancellation"?rescheduleUrl(a,s.cancellation_window_hours):new URL("/mis-citas/"+a.id,env().AUTH_URL).href),
+   manageUrl:(u=>u.startsWith("https://")?u:"")(kind!=="cancellation"?rescheduleUrl(a):new URL("/mis-citas/"+a.id,env().AUTH_URL).href),
   },notificationId);}catch{renderFailed=true;}
   const inserted=await c.query(`INSERT INTO notifications(appointment_id,event_id,kind,channel,recipient,patient_id,clinic_contact_id,template,payload,scheduled_for,dedupe_key,rendered_content,template_version,id)
    VALUES($1,$2,$3,$4,$5,$6,$7,$3,$8,$9,$10,$11,$12,$13) ON CONFLICT(dedupe_key) DO NOTHING RETURNING id`,

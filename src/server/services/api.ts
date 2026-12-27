@@ -31,7 +31,7 @@ const messages:Record<string,string>={
  SLOT_TAKEN:"Ese horario acaba de ocuparse. Elige otro.",SLOT_UNAVAILABLE:"El horario ya no está disponible.",
  PHONE_NOT_ALLOWED:"Este teléfono no está autorizado para pedir cita. Contacta con la clínica.",
  BOOKING_CLOSED:"Las reservas aún no están habilitadas.",NO_USABLE_CHANNEL:"Revisa tus preferencias de avisos.",
- PROFILE_INCOMPLETE:"Completa tu nombre y teléfono antes de confirmar.",CANCELLATION_WINDOW_PASSED:"El plazo de cambio ha terminado. Contacta con la clínica.",
+ PROFILE_INCOMPLETE:"Completa tu nombre y teléfono antes de confirmar.",
  APPOINTMENT_IN_PAST:"No se puede modificar una cita cuyo horario ya ha pasado.",
  APPOINTMENT_STATE_CONFLICT:"La cita ya ha cambiado. Actualiza la página.",NOT_FOUND:"Cita no encontrada.",
 };

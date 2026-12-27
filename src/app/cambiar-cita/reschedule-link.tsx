@@ -39,7 +39,7 @@ export default function RescheduleLink(){
     try{setDetails(await request(token.current,selected,details.clinic.timezone));token.current="";setDone(true);}
     catch(e){const error=e as Error&{code?:string};setMessage(error.message);
      if(error.code==="SLOT_TAKEN"||error.code==="SLOT_UNAVAILABLE"){setSelected(null);setRevision(n=>n+1);}
-     if(["RESCHEDULE_LINK_INVALID","CANCELLATION_WINDOW_PASSED"].includes(error.code??"")){token.current="";setBlocked(true);}
+     if(error.code==="RESCHEDULE_LINK_INVALID"){token.current="";setBlocked(true);}
     }finally{setPending(false);}
    }}>
     <AppointmentCalendar timezone={details.clinic.timezone} initialDate={details.startsAt} ownStart={details.startsAt} value={selected} onChange={setSelected} onValidityChange={setValid} disabled={pending} refreshKey={revision} monthNote={selected&&<p className="new-slot">Nuevo horario<strong>{newSlotLabel(selected.startUtc,details.clinic.timezone)}</strong></p>}/>

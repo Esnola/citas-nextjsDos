@@ -2,7 +2,7 @@ import type { PoolClient } from "pg";
 import { z } from "zod";
 export const settingsSchema=z.object({
  id:z.number(),timezone:z.string(),appointment_duration_minutes:z.number(),min_notice_minutes:z.number(),
- max_horizon_days:z.number(),cancellation_window_hours:z.number(),reminder_offsets_minutes:z.array(z.number()),
+ max_horizon_days:z.number(),reminder_offsets_minutes:z.array(z.number()),
  email_enabled:z.boolean(),whatsapp_enabled:z.boolean(),booking_enabled:z.boolean(),version:z.number(),
  clinic_name:z.string(),clinic_address:z.string(),clinic_phone:z.string().nullable(),
  calendar_mirror_enabled:z.boolean(),google_calendar_id:z.string(),

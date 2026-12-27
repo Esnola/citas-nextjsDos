@@ -36,7 +36,7 @@ export async function receiveReply(pool:Pool,value:unknown){
   // Fuera de producción los avisos van a DESARROLLO_PHONE: su respuesta vale para el último enviado.
   const dev=e.APP_ENV!=="production" && reply.phone===e.DESARROLLO_PHONE;
   if(e.APP_ENV!=="production" && !dev)return null;
-  const n=(await pool.query(`SELECT n.id,n.recipient,n.payload->>'startsAt' AS starts,a.id AS appointment,a.version,a.status,a.starts_at,a.patient_name AS patient,s.clinic_name AS clinic,s.cancellation_window_hours AS hours
+  const n=(await pool.query(`SELECT n.id,n.recipient,n.payload->>'startsAt' AS starts,a.id AS appointment,a.version,a.status,a.starts_at,a.patient_name AS patient,s.clinic_name AS clinic
     FROM notifications n JOIN appointments a ON a.id=n.appointment_id CROSS JOIN app_settings s
     WHERE s.id=1 AND n.channel='whatsapp' AND n.kind IN ('confirmation','reschedule','reminder') AND n.accepted_at IS NOT NULL
       AND a.status='confirmed' AND a.starts_at>clock_timestamp() AND ($2::boolean OR n.recipient=$1)
@@ -64,9 +64,7 @@ export async function receiveReply(pool:Pool,value:unknown){
   };
   const hello=`Hola, ${n.patient},`;
   if(!current){await say(`${hello}\nesa cita ya ha cambiado o ha pasado. Si necesitas algo, contacta con ${n.clinic}.`);return {processed:true};}
-  // Con el plazo de cambios cerrado el enlace y el código ya nacen caducados: no se mandan.
-  if(Date.now()>=n.starts_at.getTime()-n.hours*3600_000){await say(`${hello}\nquedan menos de ${n.hours} horas para tu cita y ya no se puede cambiar por aquí. Contacta con ${n.clinic}.`);return {processed:true};}
-  const sent=await say(`${hello}\naquí puedes cambiar tu cita en ${n.clinic}: ${rescheduleUrl({id:n.appointment,version:n.version,starts_at:n.starts_at},n.hours)}`);
+  const sent=await say(`${hello}\naquí puedes cambiar tu cita en ${n.clinic}: ${rescheduleUrl({id:n.appointment,version:n.version,starts_at:n.starts_at})}`);
   // Si el enlace no sale (tope diario de enlaces), va el código con los pasos, sin enlace.
   if(sent.outcome!=="accepted")await say(`${hello}\npara cambiar tu cita en ${n.clinic}:\n1. Entra en la web de ${n.clinic} y abre «Cambiar cita con un código».\n2. Escribe este código: ${appointmentCode({id:n.appointment,version:n.version})}\n3. Elige el nuevo día y hora.\n\nCódigo válido durante ${CODE_MINUTES} minutos. Si caduca, responde «Cambiar» y te enviamos otro.`);
   return {processed:true};

@@ -35,7 +35,7 @@ integration("Phase2 real HTTP + PostgreSQL transactions, no external transport",
  async function setup(count=1){
   lifecycle.require();
   await migrator.query(`TRUNCATE notifications,notification_attempts,notification_attempt_events,api_idempotency_keys,appointment_events,appointments,time_off,availability_rules,resources,api_rate_limits RESTART IDENTITY CASCADE`);
-  await migrator.query("UPDATE app_settings SET booking_enabled=true,email_enabled=true,whatsapp_enabled=false,appointment_duration_minutes=30,timezone='Europe/Madrid',reminder_offsets_minutes='{120,1440,10080}',version=1,min_notice_minutes=120,max_horizon_days=60,cancellation_window_hours=24");
+  await migrator.query("UPDATE app_settings SET booking_enabled=true,email_enabled=true,whatsapp_enabled=false,appointment_duration_minutes=30,timezone='Europe/Madrid',reminder_offsets_minutes='{120,1440,10080}',version=1,min_notice_minutes=120,max_horizon_days=60");
   await migrator.query("UPDATE clinic_contacts SET active=true,normalized_value='clinic-fixture@example.invalid' WHERE channel='email'");
   resources=[];
   for(let i=0;i<count;i++){
@@ -65,7 +65,7 @@ integration("Phase2 real HTTP + PostgreSQL transactions, no external transport",
   if(server&&server.exitCode===null){server.kill();await once(server,"exit");}
   await lifecycle.close(async({migrator})=>{
   await migrator.query("TRUNCATE notifications,notification_attempts,notification_attempt_events,api_idempotency_keys,appointment_events,appointments,time_off,availability_rules,resources,api_rate_limits RESTART IDENTITY CASCADE");
-  await migrator.query("UPDATE app_settings SET booking_enabled=false,email_enabled=false,whatsapp_enabled=false,appointment_duration_minutes=30,min_notice_minutes=120,max_horizon_days=60,cancellation_window_hours=24,timezone='Europe/Madrid',reminder_offsets_minutes='{120,1440,10080}',version=1");
+  await migrator.query("UPDATE app_settings SET booking_enabled=false,email_enabled=false,whatsapp_enabled=false,appointment_duration_minutes=30,min_notice_minutes=120,max_horizon_days=60,timezone='Europe/Madrid',reminder_offsets_minutes='{120,1440,10080}',version=1");
   await migrator.query("UPDATE clinic_contacts SET active=false,normalized_value=NULL");
   await seed(migrator);
   });
@@ -187,21 +187,14 @@ integration("Phase2 real HTTP + PostgreSQL transactions, no external transport",
   const target=new Date(+new Date(start)+3600000).toISOString();
   const other=(await (await call("/appointments","POST",input(target),otherCookie)).json()).appointment;
   // HTTPS fixture origin for the message URL; requests still go only to the local server.
-  const url=new URL(rescheduleUrl({id:a.id,version:a.version,starts_at:new Date(a.startsAt)},24,"https://fixture.invalid"));
+  const url=new URL(rescheduleUrl({id:a.id,version:a.version,starts_at:new Date(a.startsAt)},"https://fixture.invalid"));
   expect(url.pathname).toMatch(/^\/c\/[^/]+$/);expect(url.search+url.hash).toBe("");
   const token=url.pathname.slice(3);
   const change=(startsAt:string)=>({token,change:{startsAt,tz:"Europe/Madrid"}});
   const preview=await call("/appointment-change","POST",{token},"");
   expect(preview.status).toBe(200);expect(preview.headers.get("Cache-Control")).toContain("no-store");
   expect(Object.keys(await preview.json()).sort()).toEqual(["clinic","endsAt","patientName","startsAt"]);
-  const expired=new URL(rescheduleUrl({id:a.id,version:a.version,starts_at:new Date(a.startsAt)},240,"https://fixture.invalid")).pathname.slice(3);
-  expect((await call("/appointment-change","POST",{token:expired},"")).status).toBe(403);
-  // A stricter current deadline and a deactivated patient revoke an otherwise valid link.
-  await migrator.query("UPDATE app_settings SET cancellation_window_hours=120");
-  const deadline=await call("/appointment-change","POST",{token},"");
-  expect(deadline.status).toBe(409);
-  expect((await deadline.json()).error.code).toBe("CANCELLATION_WINDOW_PASSED");
-  await migrator.query("UPDATE app_settings SET cancellation_window_hours=24");
+  // A deactivated patient revokes an otherwise valid link.
   await migrator.query("UPDATE users SET active=false WHERE id=$1",[patient]);
   expect((await call("/appointment-change","POST",{token},"")).status).toBe(403);
   await migrator.query("UPDATE users SET active=true WHERE id=$1",[patient]);
@@ -217,7 +210,7 @@ integration("Phase2 real HTTP + PostgreSQL transactions, no external transport",
   expect((await call("/appointment-change","POST",{token},"")).status).toBe(403);
   const cancelled=(await migrator.query("SELECT id,version,starts_at FROM appointments WHERE id=$1",[a.id])).rows[0];
   // Even a correctly signed, unexpired token with the CURRENT version cannot reopen cancellation.
-  const cancelledToken=new URL(rescheduleUrl(cancelled,24,"https://fixture.invalid")).pathname.slice(3);
+  const cancelledToken=new URL(rescheduleUrl(cancelled,"https://fixture.invalid")).pathname.slice(3);
   expect((await call("/appointment-change","POST",{token:cancelledToken},"")).status).toBe(403);
   expect((await migrator.query("SELECT id FROM appointments WHERE rescheduled_from=$1",[a.id])).rowCount).toBe(1);
   const successor=(await migrator.query("SELECT patient_id,patient_notes,is_first_visit,insurance_provider FROM appointments WHERE rescheduled_from=$1",[a.id])).rows[0];
@@ -336,15 +329,11 @@ integration("Phase2 real HTTP + PostgreSQL transactions, no external transport",
   appendFileSync("evidence/performance.json",JSON.stringify({scope:"HTTP dev server, month, 10 resources, 24 months of completed history",historyRows:rows,coldMs:times[0],warmMs:times.slice(1),hardware:"private medium:4vCPU/8GB;PostgreSQL15 native",thresholdMs:300})+"\n");
   // Observational evidence, not a flaky performance pass gate on a shared host.
  },30000);
- it("120-minute notice and 24-hour cancellation windows enforced; offsets past skipped",async()=>{
+ it("120-minute notice enforced; offsets past skipped",async()=>{
   const tooSoon=new Date(Date.now()+30*60000).toISOString();
   const r=await call("/appointments","POST",input(tooSoon));expect(r.status).toBe(422);expect((await r.json()).error.code).toBe("TOO_SOON");
   const far=new Date(Date.now()+61*86400000).toISOString();const f=await call("/appointments","POST",input(far));expect((await f.json()).error.code).toBe("HORIZON_EXCEEDED");
   const past=await call("/appointments","POST",input("2020-01-01T00:00:00Z"));expect((await past.json()).error.code).toBe("TIME_IN_PAST");
-  const a=(await (await call("/appointments","POST",input())).json()).appointment;
-  await migrator.query("UPDATE app_settings SET cancellation_window_hours=720");
-  expect((await call(`/appointments/${a.id}/cancel`,"POST",{})).status).toBe(409);
-  expect((await call(`/appointments/${a.id}/cancel`,"POST",{},adminCookie)).status).toBe(200);
  });
  it("administration acceptance: resources/hours/manual exceptions/agenda/SSE/versions/patients/settings/permissions",async()=>{
   const admin=async(path:string,method="GET",data?:unknown,version?:number)=>fetch(base+"/api/v1/admin/"+path,{method,headers:{origin:base,cookie:adminCookie,"content-type":"application/json",...(version?{"If-Match":`"${version}"`}:{}),"Idempotency-Key":randomUUID()},...(data!==undefined?{body:JSON.stringify(data)}:{})});

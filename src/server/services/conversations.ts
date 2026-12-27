@@ -184,9 +184,7 @@ async function automaticReply(c: PoolClient, convId: string, inboundId: string, 
       if(!(e instanceof BusinessError))throw e;
       await c.query("ROLLBACK TO SAVEPOINT whatsapp_appointment_action");
       await c.query("RELEASE SAVEPOINT whatsapp_appointment_action");
-      reply=e.code==="CANCELLATION_WINDOW_PASSED"
-        ?"El plazo de cambio o anulación ha terminado. Tu cita no se ha modificado. Contacta con la clínica."
-        :"No se ha podido modificar tu cita. Contacta con la clínica.";
+      reply="No se ha podido modificar tu cita. Contacta con la clínica.";
     }
   }
   if(chosen.action==="confirm"){

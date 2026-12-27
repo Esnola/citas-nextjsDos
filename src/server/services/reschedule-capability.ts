@@ -13,7 +13,7 @@ const compactPayloadBytes=24,compactTagBytes=16;
 function compactSign(payload:Buffer,secret:string){
  return createHmac("sha256",secret).update("appointment-reschedule:v2:").update(payload).digest().subarray(0,compactTagBytes);
 }
-/** No identity/contact/clinical data. Expiry is the clinic's change deadline. */
+/** No identity/contact/clinical data. Expiry is the appointment start. */
 export function issueRescheduleCapability(value:Claims,secret:string){
  const parsed=claims.parse(value);
  // Preserve issuance for valid legacy claims outside the compact uint32 range.
