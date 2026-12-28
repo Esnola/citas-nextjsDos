@@ -7,7 +7,7 @@ input{font:inherit}a,button,input{touch-action:manipulation}a:focus-visible{outl
 /* Existing Phase 1 calm clinical tokens; app surfaces, no decorative marketing. */
 .booking-layout{display:grid;gap:3rem;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)}
 h1{font-size:34px;font-weight:650;line-height:1.15;letter-spacing:-.03em;margin:.8rem 0 1.5rem}
-h1.patient-name{font-size:clamp(1.25rem,4.5vw,1.625rem);text-wrap:balance;overflow-wrap:anywhere}
+h1.patient-name{font-size:clamp(1.25rem,4.5vw,1.625rem);color:var(--primary);text-wrap:balance;overflow-wrap:anywhere}
 h2{font-size:1.3rem;font-weight:650;line-height:1.35;margin:1rem 0}
 .eyebrow{color:var(--primary);font-size:.875rem;font-weight:650;margin-top:1.5rem}
 .intro{font-size:1.125rem;max-width:35rem;margin-bottom:2rem}.muted,small{color:var(--muted);font-size:.875rem}
