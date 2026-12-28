@@ -19,7 +19,7 @@ export function startDispatchLoop(){
  setInterval(async()=>{
   if(running)return;running=true;
   try{
-   await resendUndeliveredFirst(db());
+   await resendUndeliveredFirst(db(),config.wawp);
    const due=await db().query(`SELECT 1 FROM notifications WHERE channel='whatsapp' AND (
     (status IN ('pending','failed') AND terminal_at IS NULL AND attempts<max_attempts AND scheduled_for<=clock_timestamp()
      AND (next_attempt_at IS NULL OR next_attempt_at<=clock_timestamp()))

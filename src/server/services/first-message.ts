@@ -20,21 +20,48 @@ export async function prepareNewRecipient(pool:Pool,recipient:string,c:WawpConfi
   }catch{/* Sin registrar: la URL lleva credenciales. */}
 }
 
+// Borra «para todos» un mensaje propio. Ante cualquier duda devuelve false.
+async function deleteForEveryone(recipient:string,messageId:string,c:WawpConfig,fetcher:typeof fetch){
+  try{
+    const params={instance_id:c.instanceId,access_token:c.accessToken,chatId:recipient.slice(1)+"@c.us",messageId};
+    const response=await fetcher(`https://api.wawp.net/v2/messages/delete?${new URLSearchParams(params)}`,
+      {method:"DELETE",redirect:"error",cache:"no-store",signal:AbortSignal.timeout(10000),
+        headers:{"content-type":"application/json"},body:JSON.stringify(params)});
+    const text=await response.text();
+    if(!response.ok)return false;
+    if(!text)return true;
+    const data=JSON.parse(text) as {error?:unknown;success?:unknown;status?:unknown}|null;
+    return !data?.error&&data?.success!==false&&data?.status!=="error";
+  }catch{return false;/* Sin registrar: la URL lleva credenciales. */}
+}
+
+const deleteFailures=new Map<string,number>();
+
 // Red de seguridad: si a un número sin ninguna entrega no le llega el aviso en 3 minutos,
-// se vuelve a enviar una sola vez. Con el móvil apagado puede recibirlo repetido.
-export async function resendUndeliveredFirst(pool:Pool){
+// se borra y se vuelve a enviar una sola vez. Sin borrado confirmado no se reenvía,
+// para que el cliente nunca reciba el texto dos veces.
+export async function resendUndeliveredFirst(pool:Pool,c:WawpConfig|undefined,fetcher:typeof fetch=fetch){
   // Fuera de producción todo va al teléfono de pruebas y nunca constaría como entregado.
-  if(env().APP_ENV!=="production")return;
-  await pool.query(`INSERT INTO notifications(appointment_id,event_id,kind,channel,recipient,patient_id,template,template_version,
-      payload,scheduled_for,dedupe_key,rendered_content)
-    SELECT DISTINCT ON (n.recipient) n.appointment_id,n.event_id,n.kind,n.channel,n.recipient,n.patient_id,n.template,n.template_version,
-      n.payload,clock_timestamp(),'reenvio:'||n.id,n.rendered_content
+  if(env().APP_ENV!=="production"||!c)return;
+  const stuck=await pool.query<{id:string;recipient:string;external_message_id:string}>(`
+    SELECT DISTINCT ON (n.recipient) n.id,n.recipient,n.external_message_id
     FROM notifications n
     WHERE n.channel='whatsapp' AND n.kind IN ('confirmation','reschedule','cancellation') AND n.patient_id IS NOT NULL
       AND n.status='accepted' AND n.delivery_status IN ('untracked','pending') AND n.cancel_requested_at IS NULL
+      AND n.external_message_id IS NOT NULL
       AND n.accepted_at BETWEEN clock_timestamp()-interval '1 hour' AND clock_timestamp()-interval '3 minutes'
       AND NOT EXISTS(SELECT 1 FROM notifications o WHERE o.recipient=n.recipient
         AND (o.delivery_status IN ('delivered','read') OR o.dedupe_key LIKE 'reenvio:%'))
-    ORDER BY n.recipient,n.accepted_at DESC
-    ON CONFLICT(dedupe_key) DO NOTHING`);
+    ORDER BY n.recipient,n.accepted_at DESC`);
+  for(const n of stuck.rows){
+    const failures=deleteFailures.get(n.id)??0;
+    if(failures>=3)continue;
+    if(!await deleteForEveryone(n.recipient,n.external_message_id,c,fetcher)){deleteFailures.set(n.id,failures+1);continue;}
+    await pool.query(`INSERT INTO notifications(appointment_id,event_id,kind,channel,recipient,patient_id,template,template_version,
+        payload,scheduled_for,dedupe_key,rendered_content)
+      SELECT appointment_id,event_id,kind,channel,recipient,patient_id,template,template_version,
+        payload,clock_timestamp(),'reenvio:'||id,rendered_content
+      FROM notifications WHERE id=$1
+      ON CONFLICT(dedupe_key) DO NOTHING`,[n.id]);
+  }
 }
