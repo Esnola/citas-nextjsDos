@@ -127,6 +127,9 @@ dialog.modal{padding:0;border:0;border-radius:1rem;background:var(--panel);color
 .time-picker-empty{padding:0 1rem 1rem;margin:0;font-size:.875rem;color:var(--muted)}
 .toast-region{position:fixed;z-index:70;left:1rem;right:1rem;top:1rem;display:flex;justify-content:center;pointer-events:none}.toast{margin:0;display:flex;align-items:center;gap:.6rem;padding:.75rem 1.25rem;color:#fff;border-radius:var(--radius);box-shadow:0 8px 24px color-mix(in srgb,var(--foreground) 25%,transparent);font-weight:600}
 .toast svg{flex:none}
+.toast,.toast-enter{animation:toast-slide .35s ease-out}.toast.toast-leaving,.toast-leaving{animation:toast-slide .35s ease-in reverse forwards}
+@keyframes toast-slide{from{transform:translateX(100vw);opacity:0}}
+@media (prefers-reduced-motion:reduce){.toast,.toast-enter,.toast-leaving{animation-duration:1ms!important}}
 .toast-inactive{background:#b91c1c}
 .toast-created,.toast-sent{background:#15803d}
 .toast-silent{background:#1d4ed8}

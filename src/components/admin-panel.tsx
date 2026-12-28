@@ -1,6 +1,7 @@
 "use client";
 import { showEmail,showPhone,toE164 } from "@/lib/phone";
 import { cloneElement,isValidElement,useCallback,useEffect,useLayoutEffect,useId,useRef,useState,type FormEvent,type ReactNode,type ReactElement } from "react";
+import { useToastExit } from "@/components/use-toast-exit";
 import { Temporal } from "@js-temporal/polyfill";
 import { BellOff,CalendarCheck,CalendarClock,CalendarX,X,ChevronLeft,ChevronRight,MessageCircle,MessageSquareText,NotebookPen,Phone,UserRound,CalendarDays,Save,TriangleAlert,UserX,type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -63,9 +64,9 @@ function utc(local:string,zone:string){return Temporal.PlainDateTime.from(local)
 function local(iso:string,zone:string){return Temporal.Instant.from(iso).toZonedDateTimeISO(zone).toPlainDateTime().toString({smallestUnit:"minute"});}
 type ToastKind="created"|"sent"|"silent"|"warning"|"inactive";
 const toastIcons:Record<ToastKind,LucideIcon>={created:CalendarCheck,sent:MessageCircle,silent:BellOff,warning:TriangleAlert,inactive:UserX};
-function Toast({kind,text}:{kind:ToastKind;text:string}){
+function Toast({kind,text,leaving}:{kind:ToastKind;text:string;leaving:boolean}){
  const Icon=toastIcons[kind];
- return <p className={"toast toast-"+kind}><Icon aria-hidden="true" size={22}/><span>{text}</span></p>;
+ return <p className={"toast toast-"+kind+(leaving?" toast-leaving":"")}><Icon aria-hidden="true" size={22}/><span>{text}</span></p>;
 }
 function Modal({title,onClose,children,wide=false,medium=false}:{title:string;onClose:()=>void;children:ReactNode;wide?:boolean;medium?:boolean}){
  const ref=useRef<HTMLDialogElement>(null);
@@ -106,7 +107,8 @@ export function AdminPanel({section="agenda"}:{section?:AdminSection}){
  const [newSlot,setNewSlot]=useState<string|null>(null);
  // Al pulsar una tarjeta, el detalle queda a la vista aunque el horario sea largo.
  useEffect(()=>{detailRef.current?.scrollIntoView({behavior:"smooth",block:"start"});},[selected?.id]);
- useEffect(()=>{if(!toast)return;const timer=setTimeout(()=>setToast(null),toast.text.length>80?8000:4000);return()=>clearTimeout(timer);},[toast]);
+ const clearToast=useCallback(()=>setToast(null),[]);
+ const {leaving:toastLeaving}=useToastExit(toast,clearToast);
  const [customTimezone,setCustomTimezone]=useState(false);
  const [patientOrder,setPatientOrder]=useState<number[]>([]);
  const [draggedPatient,setDraggedPatient]=useState<number|null>(null);
@@ -253,7 +255,7 @@ export function AdminPanel({section="agenda"}:{section?:AdminSection}){
  return <div className="admin-workspace">
   <header><p className="eyebrow">RECEPCIÓN</p><div className="admin-title"><h1>{section==="agenda"?"Agenda":"Administración"}</h1>{section==="agenda"&&<><Button onClick={()=>openManual(null)}>Cita manual</Button><p className="muted" role="status">{realtime?"En directo · SSE conectado":"Actualización reducida · consulta cada 15 segundos"}</p></>}</div></header>
   <div role="status" aria-live="polite">{busy?"Guardando…":message}</div><p role="alert" className="form-message">{error}</p>
-  <div className="toast-region" role="status" aria-live="polite">{toast&&<Toast {...toast}/>}</div>
+  <div className="toast-region" role="status" aria-live="polite">{toast&&<Toast key={toast.kind+toast.text} {...toast} leaving={toastLeaving}/>}</div>
   {section==="agenda"&&<section aria-label="Agenda">
    <div className="booking-panel"><div className="field-row agenda-toolbar"><div className="date-stepper"><Button type="button" variant="secondary" aria-label="Día anterior" title="Día anterior" onClick={()=>shiftDate(-1)}><ChevronLeft aria-hidden="true" size={20}/></Button><Field label="Fecha"><input type="date" value={date} onChange={e=>setDate(e.target.value)}/></Field><Button type="button" variant="secondary" aria-label="Día siguiente" title="Día siguiente" onClick={()=>shiftDate(1)}><ChevronRight aria-hidden="true" size={20}/></Button></div><Field label="Vista"><select value={view} onChange={e=>setView(e.target.value)}><option value="day">Día</option><option value="week">Semana desde la fecha</option></select></Field><dl className="agenda-stats"><div><dt>Hoy</dt><dd>{todayCount??"–"}</dd></div><div><dt>{view==="week"?"Semana elegida":"Día elegido"}</dt><dd>{viewCount}</dd></div><div><dt>Pendientes este mes</dt><dd>{futureCount??"–"}</dd></div></dl></div></div>
    {agenda.truncated&&<p role="alert">El rango supera el límite operativo. Filtra por día; esta vista no está completa.</p>}

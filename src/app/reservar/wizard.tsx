@@ -4,7 +4,7 @@ import { useEffect,useRef,useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft,ArrowRight,CalendarCheck,Check,X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { rememberChange } from "@/app/mis-citas/changed";
+import { rememberChange,rememberNew } from "@/app/mis-citas/changed";
 import { AppointmentCalendar,newSlotLabel,type CalendarSlot } from "@/components/appointment-calendar";
 type Profile={name:string|null;email:string;phoneE164:string|null;timezone:string};
 async function request(url:string,method="GET",data?:unknown,key?:string){
@@ -49,7 +49,7 @@ export default function BookingWizard({enabled,channels,rescheduleId,clinicTimez
     if(!rescheduleId)await request("/api/v1/me/profile","PATCH",{name:String(data.get("name")),phoneE164:String(data.get("phone")),timezone:tz,notificationPreferences:channels.map(channel=>({channel,enabled:true})),privacyAcknowledgement:"booking-v1"});
     attemptKey.current??=crypto.randomUUID();
     const v=await request(rescheduleId?`/api/v1/appointments/${rescheduleId}/reschedule`:"/api/v1/appointments","POST",rescheduleId?{startsAt:selected.startUtc,tz}:{startsAt:selected.startUtc,tz,notes:String(data.get("notes")??""),channels,isFirstVisit:data.has("first"),insuranceProvider:String(data.get("insurance")??"")},attemptKey.current);
-    try{sessionStorage.removeItem("bookingSelection");}catch{}if(rescheduleId){rememberChange(selected.startUtc,tz);router.push("/mis-citas");}else router.push(`/reservar/confirmacion/${v.appointment.id}`);
+    try{sessionStorage.removeItem("bookingSelection");}catch{}if(rescheduleId){rememberChange(selected.startUtc,tz);router.push("/mis-citas");}else{rememberNew(selected.startUtc,tz);onCancel?.();router.push("/mis-citas");router.refresh();}
    }catch(err){
     setMessage((err as Error).message);
     if((err as {code?:string}).code==="SLOT_TAKEN"){setSelected(null);setStep(1);setCalendarRevision(n=>n+1);attemptKey.current=null;}

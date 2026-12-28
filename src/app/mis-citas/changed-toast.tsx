@@ -1,21 +1,32 @@
 "use client";
 import { CalendarCheck } from "lucide-react";
-import { useEffect,useState } from "react";
+import { useCallback,useEffect,useState } from "react";
+import { useToastExit } from "@/components/use-toast-exit";
+import { noticeEvent } from "./changed";
+
+type Notice={title:string;when:string};
 
 export function ChangedToast({text}:{text?:string}){
- const [when,setWhen]=useState("");
+ const [notice,setNotice]=useState<Notice|null>(null);
  useEffect(()=>{
-  const stored=text??sessionStorage.getItem("citaCambiada");
-  if(!stored)return;
-  const show=setTimeout(()=>{sessionStorage.removeItem("citaCambiada");setWhen(stored);},0);
-  return ()=>clearTimeout(show);
+  let timer:ReturnType<typeof setTimeout>;
+  const read=()=>{
+   clearTimeout(timer);
+   timer=setTimeout(()=>{
+    if(text){setNotice({title:"Cita cambiada",when:text});return;}
+    for(const [key,title] of [["citaCreada","Cita confirmada"],["citaCambiada","Cita cambiada"]]){
+     const when=sessionStorage.getItem(key);
+     if(when){sessionStorage.removeItem(key);setNotice({title,when});return;}
+    }
+   },0);
+  };
+  read();
+  window.addEventListener(noticeEvent,read);
+  return ()=>{clearTimeout(timer);window.removeEventListener(noticeEvent,read);};
  },[text]);
- useEffect(()=>{
-  if(!when)return;
-  const hide=setTimeout(()=>setWhen(""),10000);
-  return ()=>clearTimeout(hide);
- },[when]);
+ const clear=useCallback(()=>setNotice(null),[]);
+ const {leaving}=useToastExit(notice,clear);
  return <div role="status" aria-live="polite" className="toast-region">
-  {when&&<p className="toast toast-created text-lg"><CalendarCheck size={32} aria-hidden="true"/><span><strong className="block">Cita cambiada</strong>{when}</span></p>}
+  {notice&&<p className={"toast toast-created text-lg"+(leaving?" toast-leaving":"")}><CalendarCheck size={32} aria-hidden="true"/><span><strong className="block">{notice.title}</strong>{notice.when}</span></p>}
  </div>;
 }
