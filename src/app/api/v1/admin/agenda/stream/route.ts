@@ -4,6 +4,12 @@ import * as api from "@/server/services/api";
 import { subscribe,healthy } from "@/server/services/realtime";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
+// Al apagarse, Next espera a las peticiones abiertas y estos avisos duran 60 s: sin cerrarlos, systemd mata el proceso a los 20 s y lo marca como fallido.
+const shared=globalThis as typeof globalThis&{agendaStreams?:Set<()=>void>};
+function openStreams(){
+ if(!shared.agendaStreams){const streams=new Set<()=>void>();shared.agendaStreams=streams;process.once("SIGTERM",()=>{for(const close of [...streams])close();});}
+ return shared.agendaStreams;
+}
 export async function GET(req:Request){
  return api.handle(async()=>{
   const actor=await api.identity("admin");if(actor instanceof Response)return actor;
@@ -21,10 +27,11 @@ export async function GET(req:Request){
   const body=new ReadableStream<Uint8Array>({
    async start(controller){
     let closed=false,unsubscribe:(()=>void)|undefined;const timers:{heartbeat?:ReturnType<typeof setInterval>;deadline?:ReturnType<typeof setTimeout>}={};
-    stop=()=>{if(closed)return;closed=true;clearInterval(timers.heartbeat);clearTimeout(timers.deadline);unsubscribe?.();req.signal.removeEventListener("abort",stop);void pool.query("DELETE FROM agenda_stream_leases WHERE id=$1",[lease]).catch(()=>{});try{controller.close();}catch{}};
+    stop=()=>{if(closed)return;closed=true;openStreams().delete(stop);clearInterval(timers.heartbeat);clearTimeout(timers.deadline);unsubscribe?.();req.signal.removeEventListener("abort",stop);void pool.query("DELETE FROM agenda_stream_leases WHERE id=$1",[lease]).catch(()=>{});try{controller.close();}catch{}};
     const send=()=>{if(!closed)controller.enqueue(encoder.encode("event: agenda-invalidated\ndata: {}\n\n"));};
     try{unsubscribe=await subscribe(send);if(closed){unsubscribe();return;}send();}
     catch{stop();return;}
+    openStreams().add(stop);
     req.signal.addEventListener("abort",stop,{once:true});
     if(req.signal.aborted){stop();return;}
     timers.heartbeat=setInterval(()=>{void (async()=>{const current=await api.identity("admin");if(current instanceof Response||current.id!==actor.id||!healthy()){stop();return;}if(!closed)controller.enqueue(encoder.encode(": heartbeat\n\n"));})().catch(stop);},25000);
