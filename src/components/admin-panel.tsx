@@ -11,7 +11,7 @@ import { WorkingHoursEditor } from "@/components/working-hours-editor";
 
 type Resource={id:string;name:string;active:boolean;version:number};
 type Appointment={id:string;patientId:number;patientName:string;email:string;phoneE164:string;resourceId:string;resourceName:string;startsAt:string;endsAt:string;status:string;version:number;patientNotes:string|null;adminNotes:string|null;patientConfirmedAt:string|null;rescheduleRequestedAt:string|null};
-type Block={id:string;resourceId:string;startsAt:string;endsAt:string;reason:string|null};
+type Block={id:string;resourceId:string;startsAt:string;endsAt:string;reason:string|null;everyYear?:boolean};
 type Patient={id:number;name:string;email:string;phoneE164:string;timezone:string;active:boolean;version:number};
 type Settings={version:number;clinicName:string;clinicAddress:string;timezone:string;durationMinutes:number;minNoticeMinutes:number;maxHorizonDays:number;reminderHours:number;reminderDays:number[];emailEnabled:boolean;whatsappEnabled:boolean;bookingEnabled:boolean;calendarMirrorEnabled:boolean;googleCalendarId:string};
 type Agenda={timezone:string;appointments:Appointment[];blocks:Block[];hours:{resourceId:string;startsAt:string;endsAt:string}[];truncated:boolean};
@@ -343,7 +343,7 @@ export function AdminPanel({section="agenda"}:{section?:AdminSection}){
    </form></section>}
   {section==="holidays"&&<section className="booking-panel"><h2>Festivos marcados</h2>
    {!holidayGroups.length&&<p className="muted">No hay festivos próximos.</p>}
-      <div className="holiday-grid">{holidayGroups.map(([key,blocks])=><article key={key} className="notice"><strong>{holidayDates(blocks[0])}</strong>{blocks[0].reason&&<p>{blocks[0].reason}</p>}<Button variant="secondary" disabled={busy} onClick={()=>void run(async()=>{for(const b of blocks)await request("time-off/"+b.id,"DELETE");await Promise.all([refresh(),loadHolidays()]);})}>Quitar</Button></article>)}</div>
+      <div className="holiday-grid">{holidayGroups.map(([key,blocks])=><article key={key} className="notice"><strong>{holidayDates(blocks[0])}</strong>{blocks[0].reason&&<p>{blocks[0].reason}</p>}<label className="check"><input type="checkbox" checked={blocks.some(b=>b.everyYear)} disabled={busy} onChange={e=>{const everyYear=e.target.checked;void run(async()=>{await request("time-off/"+blocks[0].id,"PUT",{everyYear});await Promise.all([refresh(),loadHolidays()]);});}}/>Todos los años</label><Button variant="secondary" disabled={busy} onClick={()=>void run(async()=>{for(const b of blocks)await request("time-off/"+b.id,"DELETE");await Promise.all([refresh(),loadHolidays()]);})}>Quitar</Button></article>)}</div>
   </section>}
   {section==="patients"&&<section><h2>Pacientes</h2><div className="booking-panel patient-toolbar">
    <div className="patient-search"><label htmlFor="patient-search">Buscar paciente</label><div className="patient-search-input"><input id="patient-search" value={patientQ} onChange={e=>setPatientQ(e.target.value)} placeholder="Nombre, correo o teléfono" maxLength={100}/>{patientQ&&<button type="button" aria-label="Limpiar filtro de pacientes" onClick={()=>setPatientQ("")}>×</button>}</div></div>

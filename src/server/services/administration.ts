@@ -1,5 +1,5 @@
 import "server-only";
-import { createHash,createHmac,timingSafeEqual } from "node:crypto";
+import { createHash,createHmac,randomUUID,timingSafeEqual } from "node:crypto";
 import type { Pool,PoolClient } from "pg";
 import { z } from "zod";
 import { parsePhoneNumberFromString } from "libphonenumber-js/max";
@@ -107,8 +107,36 @@ export async function saveWorkingHours(pool:Pool,actor:Actor,input:unknown,heade
  });
 }
 export async function timeOff(pool:Pool,actor:Actor,input:unknown){admin(actor);const v=range.parse(input);return {items:(await pool.query('SELECT id,resource_id AS "resourceId",starts_at AS "startsAt",ends_at AS "endsAt",reason FROM time_off WHERE starts_at<$2 AND ends_at>$1 AND ($3::uuid IS NULL OR resource_id=$3) ORDER BY starts_at,id LIMIT 2001',[v.from,v.to,v.resourceId??null])).rows};}
-export async function upcomingTimeOff(pool:Pool,actor:Actor){admin(actor);return {items:(await pool.query('SELECT id,resource_id AS "resourceId",starts_at AS "startsAt",ends_at AS "endsAt",reason FROM time_off WHERE ends_at>clock_timestamp() ORDER BY starts_at,id LIMIT 500')).rows};}
-export async function removeTimeOff(pool:Pool,actor:Actor,id:string){admin(actor);uuid.parse(id);return transaction(pool,async c=>{await c.query("DELETE FROM time_off WHERE id=$1",[id]);await repo.audit(c,actor.id,"time_off.removed",id,"time_off");});}
+export async function upcomingTimeOff(pool:Pool,actor:Actor){admin(actor);return {items:(await pool.query(`SELECT * FROM (SELECT DISTINCT ON (COALESCE(series_id,id),resource_id) id,resource_id AS "resourceId",starts_at AS "startsAt",ends_at AS "endsAt",reason,series_id IS NOT NULL AS "everyYear"
+ FROM time_off WHERE ends_at>clock_timestamp() ORDER BY COALESCE(series_id,id),resource_id,starts_at) t ORDER BY "startsAt",id LIMIT 500`)).rows};}
+export async function removeTimeOff(pool:Pool,actor:Actor,id:string){admin(actor);uuid.parse(id);return transaction(pool,async c=>{await c.query("DELETE FROM time_off t USING time_off b WHERE b.id=$1 AND (t.id=b.id OR (t.series_id=b.series_id AND t.starts_at>=b.starts_at))",[id]);await repo.audit(c,actor.id,"time_off.removed",id,"time_off");});}
+// "Todos los años" se guarda como una fila por año, para que agenda y reservas no necesiten saber de repeticiones.
+const yearlyCopies=20;
+export async function repeatTimeOff(pool:Pool,actor:Actor,id:string,input:unknown){
+ admin(actor);uuid.parse(id);const v=z.strictObject({everyYear:z.boolean()}).parse(input);
+ return transaction(pool,async c=>{
+  // El mismo festivo tiene una fila por sillón con iguales fechas y motivo.
+  const group=(await c.query("SELECT t.id,t.series_id FROM time_off t JOIN time_off b ON t.starts_at=b.starts_at AND t.ends_at=b.ends_at AND t.reason IS NOT DISTINCT FROM b.reason WHERE b.id=$1",[id])).rows;
+  if(!group.length)fail("NOT_FOUND",404);
+  const ids=group.map(r=>r.id),series=group.find(r=>r.series_id)?.series_id??randomUUID();
+  if(v.everyYear){
+   await c.query("UPDATE time_off SET series_id=$2 WHERE id=ANY($1::uuid[])",[ids,series]);
+   const copies=`WITH z AS (SELECT timezone AS tz FROM app_settings WHERE id=1), copies AS (
+    SELECT t.resource_id,((t.starts_at AT TIME ZONE z.tz)+make_interval(years=>n)) AT TIME ZONE z.tz AS s,((t.ends_at AT TIME ZONE z.tz)+make_interval(years=>n)) AT TIME ZONE z.tz AS e,t.reason,t.created_by
+    FROM time_off t CROSS JOIN z CROSS JOIN generate_series(1,${yearlyCopies}) n WHERE t.id=ANY($1::uuid[]))`;
+   if((await c.query(`${copies} SELECT 1 FROM copies x JOIN appointments a ON a.resource_id=x.resource_id AND a.status='confirmed' AND a.starts_at<x.e AND a.ends_at>x.s LIMIT 1`,[ids])).rowCount)fail("APPOINTMENTS_CONFLICT");
+   await c.query(`${copies} UPDATE time_off t SET series_id=$2 FROM copies x WHERE t.resource_id=x.resource_id AND t.starts_at=x.s AND t.ends_at=x.e`,[ids,series]);
+   // Los años que ya tienen algo marcado en esas fechas se dejan como están.
+   await c.query(`${copies} INSERT INTO time_off(resource_id,starts_at,ends_at,reason,created_by,series_id)
+    SELECT x.resource_id,x.s,x.e,x.reason,x.created_by,$2::uuid FROM copies x WHERE NOT EXISTS(SELECT 1 FROM time_off t WHERE t.resource_id=x.resource_id AND t.starts_at<x.e AND t.ends_at>x.s)`,[ids,series]);
+  }else{
+   await c.query("DELETE FROM time_off t USING time_off b WHERE b.id=ANY($1::uuid[]) AND t.series_id=b.series_id AND t.resource_id=b.resource_id AND t.starts_at>b.starts_at",[ids]);
+   await c.query("UPDATE time_off SET series_id=NULL WHERE series_id=$1",[series]);
+  }
+  await repo.audit(c,actor.id,v.everyYear?"time_off.yearly":"time_off.once",id,"time_off");
+  return {everyYear:v.everyYear};
+ });
+}
 
 function sign(v:string,secret:string){return createHmac("sha256",secret).update(v).digest("base64url");}
 function cursor(raw:string|undefined,filter:string,secret:string){

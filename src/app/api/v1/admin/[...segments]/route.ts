@@ -38,6 +38,7 @@ async function route(req:Request,ctx:Context){
    if(method==="POST")return api.json(await blockTime(pool,actor,input,api.key(req)),201);
   }
   if(s[0]==="time-off"&&s.length===2&&method==="DELETE"){await admin.removeTimeOff(pool,actor,s[1]);return new Response(null,{status:204});}
+  if(s[0]==="time-off"&&s.length===2&&method==="PUT")return api.json(await admin.repeatTimeOff(pool,actor,s[1],input));
   if(path==="patients"){
    if(method==="GET")return api.json(await admin.patients(pool,actor,q,secret));
    if(method==="POST")return api.json(await admin.savePatient(pool,actor,input),201);
