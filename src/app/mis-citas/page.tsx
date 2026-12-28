@@ -23,8 +23,8 @@ export default async function Appointments({searchParams}:{searchParams:Promise<
         <section>
             <CancelToast />
             <ChangedToast />
-            <div className="flex flex-wrap items-center gap-3">
-                <div className="flex flex-col items-center gap-3">
+            <div className="flex flex-wrap items-center justify-between">
+                <div className="flex flex-col items-center">
                 <h1 className="patient-name">{name || "Mis citas"}</h1>
                 <p className="intro">Aquí se muestran tus citas.</p>
                 </div>
