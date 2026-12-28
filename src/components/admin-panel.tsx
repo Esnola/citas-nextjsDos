@@ -341,7 +341,7 @@ export function AdminPanel({section="agenda"}:{section?:AdminSection}){
    </div>
   </Modal>}
   {section==="holidays"&&<section className="booking-panel"><h2>Añadir no laboral</h2><form onSubmit={submit(async d=>{const everyYear=d.has("everyYear"),created=await request("time-off","POST",{resourceIds:resources.map(r=>r.id),startsAt:dayStart(text(d,"startsAt"),zone),endsAt:dayStart(Temporal.PlainDate.from(text(d,"endsAt")||text(d,"startsAt")).add({days:1}).toString(),zone),reason:text(d,"reason")});try{if(everyYear)await request("time-off/"+created.items[0],"PUT",{everyYear});}finally{await Promise.all([refresh(),loadHolidays()]);}})}>
-    <div className="field-row holiday-dates"><Field label="Inicio"><input name="startsAt" type="date" required/></Field><Field label="Fin (opcional)"><input name="endsAt" type="date"/></Field><label className="check"><input type="checkbox" name="everyYear"/>Todos los años</label></div><Field label="Motivo interno"><input name="reason" maxLength={500}/></Field><Button disabled={busy}>Añadir no laboral</Button>
+    <div className="field-row holiday-dates"><Field label="Inicio"><input name="startsAt" type="date" required/></Field><Field label="Fin (opcional)"><input name="endsAt" type="date"/></Field><label className="check"><input type="checkbox" name="everyYear"/>Todos los años</label></div><Field label="Motivo interno"><input name="reason" maxLength={500}/></Field><Button disabled={busy}>Guardar</Button>
    </form></section>}
   {section==="holidays"&&<section className="booking-panel"><h2>No laborales marcados</h2>
    {!holidayGroups.length&&<p className="muted">No hay no laborales próximos.</p>}
