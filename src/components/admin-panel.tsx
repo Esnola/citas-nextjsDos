@@ -2,6 +2,7 @@
 import { showEmail,showPhone,toE164 } from "@/lib/phone";
 import { cloneElement,isValidElement,useCallback,useEffect,useLayoutEffect,useId,useRef,useState,type FormEvent,type ReactNode,type ReactElement } from "react";
 import { useToastExit } from "@/components/use-toast-exit";
+import Link from "next/link";
 import { Temporal } from "@js-temporal/polyfill";
 import { BellOff,CalendarCheck,CalendarClock,CalendarX,X,ChevronLeft,ChevronRight,MessageCircle,MessageSquareText,NotebookPen,Phone,UserRound,CalendarDays,Save,TriangleAlert,UserX,type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -85,7 +86,7 @@ function Modal({title,onClose,children,wide=false,medium=false}:{title:string;on
  return <dialog ref={ref} className={wide?"modal modal-wide":medium?"modal modal-medium":"modal"} aria-label={title} onClose={onClose} onCancel={e=>{e.preventDefault();onClose();}} onClick={e=>{if(e.target===ref.current)onClose();}}><div className="modal-body">{children}</div></dialog>;
 }
 export type AdminSection="agenda"|"patients"|"holidays"|"settings";
-export function AdminPanel({section="agenda"}:{section?:AdminSection}){
+export function AdminPanel({section="agenda",initialDate}:{section?:AdminSection;initialDate?:string}){
  const [manualOpen,setManualOpen]=useState(false),[manualPrefill,setManualPrefill]=useState<Patient|null>(null),[resources,setResources]=useState<Resource[]>([]),[agenda,setAgenda]=useState<Agenda>(emptyAgenda),[settings,setSettings]=useState<Settings|null>(null);
  const [date,setDate]=useState(()=>Temporal.Now.plainDateISO("Europe/Madrid").toString()),[view,setView]=useState("day");
  const [message,setMessage]=useState(""),[error,setError]=useState(""),[busy,setBusy]=useState(false),[realtime,setRealtime]=useState(false),[selected,setSelected]=useState<Appointment|null>(null);
@@ -124,8 +125,10 @@ export function AdminPanel({section="agenda"}:{section?:AdminSection}){
     if(typeof saved.patientQ==="string")setPatientQ(saved.patientQ);
    }
   }catch{/* Sin almacenamiento no se recuerda. */}
+  // Enlace a un día concreto (/admin?fecha=AAAA-MM-DD): manda sobre lo recordado.
+  if(initialDate){setDate(initialDate);setView("day");window.history.replaceState(window.history.state,"",window.location.pathname);}
   setRestored(true);
- },[]);
+ },[initialDate]);
  useEffect(()=>{
   if(!restored)return;
   try{sessionStorage.setItem("citas.admin.view",JSON.stringify({date,view,patientQ}));}catch{/* idem */}
@@ -209,7 +212,9 @@ export function AdminPanel({section="agenda"}:{section?:AdminSection}){
  },[section,loadPatients]);
  async function openPatient(id:number,cursor?:string){const r=await request(`patients/${id}`+(cursor?"?cursor="+encodeURIComponent(cursor):""));setPatient(r.profile);setPatientPending(r.pendingAppointments??0);setPatientChannels(r.channels??noChannels);setHistory(r.items);setHistoryCursor(r.nextCursor);}
  const [upcoming,setUpcoming]=useState<{patient:Patient;items:Appointment[];cursor:string|null}|null>(null);
- async function openUpcoming(p:Patient,cursor?:string){const r=await request(`patients/${p.id}?upcoming=1`+(cursor?"&cursor="+encodeURIComponent(cursor):""));setUpcoming(previous=>({patient:p,items:cursor&&previous?[...previous.items,...r.items]:r.items,cursor:r.nextCursor}));setMessage(" ");}
+ // Abrir un modal solo lee: sin «Guardando…» ni mensaje de «Guardado».
+ const quiet=async(fn:()=>Promise<void>)=>{setError("");setMessage("");try{await fn();}catch(e){setError(e instanceof Error?e.message:"No se puede completar la operación.");}};
+ async function openUpcoming(p:Patient,cursor?:string){const r=await request(`patients/${p.id}?upcoming=1`+(cursor?"&cursor="+encodeURIComponent(cursor):""));setUpcoming(previous=>({patient:p,items:cursor&&previous?[...previous.items,...r.items]:r.items,cursor:r.nextCursor}));}
  // La cita se mueve siempre; `notify` solo decide si se avisa al paciente.
  const applyMove=(notify:boolean)=>{
   if(!move)return;
@@ -362,12 +367,12 @@ export function AdminPanel({section="agenda"}:{section?:AdminSection}){
     onDragOver={e=>{if(draggedPatient!==null&&!patientLoading){e.preventDefault();e.dataTransfer.dropEffect="move";}}}
     onDrop={e=>{e.preventDefault();if(draggedPatient!==null)movePatient(draggedPatient,p.id);setDraggedPatient(null);}}>
     <strong>{p.name}</strong><p>{showPhone(p.phoneE164)} · {p.active?"activo":"inactivo"}</p>
-    <div className="patient-card-actions"><Button variant="secondary" aria-label={`Editar paciente ${p.name}`} onClick={()=>void run(async()=>{await openPatient(p.id);setPatientOpen(true);setMessage(" ");})}>Editar</Button><Button variant="secondary" aria-label={`Nueva cita para ${p.name}`} onClick={()=>openManual(p)}>Nueva cita</Button><Button variant="secondary" aria-haspopup="dialog" aria-label={`Ver citas de ${p.name}`} onClick={()=>void run(()=>openUpcoming(p))}>Ver citas</Button></div>
+    <div className="patient-card-actions"><Button variant="secondary" aria-label={`Editar paciente ${p.name}`} onClick={()=>void quiet(async()=>{await openPatient(p.id);setPatientOpen(true);})}>Editar</Button><Button variant="secondary" aria-label={`Nueva cita para ${p.name}`} onClick={()=>openManual(p)}>Nueva cita</Button><Button variant="secondary" aria-haspopup="dialog" aria-label={`Ver citas de ${p.name}`} onClick={()=>void quiet(()=>openUpcoming(p))}>Ver citas</Button></div>
    </li>)}</ul>{!patientLoading&&!patients.length&&<p>No se han encontrado pacientes.</p>}{patientCursor&&<Button disabled={busy||patientLoading} onClick={()=>void run(()=>loadPatients(patientCursor))}>Siguiente página de pacientes</Button>}
    {upcoming&&<Modal title={`Citas de ${upcoming.patient.name}`} onClose={()=>setUpcoming(null)}>
     <div className="booking-panel"><h2>Citas de {upcoming.patient.name}</h2>
-     {upcoming.items.length?<ul className="upcoming-list">{upcoming.items.map(a=><li key={a.id}><CalendarCheck aria-hidden="true" size={20}/><span>{fmt(a.startsAt)}</span></li>)}</ul>:<p className="upcoming-empty">No tiene citas futuras.</p>}
-     <div className="actions">{upcoming.cursor&&<Button type="button" variant="secondary" disabled={busy} onClick={()=>void run(()=>openUpcoming(upcoming.patient,upcoming.cursor!))}>Ver más</Button>}<Button type="button" variant="secondary" onClick={()=>setUpcoming(null)}>Cerrar</Button></div>
+     {upcoming.items.length?<ul className="upcoming-list">{upcoming.items.map(a=><li key={a.id}><Link href={`/admin?fecha=${local(a.startsAt,zone).slice(0,10)}`}><CalendarCheck aria-hidden="true" size={20}/><span>{fmt(a.startsAt)}</span><ChevronRight aria-hidden="true" size={18}/></Link></li>)}</ul>:<p className="upcoming-empty">No tiene citas futuras.</p>}
+     <div className="actions">{upcoming.cursor&&<Button type="button" variant="secondary" disabled={busy} onClick={()=>void quiet(()=>openUpcoming(upcoming.patient,upcoming.cursor!))}>Ver más</Button>}<Button type="button" variant="secondary" onClick={()=>setUpcoming(null)}>Cerrar</Button></div>
     </div>
    </Modal>}
    {patientOpen&&<Modal title={patient?"Editar paciente":"Alta de paciente"} onClose={()=>{setPatientOpen(false);setError("");}}>

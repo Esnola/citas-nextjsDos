@@ -111,7 +111,9 @@ body:has(.admin-shell) > a:focus-visible { position: fixed; top: .5rem; left: .5
 .admin-shell .patient-card-actions button { min-height: 44px; padding: .5rem .65rem; font-size: .75rem; }
 .admin-shell .patient-search-input button { color: #cbd5e1; }
 .admin-shell .upcoming-list { display: grid; gap: .75rem; margin: 1rem 0; padding: 0; list-style: none; }
-.admin-shell .upcoming-list li { display: flex; align-items: center; gap: .75rem; padding: .75rem 1rem; border: 1px solid var(--admin-border); border-radius: 1rem; }
+.admin-shell .upcoming-list a { display: flex; align-items: center; gap: .75rem; min-height: 48px; padding: .75rem 1rem; border: 1px solid var(--admin-border); border-radius: 1rem; color: inherit; transition: border-color .15s, background .15s; }
+.admin-shell .upcoming-list a:is(:hover, :focus-visible) { border-color: #6ee7b7; background: var(--admin-surface); }
+.admin-shell .upcoming-list span { flex: 1; }
 .admin-shell .upcoming-list svg { flex-shrink: 0; color: #6ee7b7; }
 .admin-shell .upcoming-empty { margin: 1rem 0; color: var(--muted); }
 .admin-shell .upcoming-list ~ .actions, .admin-shell .upcoming-empty ~ .actions { justify-content: center; }
