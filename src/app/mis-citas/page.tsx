@@ -1,5 +1,7 @@
 import { CalendarCog } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
+import logo from "../../../logo.png";
 import { db } from "@/server/db";
 import { env } from "@/server/env";
 import { requirePatient } from "@/server/identity/guards";
@@ -23,18 +25,21 @@ export default async function Appointments({searchParams}:{searchParams:Promise<
         <section>
             <CancelToast />
             <ChangedToast />
-            <div className="flex flex-wrap items-center justify-between">
-                <div className="flex flex-col items-center">
-                <h1 className="text-primary !m-0 !mt-6">{name || "Mis citas"}</h1>
-                <p className="text-primary text-sm">Aquí se muestran tus citas.</p>
+            <div className="my-header">
+                <div>
+                    <h1 className="patient-name !m-0 !mt-6">{name || "Mis citas"}</h1>
+                    <p className="text-primary text-sm">Aquí se muestran tus citas.</p>
                 </div>
-                <NewAppointment
-                    enabled={ready.enabled}
-                    channels={ready.channels}
-                    clinicTimezone={ready.clinicTimezone}
-                    defaultOpen={query.nueva === "1"}
-                />
-                {past.length > 0 && <PastAppointments items={past} />}
+                <Image src={logo} alt="Eugenia González, clínica dental" priority unoptimized className="my-header-logo" />
+                <div className="my-header-actions">
+                    <NewAppointment
+                        enabled={ready.enabled}
+                        channels={ready.channels}
+                        clinicTimezone={ready.clinicTimezone}
+                        defaultOpen={query.nueva === "1"}
+                    />
+                    {past.length > 0 && <PastAppointments items={past} />}
+                </div>
             </div>
             {data.items.length ? (
                 <div className="appointment-list">
