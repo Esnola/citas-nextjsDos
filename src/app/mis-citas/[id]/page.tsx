@@ -20,11 +20,12 @@ export default async function AppointmentPage({params,searchParams}:{params:Prom
  const when=cardDate(new Date(a.startsAt),a.patientTimezone),ready=await publicReadiness(db());
  const title=a.status==="cancelled"?"Cita cancelada":(await searchParams).confirmada?"Cita confirmada":null;
  const back=<Button asChild variant="secondary"><Link href="/mis-citas" className="text-foreground! no-underline!"><ArrowLeft size={16} aria-hidden="true"/>Volver</Link></Button>;
+ const canMove=a.canReschedule&&ready.enabled;
  const cancel=a.canCancel?<CancelButton id={a.id} when={`${when.day} - ${when.time}, ${when.date}`}/>:null;
  return <section className="detail">{title&&<h1>{title}</h1>}
  <p className="appointment-when">{a.status!=="cancelled"&&<span>Cita Reservada para:</span>}{when.time} - {when.day} - {when.date.replace(/^(\d+) de (\p{L})(\p{L}*)/u,(_,d,first,rest)=>`${d} - ${first.toUpperCase()}${rest}`)}</p>
- {a.canReschedule&&ready.enabled?<Reschedule key={a.id} id={a.id} startsAt={a.startsAt} timezone={ready.clinicTimezone} back={back} cancel={cancel}/>:<div className="actions">{back}{cancel}</div>}
+ {canMove?<Reschedule key={a.id} id={a.id} initialNotes={a.patientNotes??""} startsAt={a.startsAt} timezone={ready.clinicTimezone} back={back} cancel={cancel}/>:<div className="actions">{back}{cancel}</div>}
  {a.rescheduledTo&&<Link href={`/mis-citas/${a.rescheduledTo}`}>Ver la nueva cita</Link>}
- {a.status==="confirmed"&&new Date(a.startsAt)>new Date()?<Notes key={"notas-"+a.id} id={a.id} initial={a.patientNotes??""}/>:a.patientNotes&&<section><h2>Indicaciones para la clínica</h2><p className="whitespace-pre-wrap">{a.patientNotes}</p></section>}
+ {canMove?null:a.status==="confirmed"&&new Date(a.startsAt)>new Date()?<Notes key={"notas-"+a.id} id={a.id} initial={a.patientNotes??""}/>:a.patientNotes&&<section><h2 className="font-bold">Indicaciones personales</h2><p className="whitespace-pre-wrap">{a.patientNotes}</p></section>}
  </section>;
 }
