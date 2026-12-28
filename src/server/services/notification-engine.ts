@@ -10,6 +10,7 @@ import { renderedContentSchema } from "@/lib/message-templates";
 import { conversationSendEligible } from "./conversations";
 import { rescheduleUrl } from "./notifications";
 import { isCurrentClinicRecipient } from "./clinic-recipients";
+import { prepareNewRecipient } from "./first-message";
 import { backoff,classify,correlation,resultInput,variablesSchema } from "./notification-policy";
 import { sendWawp,wawpConfigured,wawpRequest,type WawpConfig } from "../integrations/wawp";
 
@@ -300,6 +301,7 @@ export async function dispatch(pool:Pool,config:TransportConfig,fetcher:typeof f
     const hash=(v:unknown)=>createHash("sha256").update(JSON.stringify(v)).digest("hex");
     const decision=await authorize(pool,n.id,permit,hash(permit),config,"wawp-direct");
     if(decision.decision==="send"){
+     await prepareNewRecipient(pool,recipient,config.wawp,fetcher);
      const outcome=await sendWawp(request,recipient,fetcher);
      const value={...permit,eventId:`${n.current_attempt_id}:result`,provider:"wawp",...outcome,templateVersion:request.templateVersion};
      await result(pool,n.id,value,hash(value),"wawp-direct");

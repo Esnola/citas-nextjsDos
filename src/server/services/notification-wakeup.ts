@@ -3,6 +3,7 @@ import { after } from "next/server";
 import { db } from "../db";
 import { transportConfig } from "./notification-http";
 import { dispatch,sweep } from "./notification-engine";
+import { resendUndeliveredFirst } from "./first-message";
 export function wakeDispatcher(){
  const config=transportConfig();
  if(!config.enabled&&!config.testPhoneAllowlist.length)return;
@@ -18,6 +19,7 @@ export function startDispatchLoop(){
  setInterval(async()=>{
   if(running)return;running=true;
   try{
+   await resendUndeliveredFirst(db());
    const due=await db().query(`SELECT 1 FROM notifications WHERE channel='whatsapp' AND (
     (status IN ('pending','failed') AND terminal_at IS NULL AND attempts<max_attempts AND scheduled_for<=clock_timestamp()
      AND (next_attempt_at IS NULL OR next_attempt_at<=clock_timestamp()))
