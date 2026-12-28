@@ -23,10 +23,15 @@ export default async function Appointments({searchParams}:{searchParams:Promise<
         <section>
             <CancelToast />
             <ChangedToast />
-            <h1 className="patient-name">{name || "Mis citas"}</h1>
-            <p className="intro">Aquí se muestran tus citas.</p>
             <div className="flex flex-wrap items-center gap-3">
-       
+                <h1 className="patient-name">{name || "Mis citas"}</h1>
+                <p className="intro">Aquí se muestran tus citas.</p>
+                <NewAppointment
+                    enabled={ready.enabled}
+                    channels={ready.channels}
+                    clinicTimezone={ready.clinicTimezone}
+                    defaultOpen={query.nueva === "1"}
+                />
                 {past.length > 0 && <PastAppointments items={past} />}
             </div>
             {data.items.length ? (
