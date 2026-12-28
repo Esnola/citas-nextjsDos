@@ -26,7 +26,7 @@ export default async function Appointments({searchParams}:{searchParams:Promise<
             <div className="flex flex-wrap items-center justify-between">
                 <div className="flex flex-col items-center">
                 <h1 className="patient-name">{name || "Mis citas"}</h1>
-                <p className="intro">Aquí se muestran tus citas.</p>
+                <p className="text-primary text-sm">Aquí se muestran tus citas.</p>
                 </div>
                 <NewAppointment
                     enabled={ready.enabled}
