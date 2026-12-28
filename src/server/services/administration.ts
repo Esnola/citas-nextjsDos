@@ -156,12 +156,12 @@ export async function patients(pool:Pool,actor:Actor,input:unknown,secret:string
  return page(rows,v.limit,filter,secret,r=>({value:String(r.id),id:String(r.id)}));
 }
 export async function patientDetail(pool:Pool,actor:Actor,id:number,input:unknown,secret:string){
- admin(actor);z.number().int().positive().parse(id);const v=z.strictObject({limit:paging.limit,cursor:paging.cursor}).parse(input);
+ admin(actor);z.number().int().positive().parse(id);const v=z.strictObject({limit:paging.limit,cursor:paging.cursor,upcoming:z.literal("1").optional()}).parse(input);
  const c=await pool.connect();try{
   const profile=(await c.query('SELECT id,name,email,phone_e164 AS "phoneE164",timezone,active,profile_version AS version FROM users WHERE id=$1 AND role=\'patient\' AND email NOT LIKE \'%@eliminado.invalid\'',[id])).rows[0];if(!profile)fail("NOT_FOUND",404);
   const pendingAppointments=await pendingCount(c,id);
-  const filter=JSON.stringify({id,scope:"history"}),last=cursor(v.cursor,filter,secret);
-  const rows=(await c.query('SELECT id,starts_at AS "startsAt",ends_at AS "endsAt",status,version FROM appointments WHERE patient_id=$1 AND ($2::timestamptz IS NULL OR (starts_at,id)>($2,$3::uuid)) ORDER BY starts_at,id LIMIT $4',[id,last?.value??null,last?.id??null,v.limit+1])).rows;
+  const filter=JSON.stringify({id,scope:v.upcoming?"upcoming":"history"}),last=cursor(v.cursor,filter,secret);
+  const rows=(await c.query('SELECT id,starts_at AS "startsAt",ends_at AS "endsAt",status,version FROM appointments WHERE patient_id=$1 AND (NOT $5::boolean OR (status=\'confirmed\' AND ends_at>clock_timestamp())) AND ($2::timestamptz IS NULL OR (starts_at,id)>($2,$3::uuid)) ORDER BY starts_at,id LIMIT $4',[id,last?.value??null,last?.id??null,v.limit+1,!!v.upcoming])).rows;
   await repo.audit(c,actor.id,"patient.viewed",String(id),"patient");return {profile,pendingAppointments,channels:await patientChannels(c,id),...page(rows,v.limit,filter,secret,r=>({value:r.startsAt.toISOString(),id:r.id}))};
  }finally{c.release();}
 }
