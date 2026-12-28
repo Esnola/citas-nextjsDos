@@ -152,6 +152,8 @@ body:has(.admin-shell) > a:focus-visible { position: fixed; top: .5rem; left: .5
 .admin-shell .holiday-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; margin-top: 1rem; }
 .admin-shell .holiday-grid .notice { display: flex; flex-direction: column; align-items: flex-start; margin: 0; }
 .admin-shell .holiday-grid .notice button { margin-top: auto; }
+.admin-shell .holiday-grid .notice.range { border-color: rgb(251 191 36 / .45); background: rgb(245 158 11 / .16); }
+.admin-shell .holiday-grid .notice.range strong { color: #fde68a; }
 .admin-shell .holiday-grid .notice > :nth-last-child(2) { margin-bottom: .75rem; }
 @media (min-width: 560px) { .admin-shell .holiday-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 960px) { .admin-shell .holiday-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
