@@ -3,6 +3,7 @@ import { useRef,useState,type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { AppointmentCalendar,newSlotLabel,type CalendarSlot } from "@/components/appointment-calendar";
 import { Button } from "@/components/ui/button";
+import { rememberChange } from "../changed";
 
 export default function Reschedule({id,startsAt,timezone,back,cancel}:{id:string;startsAt:string;timezone:string;back:ReactNode;cancel:ReactNode}){
  const router=useRouter(),key=useRef<string|null>(null);
@@ -19,6 +20,7 @@ export default function Reschedule({id,startsAt,timezone,back,cancel}:{id:string
     if(v.error?.code==="SLOT_TAKEN"){setSelected(null);setRevision(n=>n+1);key.current=null;}
     throw new Error(v.error?.message??"No se pudo cambiar la cita.");
    }
+   rememberChange(selected.startUtc,timezone);
    router.push("/mis-citas");
   }catch(e){setMessage((e as Error).message);}finally{setPending(false);}
  }
