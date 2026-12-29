@@ -48,11 +48,14 @@ export async function invalidate(c:PoolClient,id:string){
 export async function enqueue(c:PoolClient,a:Appointment,s:Settings,eventId:string,now:Date,kind:"confirmation"|"cancellation"|"reschedule",silent=false){
  const payload={appointmentId:a.id,startsAt:a.starts_at.toISOString(),endsAt:a.ends_at.toISOString(),clinicTimezone:s.timezone,patientTimezone:a.patient_timezone};
  const jobs:{channel:string;recipient:string;patientId:number|null;contactId:string|null;kind:string;offset:number|null;at:Date}[]=[];
+ // La decisión del paciente en la cita manda sobre el interruptor general.
+ const hourOn=a.hour_reminder??s.hour_reminder_enabled;
+ const offsets=canonicalOffsets(s.reminder_offsets_minutes).filter(offset=>offset>=1440||hourOn);
  for(const channel of a.booking_channels){
   if(channel!=="whatsapp")continue;
   // silent: skip only the immediate notice; reminders stay scheduled.
   if(!silent)jobs.push({channel,recipient:channel==="email"?a.email_snapshot:a.phone_snapshot,patientId:a.patient_id,contactId:null,kind,offset:null,at:now});
-  if(kind!=="cancellation") for(const offset of canonicalOffsets(s.reminder_offsets_minutes)){
+  if(kind!=="cancellation") for(const offset of offsets){
    const at=addMinutes(a.starts_at,-offset);
    if(at<now)continue;
    // Si cae de madrugada se retrasa a las 08:00; si la cita es antes, no se envía. Uno solo por hora de envío.
@@ -80,7 +83,7 @@ export async function enqueue(c:PoolClient,a:Appointment,s:Settings,eventId:stri
   if(inserted.rows[0] && renderFailed) await c.query("UPDATE notifications SET status='failed',terminal_at=clock_timestamp(),terminal_reason='template_render_invalid',last_error_code='template_render_invalid' WHERE id=$1",[inserted.rows[0].id]);
   if(inserted.rows[0] && rendered && job.channel==="whatsapp") await trackOutgoing(c,inserted.rows[0].id,job.recipient,rendered,now);
  }
- if(kind!=="cancellation" && addMinutes(a.starts_at,-Math.min(...s.reminder_offsets_minutes))<now) await c.query("UPDATE appointments SET notification_exception_reason='two_hour_reminder_unavailable' WHERE id=$1",[a.id]);
+ if(kind!=="cancellation" && offsets.some(offset=>offset<1440) && addMinutes(a.starts_at,-Math.min(...offsets))<now) await c.query("UPDATE appointments SET notification_exception_reason='two_hour_reminder_unavailable' WHERE id=$1",[a.id]);
 }
 export async function summaries(c:PoolClient,id:string,actor:number){
  const rows=z.array(z.object({id:z.uuid(),channel:z.string(),kind:z.string(),scheduled_for:z.date(),status:z.string()})).parse((await c.query("SELECT id,channel,kind,scheduled_for,status FROM notifications WHERE appointment_id=$1 AND patient_id=$2 ORDER BY scheduled_for,id",[id,actor])).rows);

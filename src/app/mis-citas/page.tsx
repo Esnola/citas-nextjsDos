@@ -36,6 +36,7 @@ export default async function Appointments({searchParams}:{searchParams:Promise<
                         enabled={ready.enabled}
                         channels={ready.channels}
                         clinicTimezone={ready.clinicTimezone}
+                        hourReminder={ready.hourReminder}
                         defaultOpen={query.nueva === "1"}
                     />
                     {past.length > 0 && <PastAppointments items={past} />}

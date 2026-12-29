@@ -15,7 +15,7 @@ type Resource={id:string;name:string;active:boolean;version:number};
 type Appointment={id:string;patientId:number;patientName:string;email:string;phoneE164:string;resourceId:string;resourceName:string;startsAt:string;endsAt:string;status:string;version:number;patientNotes:string|null;adminNotes:string|null;patientConfirmedAt:string|null;rescheduleRequestedAt:string|null};
 type Block={id:string;resourceId:string;startsAt:string;endsAt:string;reason:string|null;everyYear?:boolean};
 type Patient={id:number;name:string;email:string;phoneE164:string;timezone:string;active:boolean;version:number};
-type Settings={version:number;clinicName:string;clinicAddress:string;timezone:string;durationMinutes:number;minNoticeMinutes:number;maxHorizonDays:number;reminderHours:number;reminderDays:number[];emailEnabled:boolean;whatsappEnabled:boolean;bookingEnabled:boolean;calendarMirrorEnabled:boolean;googleCalendarId:string};
+type Settings={hourReminderEnabled:boolean;version:number;clinicName:string;clinicAddress:string;timezone:string;durationMinutes:number;minNoticeMinutes:number;maxHorizonDays:number;reminderHours:number;reminderDays:number[];emailEnabled:boolean;whatsappEnabled:boolean;bookingEnabled:boolean;calendarMirrorEnabled:boolean;googleCalendarId:string};
 type Agenda={timezone:string;appointments:Appointment[];blocks:Block[];hours:{resourceId:string;startsAt:string;endsAt:string}[];truncated:boolean};
 type PatientChannels=Record<"email"|"whatsapp",{enabled:boolean;optedOut:boolean}>;
 const patientOrderKey="citas:admin:patient-order";
@@ -395,7 +395,7 @@ export function AdminPanel({section="agenda",initialDate}:{section?:AdminSection
    </Modal>}
   </section>}
   {section==="settings"&&settings&&<section className="booking-panel"><h2>Configuración de la clínica</h2><form onSubmit={submit(async d=>{
-   const payload={...settings,clinicName:text(d,"clinicName"),clinicAddress:text(d,"clinicAddress"),customTimezone,timezone:customTimezone?text(d,"timezone"):"Europe/Madrid",durationMinutes:Number(text(d,"duration")),minNoticeMinutes:Math.round(Number(text(d,"notice"))*60),maxHorizonDays:Number(text(d,"horizon")),reminderHours:Number(text(d,"reminderHours")),reminderDays:d.getAll("reminderDays").map(Number),emailEnabled:d.has("emailEnabled"),whatsappEnabled:d.has("whatsappEnabled"),bookingEnabled:d.has("bookingEnabled")};
+   const payload={...settings,clinicName:text(d,"clinicName"),clinicAddress:text(d,"clinicAddress"),customTimezone,timezone:customTimezone?text(d,"timezone"):"Europe/Madrid",durationMinutes:Number(text(d,"duration")),minNoticeMinutes:Math.round(Number(text(d,"notice"))*60),maxHorizonDays:Number(text(d,"horizon")),reminderHours:Number(text(d,"reminderHours")),reminderDays:d.getAll("reminderDays").map(Number),emailEnabled:d.has("emailEnabled"),whatsappEnabled:d.has("whatsappEnabled"),bookingEnabled:d.has("bookingEnabled"),hourReminderEnabled:d.has("hourReminderEnabled")};
    const {version,...input}=payload;const out=await request("settings","PUT",{...input,calendarMirrorEnabled:false,googleCalendarId:settings.googleCalendarId},version);setSettings(await request("settings"));await refresh();setMessage(`Configuración guardada. ${out.affectedAppointments} citas futuras conservadas. ${out.warnings.join(" ")}`);
   })}>
    <div className="settings-fields">
@@ -416,8 +416,8 @@ export function AdminPanel({section="agenda",initialDate}:{section?:AdminSection
     <Field label="Último recordatorio (horas antes de la cita)"><input name="reminderHours" type="number" min="1" max="8" step="1" defaultValue={settings.reminderHours} required/></Field>
     <MultiSelect label="Recordatorios: días antes" name="reminderDays" max={7} unit={["día","días"]} initial={settings.reminderDays}/>
    </div>
-   <p className="muted">Se envía el recordatorio por horas y los de los días que marques. Los cambios se aplican a nuevos avisos; las citas ya creadas conservan su programación.</p>
-   <div className="settings-fields">{(["whatsappEnabled","bookingEnabled"] as const).map((k,i)=><label className="check" key={k}><input name={k} type="checkbox" defaultChecked={settings[k]} />{["Canal WhatsApp disponible","Permitir Citas Online a Clientes"][i]}</label>)}</div>
+   <p className="muted">Los recordatorios por días se envían siempre. El de horas solo si está activado abajo; lo que marque el paciente al reservar manda sobre este ajuste. Los cambios se aplican a nuevos avisos; las citas ya creadas conservan su programación.</p>
+   <div className="settings-fields">{(["hourReminderEnabled","whatsappEnabled","bookingEnabled"] as const).map((k,i)=><label className="check" key={k}><input name={k} type="checkbox" defaultChecked={settings[k]} />{["Enviar el recordatorio horas antes de la cita","Canal WhatsApp disponible","Permitir Citas Online a Clientes"][i]}</label>)}</div>
    
    <div className="actions"><Button disabled={busy}>Guardar configuración</Button></div>
   </form><WorkingHoursEditor onSaved={()=>{setCalendarRevision(n=>n+1);void refresh().catch(e=>setError(e.message));}}/></section>}

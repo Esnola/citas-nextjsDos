@@ -16,6 +16,8 @@ export const bookingInput=z.strictObject({
  startsAt:utc,tz:timezone,notes:z.string().max(2000).optional(),
  channels:z.array(channel).min(1).max(2).refine(v=>new Set(v).size===v.length),
  isFirstVisit:z.boolean().optional(),insuranceProvider:z.string().trim().max(120).optional(),
+ // Solo llega si el paciente toca la casilla; manda sobre el interruptor general.
+ hourReminder:z.boolean().optional(),
 });
 export const rescheduleInput=z.strictObject({startsAt:utc,tz:timezone});
 // Only the admin may move an appointment without messaging the patient.
@@ -72,7 +74,7 @@ export async function availability(pool:Pool,input:unknown){
 }
 export async function publicReadiness(pool:Pool){
  const c=await pool.connect();
- try{const s=await repo.settings(c);return {clinicTimezone:s.timezone,enabled:s.booking_enabled&&(await clinicRecipients(s)).length>0&&(s.email_enabled||s.whatsapp_enabled),channels:[...(s.email_enabled?["email" as const]:[]),...(s.whatsapp_enabled?["whatsapp" as const]:[])]};}finally{c.release();}
+ try{const s=await repo.settings(c);const hourly=s.reminder_offsets_minutes.find(n=>n<1440)??120;return {hourReminder:{enabled:s.hour_reminder_enabled,hours:hourly/60},clinicTimezone:s.timezone,enabled:s.booking_enabled&&(await clinicRecipients(s)).length>0&&(s.email_enabled||s.whatsapp_enabled),channels:[...(s.email_enabled?["email" as const]:[]),...(s.whatsapp_enabled?["whatsapp" as const]:[])]};}finally{c.release();}
 }
 async function authorizedChannels(c:PoolClient,s:repo.Settings,patientId:number,channels:("email"|"whatsapp")[]){
  const preferences=z.array(z.object({channel,enabled:z.boolean(),opted_out_at:z.date().nullable(),consent_record_id:z.uuid().nullable()})).parse((await c.query("SELECT channel,enabled,opted_out_at,consent_record_id FROM patient_contact_preferences WHERE user_id=$1",[patientId])).rows);
@@ -137,9 +139,9 @@ async function create(c:PoolClient,actor:Actor,v:Booking,s:repo.Settings,now:Dat
  // All eligible resources are considered. Balance local-day load, then UUID.
  const counts=z.array(z.object({resource_id:z.uuid(),count:z.string()})).parse((await c.query(`SELECT resource_id,count(*)::text FROM appointments WHERE status='confirmed' AND starts_at >= $1 AND starts_at < $2 GROUP BY resource_id`,[boundary(date,"00:00",s.timezone),boundary(nextDate(date),"00:00",s.timezone)])).rows);
  const candidates=slot.resources.sort((a,b)=>Number(counts.find(x=>x.resource_id===a)?.count??0)-Number(counts.find(x=>x.resource_id===b)?.count??0)||a.localeCompare(b));
- const a=repo.appointmentSchema.parse((await c.query(`INSERT INTO appointments(patient_id,resource_id,starts_at,ends_at,duration_minutes,patient_timezone,patient_notes,is_first_visit,insurance_provider,booking_channels,patient_name,email_snapshot,phone_snapshot,rescheduled_from,admin_notes,notification_exception_reason)
- VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) RETURNING *`,
- [actor.id,candidates[0],start,slot.end,s.appointment_duration_minutes,linked?.appointment.patient_timezone??v.tz,v.notes??null,v.isFirstVisit??null,v.insuranceProvider??null,v.channels,profile.name,profile.email,profile.phone_e164,previous??null,linked?.adminNotes??manual?.adminNotes??null,linked?(v.channels.length?linked.notificationExceptionReason??null:"signed_link_no_usable_channel"):manual?manual.notificationExceptionReason??null:v.channels.length?null:"patient_reschedule_no_channel"])).rows[0]);
+ const a=repo.appointmentSchema.parse((await c.query(`INSERT INTO appointments(patient_id,resource_id,starts_at,ends_at,duration_minutes,patient_timezone,patient_notes,is_first_visit,insurance_provider,booking_channels,patient_name,email_snapshot,phone_snapshot,rescheduled_from,admin_notes,notification_exception_reason,hour_reminder)
+ VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) RETURNING *`,
+ [actor.id,candidates[0],start,slot.end,s.appointment_duration_minutes,linked?.appointment.patient_timezone??v.tz,v.notes??null,v.isFirstVisit??null,v.insuranceProvider??null,v.channels,profile.name,profile.email,profile.phone_e164,previous??null,linked?.adminNotes??manual?.adminNotes??null,linked?(v.channels.length?linked.notificationExceptionReason??null:"signed_link_no_usable_channel"):manual?manual.notificationExceptionReason??null:v.channels.length?null:"patient_reschedule_no_channel",v.hourReminder??null])).rows[0]);
  const eventId=await repo.event(c,a.id,previous?"rescheduled":"created",eventActor,previous?{previousAppointmentId:previous}:{});
  await enqueue(c,a,s,eventId,now,previous?"reschedule":"confirmation",manual?.silent);await repo.audit(c,eventActor,previous?"appointment.rescheduled":"appointment.created",a.id);
  return {appointment:await dto(c,a,s,now),notifications:await summaries(c,a.id,actor.id)};
@@ -215,7 +217,7 @@ async function rescheduleInTransaction(c:PoolClient,actor:Actor,id:string,v:z.in
   const metadata=actor.role==="admin"||signedLink?(await c.query("SELECT admin_notes,notification_exception_reason FROM appointments WHERE id=$1",[id])).rows[0]:null;
   // The move goes ahead even if the patient has no usable channel.
   const preserved=metadata?{adminNotes:metadata.admin_notes??undefined,notificationExceptionReason:metadata.notification_exception_reason??(channels.length?undefined:"admin_reschedule_no_channel")}:undefined;
-  const created=await create(c,owner,{...change,channels,notes:a.patient_notes??undefined,isFirstVisit:a.is_first_visit??undefined,insuranceProvider:a.insurance_provider??undefined},s,now,id,false,actor.id,actor.role==="admin"?{manual:true,silent:notify===false,...preserved}:undefined,signedLink?{appointment:a,...preserved}:undefined);
+  const created=await create(c,owner,{...change,channels,notes:a.patient_notes??undefined,isFirstVisit:a.is_first_visit??undefined,insuranceProvider:a.insurance_provider??undefined,hourReminder:a.hour_reminder??undefined},s,now,id,false,actor.id,actor.role==="admin"?{manual:true,silent:notify===false,...preserved}:undefined,signedLink?{appointment:a,...preserved}:undefined);
   // Internal notes follow the appointment whoever moves it.
   await c.query("UPDATE appointments SET admin_notes=(SELECT admin_notes FROM appointments WHERE id=$2) WHERE id=$1",[created.appointment.id,id]);
   const result={...created,previousAppointmentId:id};return {result,id:created.appointment.id,status:201};

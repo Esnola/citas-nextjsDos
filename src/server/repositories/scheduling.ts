@@ -2,7 +2,7 @@ import type { PoolClient } from "pg";
 import { z } from "zod";
 export const settingsSchema=z.object({
  id:z.number(),timezone:z.string(),appointment_duration_minutes:z.number(),min_notice_minutes:z.number(),
- max_horizon_days:z.number(),reminder_offsets_minutes:z.array(z.number()),
+ max_horizon_days:z.number(),reminder_offsets_minutes:z.array(z.number()),hour_reminder_enabled:z.boolean(),
  email_enabled:z.boolean(),whatsapp_enabled:z.boolean(),booking_enabled:z.boolean(),version:z.number(),
  clinic_name:z.string(),clinic_address:z.string(),clinic_phone:z.string().nullable(),
  calendar_mirror_enabled:z.boolean(),google_calendar_id:z.string(),
@@ -14,6 +14,7 @@ export const appointmentSchema=z.object({
  patient_notes:z.string().nullable(),is_first_visit:z.boolean().nullable(),insurance_provider:z.string().nullable(),
  booking_channels:z.array(z.enum(["email","whatsapp"])),patient_name:z.string(),email_snapshot:z.string(),phone_snapshot:z.string(),
  version:z.number(),created_at:z.date(),rescheduled_from:z.uuid().nullable(),
+ hour_reminder:z.boolean().nullable(),
 });
 export type Appointment=z.infer<typeof appointmentSchema>;
 export const profileSchema=z.object({id:z.number(),name:z.string().nullable(),email:z.email(),emailVerified:z.date().nullable(),phone_e164:z.string().nullable(),timezone:z.string()});

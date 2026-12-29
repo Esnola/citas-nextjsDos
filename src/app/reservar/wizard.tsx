@@ -11,9 +11,10 @@ async function request(url:string,method="GET",data?:unknown,key?:string){
  const r=await fetch(url,{method,headers:{"Content-Type":"application/json",...(key?{"Idempotency-Key":key}:{})},...(data?{body:JSON.stringify(data)}:{})});
  const v=await r.json();if(!r.ok)throw Object.assign(new Error(v.error?.message??"No se pudo completar la solicitud."),{code:v.error?.code});return v;
 }
-export default function BookingWizard({enabled,channels,rescheduleId,clinicTimezone="Europe/Madrid",onCancel}:{enabled:boolean;channels:("email"|"whatsapp")[];rescheduleId?:string;clinicTimezone?:string;onCancel?:()=>void}){
+export default function BookingWizard({enabled,channels,rescheduleId,clinicTimezone="Europe/Madrid",hourReminder,onCancel}:{hourReminder?:{enabled:boolean;hours:number};enabled:boolean;channels:("email"|"whatsapp")[];rescheduleId?:string;clinicTimezone?:string;onCancel?:()=>void}){
  const router=useRouter();
  const tz=clinicTimezone;
+ const [reminderChoice,setReminderChoice]=useState<boolean|undefined>(undefined);
  const [selected,setSelected]=useState<CalendarSlot|null>(null),[calendarReady,setCalendarReady]=useState(false),[calendarRevision,setCalendarRevision]=useState(0);
  const [selectionValid,setSelectionValid]=useState(false);
  const [step,setStep]=useState(1),[pending,setPending]=useState(false),[message,setMessage]=useState(""),[profile,setProfile]=useState<Profile|null>(null);
@@ -48,7 +49,7 @@ export default function BookingWizard({enabled,channels,rescheduleId,clinicTimez
    try{
     if(!rescheduleId)await request("/api/v1/me/profile","PATCH",{name:String(data.get("name")),phoneE164:String(data.get("phone")),timezone:tz,notificationPreferences:channels.map(channel=>({channel,enabled:true})),privacyAcknowledgement:"booking-v1"});
     attemptKey.current??=crypto.randomUUID();
-    const v=await request(rescheduleId?`/api/v1/appointments/${rescheduleId}/reschedule`:"/api/v1/appointments","POST",rescheduleId?{startsAt:selected.startUtc,tz}:{startsAt:selected.startUtc,tz,notes:String(data.get("notes")??""),channels,isFirstVisit:data.has("first"),insuranceProvider:String(data.get("insurance")??"")},attemptKey.current);
+    const v=await request(rescheduleId?`/api/v1/appointments/${rescheduleId}/reschedule`:"/api/v1/appointments","POST",rescheduleId?{startsAt:selected.startUtc,tz}:{startsAt:selected.startUtc,tz,notes:String(data.get("notes")??""),channels,isFirstVisit:data.has("first"),insuranceProvider:String(data.get("insurance")??""),hourReminder:reminderChoice},attemptKey.current);
     try{sessionStorage.removeItem("bookingSelection");}catch{}if(rescheduleId){rememberChange(selected.startUtc,tz);router.push("/mis-citas");}else{rememberNew(selected.startUtc,tz);onCancel?.();router.push("/mis-citas");router.refresh();}
    }catch(err){
     setMessage((err as Error).message);
@@ -59,6 +60,7 @@ export default function BookingWizard({enabled,channels,rescheduleId,clinicTimez
    {!rescheduleId&&<><input name="name" aria-label="Nombre y apellidos" placeholder="Nombre y apellidos" readOnly={!!profile?.name} defaultValue={profile?.name??""} autoComplete="name" minLength={2} maxLength={255} required/>
     <label>Teléfono<input name="phone" type="tel" defaultValue={showPhone(profile?.phoneE164)} readOnly={!!profile?.phoneE164} required maxLength={30}/></label>
     <label>Notas (opcional)<textarea name="notes" rows={3} maxLength={2000}/></label>
+    {hourReminder&&<label className="check"><input type="checkbox" checked={reminderChoice??hourReminder.enabled} onChange={e=>{setReminderChoice(e.target.checked);attemptKey.current=null;}}/>Recordarme la cita {hourReminder.hours} {hourReminder.hours===1?"hora":"horas"} antes</label>}
    </>}
    <p className="muted">Al confirmar se guardará la cita.</p>
    <div className="actions">{cancel}<Button type="button" variant="secondary" onClick={()=>setStep(1)}><ArrowLeft size={16} aria-hidden="true"/>Volver</Button><Button type="submit" disabled={pending||!enabled}><Check size={16} aria-hidden="true"/>{pending?"Confirmando…":rescheduleId?"Confirmar cambio":"Confirmar cita"}</Button></div>
