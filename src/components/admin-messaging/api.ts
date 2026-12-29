@@ -4,7 +4,7 @@
 export type MessageTemplate = {
   id?: string;
   name: string;
-  kind: "confirmation" | "reschedule" | "cancellation" | "reminder";
+  kind: "confirmation" | "reschedule" | "cancellation" | "reminder" | "reminder_hours";
   channel: "email" | "whatsapp";
   interactive: boolean;
   list: {title:string;footer:string;button:string;section:string};

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const templateKinds = ["confirmation", "reschedule", "cancellation", "reminder"] as const;
+export const templateKinds = ["confirmation", "reschedule", "cancellation", "reminder", "reminder_hours"] as const;
 export const templateVariables = ["patientName", "clinicName", "clinicAddress", "dateLabel", "timeLabel", "previousDateLabel", "previousTimeLabel", "manageUrl"] as const;
 // Application limit shared by native lists and the numeric fallback.
 export const MAX_REPLY_OPTIONS = 3;

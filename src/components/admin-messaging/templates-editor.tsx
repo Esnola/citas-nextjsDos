@@ -9,7 +9,8 @@ import styles from "./messaging.module.css";
 
 const kinds: {value:MessageTemplate["kind"];label:string}[] = [
   {value:"confirmation",label:"Crear cita"},{value:"reschedule",label:"Modificar cita"},
-  {value:"cancellation",label:"Cancelar cita"},{value:"reminder",label:"Recordatorio"},
+  {value:"cancellation",label:"Cancelar cita"},{value:"reminder",label:"Recordatorio (días antes)"},
+  {value:"reminder_hours",label:"Recordatorio (horas antes)"},
 ];
 const variables = ["patientName","clinicName","clinicAddress","dateLabel","timeLabel","previousDateLabel","previousTimeLabel","manageUrl"];
 type Assignment = {kind:MessageTemplate["kind"];channel:MessageTemplate["channel"];template_id:string;version:number};
@@ -87,7 +88,7 @@ export function TemplatesEditor(){
       <div className="actions">
         <Button type="button" variant="secondary" disabled={busy} onClick={()=>{if(discard())setReload(n=>n+1);}}>Volver a cargar</Button>
       </div>
-      <p className="muted">Hay cuatro plantillas fijas. Solo se puede editar su contenido.</p>
+      <p className="muted">Hay cinco plantillas fijas. Solo se puede editar su contenido.</p>
     </section>
     <p role="status" aria-live="polite">{loading?"Cargando plantillas…":message}</p>
     {error&&<div className="notice" role="alert"><p>{error}</p></div>}

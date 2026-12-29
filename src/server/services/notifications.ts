@@ -67,7 +67,7 @@ export async function enqueue(c:PoolClient,a:Appointment,s:Settings,eventId:stri
   const key=`appointment:${a.id}:event:${eventId}:${job.kind}:${job.channel}:${hash}:${job.offset??"now"}`;
   let rendered:RenderedContent|null=null,renderFailed=false;
   const notificationId=randomUUID();
-  if(job.kind===kind || job.kind==="reminder")try{rendered=renderMessage(await getTemplate(c,job.kind,job.channel), {
+  if(job.kind===kind || job.kind==="reminder")try{rendered=renderMessage(await getTemplate(c,job.offset!==null&&job.offset<1440?"reminder_hours":job.kind,job.channel), {
    appointmentId:a.id,
    patientName:a.patient_name,clinicName:s.clinic_name,clinicAddress:s.clinic_address,
    dateLabel:formatInTimeZone(a.starts_at,s.timezone,"date"),timeLabel:formatInTimeZone(a.starts_at,s.timezone,"time"),
