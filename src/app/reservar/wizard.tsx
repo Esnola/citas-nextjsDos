@@ -62,7 +62,6 @@ export default function BookingWizard({enabled,channels,rescheduleId,clinicTimez
     <label>Notas (opcional)<textarea name="notes" rows={3} maxLength={2000}/></label>
     {hourReminder&&<label className="check"><input type="checkbox" checked={reminderChoice??hourReminder.enabled} onChange={e=>{setReminderChoice(e.target.checked);attemptKey.current=null;}}/>Recordarme la cita {hourReminder.hours} {hourReminder.hours===1?"hora":"horas"} antes</label>}
    </>}
-   <p className="muted">Al confirmar se guardará la cita.</p>
    <div className="actions">{cancel}<Button type="button" variant="secondary" onClick={()=>setStep(1)}><ArrowLeft size={16} aria-hidden="true"/>Volver</Button><Button type="submit" disabled={pending||!enabled}><Check size={16} aria-hidden="true"/>{pending?"Confirmando…":rescheduleId?"Confirmar cambio":"Confirmar cita"}</Button></div>
   </form>}
   <p role="status" aria-live="polite" className="form-message">{message}</p>
